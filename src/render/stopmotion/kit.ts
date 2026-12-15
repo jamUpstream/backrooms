@@ -1,0 +1,134 @@
+import * as T from 'three/webgpu'
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
+import { chute } from '../props'
+import type { Studio } from './studio'
+
+const tools = [
+  () => new T.BoxGeometry(),
+  () => new RoundedBoxGeometry(1, 1, 1, 2, 0.072),
+  () => new T.SphereGeometry(0.5, 28, 18),
+  () => new T.CylinderGeometry(0.5, 0.5, 1, 36),
+  () => new T.ConeGeometry(0.5, 1, 32),
+  () => new T.SphereGeometry(0.5, 6, 4),
+  () => chute(),
+  () => new T.TorusGeometry(0.413, 0.087, 10, 28).scale(1, 1, 1 / 0.174),
+]
+const coarse = [
+  tools[0],
+  tools[0],
+  tools[5],
+  () => new T.CylinderGeometry(0.5, 0.5, 1, 6),
+  () => new T.ConeGeometry(0.5, 1, 6),
+  tools[5],
+  () => chute(18),
+  () => new T.TorusGeometry(0.413, 0.087, 5, 12).scale(1, 1, 1 / 0.174),
+]
+type Part = { m: T.Matrix4; dye: number[]; at: number }
+export const ivory = 0xffe4b1,
+  iron = 0x303038,
+  gold = 0xe89e38,
+  brick = 0xaa4232,
+  sea = 0x247687
+export const paints = [0xe9563b, 0xfaad37, 0x609cad, 0x387060, 0xf4ce82, 0xc75265, 0x77a99c]
+export class Kit {
+  private parts = tools.map(() => [] as Part[])
+  origin = new T.Matrix4()
+  at = 0
+  move(x = 0, y = 0, z = 0, yaw = 0) {
+    this.origin.makeRotationY(yaw).setPosition(x, y, z)
+  }
+  add(
+    kind: number,
+    color: number,
+    x: number,
+    y: number,
+    z: number,
+    w: number,
+    h: number,
+    d: number,
+    rz = 0,
+    rx = 0,
+    ry = 0,
+    glow = 0,
+  ) {
+    const m = new T.Matrix4()
+      .makeRotationFromEuler(new T.Euler(rx, ry, rz, 'YXZ'))
+      .scale(new T.Vector3(w, h, d))
+      .setPosition(x, y, z)
+      .premultiply(this.origin)
+    const c = new T.Color(color)
+    this.parts[kind].push({ m, dye: [c.r, c.g, c.b, glow], at: this.at })
+  }
+  box = this.add.bind(this, 0)
+  soft = this.add.bind(this, 1)
+  ball = this.add.bind(this, 2)
+  post = this.add.bind(this, 3)
+  cone = this.add.bind(this, 4)
+  bead = this.add.bind(this, 5)
+  chute = this.add.bind(this, 6)
+  link = this.add.bind(this, 7)
+  build(studio: Pick<Studio, 'surface'>) {
+    const batch = new Batch()
+    for (const [i, parts] of this.parts.entries()) {
+      if (!parts.length) continue
+      const geo = tools[i]()
+      const ink = new T.InstancedBufferAttribute(new Float32Array(parts.flatMap((v) => v.dye)), 4)
+      geo.setAttribute('pigment', ink)
+      const mesh = new T.InstancedMesh(geo, studio.surface, parts.length)
+      if (coarse[i] !== tools[i]) {
+        let simple: T.BufferGeometry | undefined
+        mesh.userData.miniature = (low: boolean) => {
+          if (low && !simple) {
+            simple = coarse[i]()
+            simple.setAttribute(
+              'pigment',
+              new T.InstancedBufferAttribute(new Float32Array(ink.array), 4),
+            )
+          }
+          mesh.geometry = (low ? simple! : geo) as typeof geo
+        }
+        mesh.addEventListener('dispose', () => {
+          mesh.geometry = geo
+          simple?.dispose()
+        })
+      }
+      parts.forEach((v, j) => mesh.setMatrixAt(j, v.m))
+      mesh.computeBoundingSphere()
+      batch.add(mesh)
+      batch.layersOfPaint.push({ mesh, parts })
+    }
+    return batch
+  }
+}
+const matrix = new T.Matrix4()
+export class Batch extends T.Group {
+  layersOfPaint: { mesh: T.InstancedMesh; parts: Part[] }[] = []
+  assemble(time: number) {
+    for (const { mesh, parts } of this.layersOfPaint) {
+      let changed = false
+      for (let j = 0; j < parts.length; j++) {
+        const part = parts[j]
+        if (!part.at) continue
+        const u = time - part.at
+        if (u > 0.55 && mesh.instanceMatrix.array[j * 16 + 13] === Math.fround(part.m.elements[13]))
+          continue
+        matrix.copy(part.m)
+        if (u < 0) matrix.elements[13] -= 120
+        else if (u < 0.55)
+          matrix.elements[13] +=
+            u < 0.28 ? 3.85 * (1 - u / 0.28) : 0.19 * Math.sin((u - 0.28) * 11.64)
+        mesh.setMatrixAt(j, matrix)
+        changed = true
+      }
+      if (changed) mesh.instanceMatrix.needsUpdate = true
+    }
+  }
+  dispose() {
+    this.removeFromParent()
+    for (const { mesh } of this.layersOfPaint) {
+      mesh.dispose()
+      mesh.geometry.dispose()
+    }
+    this.layersOfPaint = []
+  }
+}

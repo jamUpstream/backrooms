@@ -1,0 +1,140 @@
+﻿import { room } from './room'
+import { roomSet, setCode } from './remnants'
+import { officePlan } from './office'
+import { hash, SIZE, type Room, type Level } from './types'
+import { resolve } from '../player/player'
+
+export const exhibits = {
+  play: ['Play towers', 0, 'play'],
+  bridge: ['Tunnel bridge', 0, 'play'],
+  party: ['Party room', 0, 'party'],
+  cake: ['Birthday cake', 0, 'party'],
+  market: ['Empty market', 0, 'market'],
+  cart: ['Basket cart', 0, 'market'],
+  till: ['Checkout', 0, 'market'],
+  lounge: ['TV lounge', 0, 'lounge'],
+  lamp: ['Floor lamp', 0, 'lounge'],
+  storage: ['Storage locker', 0, 'storage'],
+  truck: ['Hand truck', 0, 'storage'],
+  waiting: ['Waiting room', 2, 'waiting'],
+  cooler: ['Water cooler', 2, 'waiting'],
+  tunnel: ['Road tunnel', 4, 'tunnel'],
+  intercom: ['Intercom', 4, 'tunnel'],
+  plant: ['Plant room', 5, 'plant'],
+  valve: ['Valve & gauge', 5, 'plant'],
+  terminal: ['CRT desks', 7],
+  chairs: ['Visitor chairs', 7],
+  records: ['Filing cabinets', 7],
+  hotel: ['Luggage cart', 8],
+  reception: ['Hotel desk', 8],
+  door: ['Open door', 0],
+  writing: ['Wall writing', 0],
+  print: ['Wall stains', 0],
+} as const
+export type Exhibit = keyof typeof exhibits
+const plans = { terminal: 'typing', chairs: 'waiting', records: 'records' } as const
+
+function view(r: Room, key: Exhibit) {
+  const baseX = r.x * SIZE,
+    baseZ = r.z * SIZE
+  const at = (x: number, z: number, yaw = 0, pitch = -0.14) => ({
+    x: x + baseX,
+    z: z + baseZ,
+    yaw,
+    pitch,
+  })
+  function face(x: number, z: number, yaw: number, d: number, y: number) {
+    return {
+      x: x + d * Math.sin(yaw),
+      z: z + d * Math.cos(yaw),
+      yaw,
+      pitch: Math.atan2(y - 1.7, d),
+    }
+  }
+  switch (key) {
+    case 'play':
+    case 'bridge':
+      return (key === 'bridge') === r.h >= 3.34 ? at(6, 10.9) : undefined
+    case 'cake':
+      return at(8.43, 9.36, 0, -0.52)
+    case 'lamp':
+      return at(3.01, 4.86, 0.506, -0.36)
+    case 'storage':
+      return at(6.96, 6.4, -Math.PI / 2, -0.34)
+    case 'truck':
+      return at(7.93, 10.45, -0.452, -0.527)
+    case 'cart':
+      return at(6.09, 10.37, -0.85, -0.57)
+    case 'till':
+      return at(5.55, 9.87, 0.78, -0.43)
+    case 'cooler':
+      return at(6.54, 6.62, -0.365, -0.42)
+    case 'valve':
+      return at(3.54, 7.24, 0.34, -0.31)
+    case 'tunnel':
+      return at(6, 10.9, 0, 0.21)
+    case 'intercom': {
+      const b = r.solids.find((s) => s.prop && s.h === 1.74)
+      return b && at(3.54, b.z - baseZ + 0.43, 1.28, -0.21)
+    }
+    case 'door': {
+      const b = r.boxes.find((o) => o.w === 1.133 && o.h === 2.037 && Math.abs(o.a) > 1)
+      return b && face(b.x, b.z, 0.33, 2.2, 1.08)
+    }
+    case 'writing':
+    case 'print': {
+      const b = r.boxes.find(
+        (o) => o.print && o.w > o.d && (key === 'writing' ? o.print.layer < 6 : o.print.layer >= 6),
+      )
+      return b && face(b.x, b.z, 0, 2.1, b.print!.y)
+    }
+    case 'hotel':
+    case 'reception': {
+      const b = r.boxes.find((o) => o.profile === 'trolleyBow')
+      if (!b) return
+      if (key === 'hotel') return face(b.x + 0.254, b.z, b.a + 0.39, 2.16, 0.947)
+      const bell = r.boxes.find((o) => o.profile === 'bell')
+      return bell && face(bell.x, bell.z, -b.a, 2.17, 1.3)
+    }
+    case 'terminal': {
+      const b = r.boxes.find((o) => o.profile === 'monitorShell')
+      return b && face(b.x, b.z, b.a + 0.43, 1.36, 1.058)
+    }
+    case 'chairs': {
+      const b = r.boxes.filter((o) => o.profile === 'chairBack')[1]
+      return b && face(b.x, b.z, b.a + 0.49, 1.92, 0.57)
+    }
+    case 'records': {
+      const b = r.boxes.find((o) => o.openFile)
+      if (!b) return
+      const direction =
+        b.a +
+        ((Math.abs(b.x - baseX - 6) > 1 ? Math.sign(baseX + 6 - b.x) : Math.sign(b.z - baseZ - 6)) *
+          Math.PI) /
+          2
+      return face(b.x, b.z, direction + 0.43, 1.64, 0.91)
+    }
+    default:
+      return at(6, 10.9)
+  }
+}
+
+// Prefilter by the same layout rolls used in generation. Validate the real
+// room afterwards since passages, halls and reserved rooms take precedence.
+export function locateExhibit(seed: number, key: Exhibit, skip?: string) {
+  const [, level, scene] = exhibits[key] as readonly [string, Level, Room['scene']?]
+  for (let ring = 1; ring <= 64; ring++)
+    for (let i = -ring; i <= ring; i++)
+      for (let j = -ring; j <= ring; j++) {
+        if (Math.max(Math.abs(i), Math.abs(j)) !== ring || skip === i + ',' + j) continue
+        if (scene && roomSet(setCode(seed, level, i, j), level) !== scene) continue
+        if (level === 7 && officePlan(seed, i, j) !== plans[key as keyof typeof plans]) continue
+        if (level === 8 && hash(seed ^ (level * 761), i, j) % 10 > 3) continue
+        const r = room(seed, i, j, level)
+        if ((scene && r.scene !== scene) || r.hall || r.cuts.length) continue
+        const p = view(r, key)
+        if (!p || Math.abs(p.x - i * SIZE - 6) > 5.6 || Math.abs(p.z - j * SIZE - 6) > 5.6) continue
+        if (!r.solids.some((s) => resolve({ ...p }, s, 0.34)))
+          return { level, ...p, id: i + ',' + j }
+      }
+}

@@ -1,0 +1,154 @@
+﻿export const SIZE = 12
+export const SPAWN = { x: 6, z: 10.95 }
+export enum M {
+  Paper,
+  Carpet,
+  Ceiling,
+  Concrete,
+  Tile,
+  Metal,
+  Plastic,
+  Diffuser,
+  Water,
+  Fabric,
+  Weather,
+  Brick,
+  Brocade,
+  Wood,
+  Asphalt,
+  Rust,
+  Glazing,
+  Ice,
+}
+export type Level = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10
+export type Landing = { x: number; z: number; level: Level; storey: number }
+export interface Rect {
+  mobile?: number
+  x: number
+  z: number
+  w: number
+  d: number
+  a: number
+  h?: number
+  shelter?: 'desk' | 'locker'
+  deskFront?: 1 | -1
+  guard?: boolean
+  steam?: boolean
+  prop?: boolean
+  gate?: boolean
+  duct?: boolean
+  plunge?: Landing
+  fatal?: boolean
+}
+export const propNames = [
+  'slide',
+  'net',
+  'barrel',
+  'rod',
+  'jug',
+  'cake',
+  'cloth',
+  'shade',
+  'bead',
+  'chairFrame',
+  'chairSpine',
+  'chairBack',
+  'upholstery',
+  'piping',
+  'trolleyBow',
+  'monitorFace',
+  'strap',
+  'caseHalf',
+  'monitorShell',
+  'mouse',
+  'lead',
+  'bell',
+] as const
+export type PropName = (typeof propNames)[number]
+export interface Box extends Rect {
+  y: number
+  h: number
+  m: M
+  color: number
+  print?: { layer: number; width: number; y: number; shift?: number }
+  stairSide?: 1 | -1
+  arch?: number
+  swing?: { dx: number; dz: number }
+  hinge?: number
+  pitch?: number
+  sphere?: boolean
+  round?: boolean
+  openFile?: boolean
+  profile?:
+    | 'rim'
+    | 'cord'
+    | 'vessel'
+    | 'grass'
+    | 'leaf'
+    | 'bend'
+    | 'crt'
+    | 'handset'
+    | 'wellington'
+    | 'padded'
+    | 'rubberBall'
+    | 'cone'
+    | 'stripe'
+    | 'cap'
+    | 'dial'
+    | 'icicle'
+    | 'bank'
+    | 'shroud'
+    | PropName
+  detail?: boolean
+  power?: number
+  phase?: number
+}
+export interface Lamp {
+  lumens?: number
+  kelvin?: number
+  x: number
+  y: number
+  z: number
+  power: number
+  phase: number
+}
+export interface Cut {
+  x: number
+  z: number
+  w: number
+  d: number
+  ceiling: boolean
+}
+export interface Mooring {
+  x: number
+  z: number
+  length: number
+  bow: number
+  storey: number
+}
+export interface Room {
+  loose?: import('./loose').Loose[]
+  hall?: boolean
+  mooring?: Mooring
+  oddity?: string
+  scene?: 'party' | 'market' | 'storage' | 'lounge' | 'plant' | 'waiting' | 'play' | 'tunnel'
+  storey?: number
+  level?: Level
+  cuts: Cut[]
+  x: number
+  z: number
+  h: number
+  boxes: Box[]
+  solids: Rect[]
+  lamps: Lamp[]
+}
+export function hash(seed: number, x: number, z: number) {
+  let h = seed ^ Math.imul(x, 0x9e3779b1) ^ Math.imul(z, 0x85ebca77)
+  h = Math.imul(h ^ (h >>> 16), 0x7feb352d)
+  h = Math.imul(h ^ (h >>> 15), 0x846ca68b)
+  return (h ^ (h >>> 16)) >>> 0
+}
+export function random(seed: number) {
+  let n = 0
+  return () => hash(seed, ++n, 731) / 4294967296
+}

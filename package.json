@@ -1,0 +1,40 @@
+{
+  "name": "backrooms",
+  "version": "1.0.0",
+  "description": "Procedural first-person liminal interiors with Three.js WebGPU and WebGL 2",
+  "scripts": {
+    "test": "vitest run",
+    "dev": "vite",
+    "build": "vite build",
+    "typecheck": "tsc --noEmit",
+    "preview": "vite preview",
+    "test:optics": "npm run build && node qa/optics.mjs",
+    "test:halls": "node qa/halls.mjs final",
+    "test:compat": "node qa/compat.mjs",
+    "test:features": "node qa/features.mjs",
+    "test:inventory": "node qa/inventory.mjs",
+    "test:browser": "npm run build && node qa/browser.mjs",
+    "bench": "node qa/browser.mjs --walk",
+    "test:transit": "node qa/transit.mjs",
+    "test:tiling": "node qa/tiling.mjs",
+    "review": "node qa/review.mjs",
+    "review:yellow": "node qa/wings.mjs",
+    "test:intro": "npm run build && node qa/intro.mjs",
+    "test:access": "npm run build && node qa/access.mjs"
+  },
+  "type": "module",
+  "dependencies": {
+    "cannon-es": "^0.20.0",
+    "three": "^0.187.0"
+  },
+  "devDependencies": {
+    "@types/three": "^0.187.0",
+    "@webgpu/types": "^0.1.74",
+    "playwright": "^1.66.0",
+    "prettier": "^3.10.3",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.3",
+    "vitest": "^4.1.12"
+  },
+  "private": true
+}

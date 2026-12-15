@@ -1,0 +1,1361 @@
+import { inversion } from '../ai/poolListener'
+import { joint, arm, leg, crawler, type Chain, type Joint } from '../anim/skeleton'
+import { climbFrame, surfacePoint } from '../ai/climb'
+import * as T from 'three/webgpu'
+import { M } from '../gen/types'
+import { layerTag } from '../gen/routes'
+import type { Entity } from '../entities/encounters'
+import { distance, type Navigation, type Point } from '../ai/navigation'
+
+// Continuous cross sections in local metres. Each row carries its own centre,
+// radius, fabric folds and wound normal. Forward in the rig is negative Z.
+type Ring = [number, number, number, number, number]
+type Section = [number, number, number, number]
+export const visitorStride = 1.12
+export const seatedFoot = (s: number) => -0.351 + s * 0.021
+const tau = Math.PI * 2
+// Shared by the procedural rig and its four independent contact patches.
+export function pad(e: Entity, s: number, end: number) {
+  const phase = (e.stride / e.form.z / 0.73 + (s === end ? 0.5 : 0) + (end > 0 ? 0.093 : 0)) % 1
+  const f = Math.max(0, (phase - 0.58) / 0.42)
+  const z = end * 0.248 + 0.73 * (phase - 0.29 - f * f * (3 - 2 * f))
+  const lift = Math.sin(f * Math.PI)
+  const x = s * (end === 1 ? 0.212 : 0.343)
+  return { x, z, lift }
+}
+export class Body {
+  private geo = new T.BufferGeometry()
+  private mesh: T.Mesh
+  private translucent?: T.MeshBasicNodeMaterial
+  private pos = new T.BufferAttribute(new Float32Array(10240 * 3), 3)
+  private normal = new T.BufferAttribute(new Float32Array(10240 * 3), 3)
+  private dye = new T.BufferAttribute(new Float32Array(10240 * 4), 4)
+  private surface = new T.BufferAttribute(new Float32Array(10240 * 3), 3)
+  private index = new T.BufferAttribute(new Uint16Array(64000), 1)
+  private cursor = 0
+  private count = 0
+  private segments = 12
+  private gain = 0.1
+  private lightAngle = 0
+  private layer = 0
+  private t = 0
+  private axis = new T.Vector3()
+  private u = new T.Vector3()
+  private v = new T.Vector3()
+  constructor(
+    private entity: Entity,
+    parent: T.Group,
+    material: T.MeshBasicNodeMaterial,
+  ) {
+    this.geo.setAttribute('position', this.pos)
+    this.geo.setAttribute('normal', this.normal)
+    this.geo.setAttribute('uv', new T.BufferAttribute(new Float32Array(20480), 2))
+    this.geo.setAttribute('dye', this.dye)
+    this.geo.setAttribute('surface', this.surface)
+    this.geo.setIndex(this.index)
+    this.geo.boundingSphere = new T.Sphere(new T.Vector3(0, 1, 0), 1.55)
+    this.mesh = new T.Mesh(this.geo, material)
+    parent.add(this.mesh)
+  }
+  private skin(
+    color: number,
+    rows: Ring[],
+    fold = 0.028,
+    m = M.Fabric,
+    contour: 'chest' | 'cowl' | 'back' | 'seat' | 'backrest' | null = null,
+  ) {
+    const n = rows.length <= 4 && !contour ? Math.min(9, this.segments) : this.segments,
+      first = this.cursor
+    const red = (color >> 16) / 255,
+      green = ((color >> 8) & 255) / 255,
+      blue = (color & 255) / 255
+    for (let j = 0; j < rows.length; j++) {
+      const [x, y, z, w, d] = rows[j],
+        lo = rows[Math.max(0, j - 1)],
+        hi = rows[Math.min(rows.length - 1, j + 1)]
+      for (let i = 0; i < n; i++) {
+        const a = (i * tau) / n,
+          c = Math.cos(a),
+          s = Math.sin(a)
+        const crease =
+          Math.cos(a * 5 + y * 3.1 + (this.entity.seed % 31)) + 0.47 * Math.sin(a * 9 - y * 9)
+        let f = 1 + fold * crease
+        let shadeFold = 1
+        if (contour === 'chest') {
+          const dy = rows[rows.length - 6][1] - y
+          const sternum = Math.exp(-c * c * 58)
+          const angle = dy * 104 + Math.abs(c) * 3.4 + 1.6 * c
+          const ridge =
+            Math.sin(angle) * Math.max(0, 1 - Math.abs(dy - 0.184) * 6.8) * (1 - sternum)
+          const clavicle = Math.exp(-(((dy - 0.032 - 0.053 * Math.abs(c)) / 0.026) ** 2))
+          f += 0.041 * ridge + 0.074 * clavicle - 0.11 * sternum
+          shadeFold += 0.193 * ridge + 0.134 * clavicle - 0.23 * sternum
+        } else if (contour === 'cowl') {
+          const line = Math.cos(a * 12 + y * 1.69 + Math.sin(3 * a - y))
+          f += 0.04 * line
+          shadeFold += 0.22 * line
+        } else if (contour === 'back') {
+          const spine = Math.exp(-c * c * 21)
+          f += 0.044 * spine
+          shadeFold += 0.19 * spine + 0.106 * Math.sin(a * 9 + y * 23)
+        }
+        const id = this.cursor++
+        if (contour === 'seat' || contour === 'backrest') {
+          const edge = (v: number) => Math.sign(v) * Math.pow(Math.abs(v), 0.46)
+          const width = edge(c)
+          this.pos.setXYZ(
+            id,
+            x + w * width,
+            y,
+            z + d * edge(s) - (contour === 'backrest' ? 0.039 * width * width : 0),
+          )
+        } else this.pos.setXYZ(id, x + w * f * c, y, z + d * f * s)
+        const ny =
+          -(
+            (hi[0] - lo[0]) * c +
+            (hi[2] - lo[2]) * s +
+            (hi[3] - lo[3]) * c * c +
+            (hi[4] - lo[4]) * s * s
+          ) / Math.max(0.005, hi[1] - lo[1])
+        const inv = 1 / Math.hypot(1, ny)
+        this.normal.setXYZ(id, c * inv, ny * inv, s * inv)
+        const l = 0.57 + 0.35 * Math.sin(a + this.lightAngle) * inv + 0.27 * ny * inv
+        const shade =
+          shadeFold *
+          (1.01 + 0.096 * crease + 0.048 * Math.cos(a * 8 + y * 33)) *
+          Math.min(1, 0.74 + y * 0.75)
+        this.dye.setXYZW(id, red * shade, green * shade, blue * shade, 0)
+        this.surface.setXYZ(id, m + this.layer, 0.031 + this.gain * Math.max(0.12, l), 0)
+        if (id - first >= n) this.join(id, i, n)
+      }
+    }
+  }
+  private bulb(
+    c: number,
+    x: number,
+    y: number,
+    z: number,
+    w: number,
+    h: number,
+    d: number,
+    m = M.Fabric,
+  ) {
+    this.skin(
+      c,
+      [
+        [x, y - h, z, 0.001, 0.001],
+        [x, y - h * 0.7, z, w * 0.75, d * 0.76],
+        [x, y, z, w, d],
+        [x, y + h * 0.68, z, w * 0.81, d * 0.79],
+        [x, y + h, z, 0.001, 0.001],
+      ],
+      0.015,
+      m,
+    )
+  }
+  // Carry the cross section along a bent limb, including horizontal sections.
+  private cord(color: number, path: Section[], material = M.Fabric, sides = 8) {
+    const n = this.segments > 9 ? (this.entity.kind === 'dark' ? 14 : sides) : 5
+    const { axis, u, v } = this
+    u.set(1, 0, 0)
+    for (let j = 0; j < path.length; j++) {
+      const [x, y, z, r] = path[j],
+        a = path[Math.max(j - 1, 0)],
+        b = path[Math.min(j + 1, path.length - 1)]
+      axis.set(b[0] - a[0], b[1] - a[1], b[2] - a[2])
+      const slope = (a[3] - b[3]) / Math.max(0.001, axis.length())
+      axis.normalize()
+      if (Math.abs(u.dot(axis)) > 0.999) u.set(0, 1, 0)
+      if (Math.abs(u.dot(axis)) > 0.999) u.set(1, 0, 0)
+      u.addScaledVector(axis, -u.dot(axis)).normalize()
+      v.crossVectors(u, axis)
+      const inv = 1 / Math.hypot(1, slope)
+      for (let i = 0; i < n; i++) {
+        const angle = (i * tau) / n,
+          c = Math.cos(angle),
+          s = Math.sin(angle)
+        const dx = u.x * c + v.x * s,
+          dy = u.y * c + v.y * s,
+          dz = u.z * c + v.z * s
+        const id = this.cursor++
+        const grain = Math.sin(i * 8.3 + j * 2.4 + this.entity.seed)
+        const radius = r * (1 + 0.024 * grain)
+        this.pos.setXYZ(id, x + radius * dx, y + radius * dy, z + radius * dz)
+        const nx = (dx + slope * axis.x) * inv,
+          ny = (dy + slope * axis.y) * inv,
+          nz = (dz + slope * axis.z) * inv
+        this.normal.setXYZ(id, nx, ny, nz)
+        const shade = (0.97 + 0.055 * grain + 0.052 * Math.cos(angle * 3 + y * 17)) / 255
+        this.dye.setXYZW(
+          id,
+          (color >> 16) * shade,
+          ((color >> 8) & 255) * shade,
+          (color & 255) * shade,
+          0,
+        )
+        const l =
+          0.57 +
+          0.35 * (nx * Math.sin(this.lightAngle) + nz * Math.cos(this.lightAngle)) +
+          0.27 * ny
+        this.surface.setXYZ(id, material + this.layer, 0.031 + this.gain * Math.max(0.12, l), 0)
+        if (j) this.join(id, i, n)
+      }
+    }
+  }
+  private join(id: number, i: number, n: number) {
+    const next = i === n - 1 ? id - n + 1 : id + 1
+    this.index.setX(this.count++, id - n)
+    this.index.setX(this.count++, id)
+    this.index.setX(this.count++, next)
+    this.index.setX(this.count++, id - n)
+    this.index.setX(this.count++, next)
+    this.index.setX(this.count++, next - n)
+  }
+  // Shape the face in the surface of the head. Deep orbital hollows, the
+  // bridge of the nose and the jaw all share the same skin and normals.
+  private head(
+    cx: number,
+    cy: number,
+    cz: number,
+    w: number,
+    h: number,
+    d: number,
+    color: number,
+    tilt: number,
+    yaw = 0,
+  ) {
+    const k = this.entity.kind,
+      blind = k === 'listener',
+      hollow = k === 'dark',
+      long = k === 'watcher',
+      guest = k === 'witness',
+      visitor = k === 'sitter' || k === 'standing' || k === 'passerby'
+    const n = this.segments > 9 ? 64 : visitor ? 20 : 32,
+      rings = (n * 3) / 4
+    const c = Math.cos(tilt),
+      s = Math.sin(tilt),
+      co = Math.cos(yaw),
+      si = Math.sin(yaw)
+    const first = this.cursor,
+      scale = 1 / 255
+    const gauss = (x: number, y: number) => Math.exp(-x * x - y * y)
+    for (let j = 0; j <= rings; j++) {
+      const y = ((j / rings) * 2 - 1) * 0.9999
+      const r = Math.sqrt(1 - y * y)
+      for (let i = 0; i < n; i++) {
+        const a = (tau * i) / n
+        const u = r * Math.cos(a),
+          v = r * Math.sin(a)
+        const side = Math.abs(u)
+        let x = u * (1 + Math.min(0, y) * (guest ? 0.185 : 0.27)),
+          z = v,
+          dye = 0.91 + 0.09 * y
+        if (v < 0) {
+          const eye = long ? 0.224 : guest ? 0.018 : 0.104
+          const orbit = gauss((side - 0.387) / 0.257, (y - eye) / (guest ? 0.098 : 0.164))
+          const lid = gauss((side - 0.39) / 0.204, (y - eye + 0.023) / 0.077)
+          const brow = gauss((side - 0.4) / 0.33, (y - eye - 0.172 + 0.067 * side) / 0.093)
+          const cheek = gauss((side - 0.56) / 0.26, (y - eye + 0.187) / 0.123)
+          const nose =
+            gauss(u / 0.112, (y - eye + 0.033) / 0.31) +
+            0.65 * gauss(u / 0.16, (y - eye + 0.212) / 0.09)
+          const chin = gauss(u / 0.43, (y + 0.82) / 0.184)
+          const jaw = gauss((side - 0.43) / 0.16, (y + 0.376) / 0.24)
+          const gape = visitor
+            ? Math.hypot(u / 0.313, (y + 0.414 + 0.054 * u * u) / 0.036)
+            : guest
+              ? Math.hypot(u / 0.389, (y + 0.384 - 0.32 * u * u) / 0.041)
+              : Math.hypot(
+                  (u + 0.034 * Math.sin(y * 7)) / (long ? 0.258 : 0.49),
+                  (y + (long ? 0.446 : 0.34)) / (long ? 0.361 : 0.103),
+                )
+          const lip = Math.exp(-((gape - 1) ** 2) * 23)
+          const mouth = 1 - T.MathUtils.smoothstep(gape, 0.74, 1.07)
+          const front = T.MathUtils.smoothstep(-v, 0.06, 0.48)
+          if (!hollow) {
+            z +=
+              front *
+              ((blind ? 0.052 : 0.21) * orbit -
+                0.108 * brow -
+                0.09 * cheek -
+                0.147 * nose -
+                0.17 * chin +
+                0.081 * jaw -
+                0.066 * lip +
+                mouth * (long ? 0.49 : 0.06))
+            const shadow =
+              0.14 * jaw + 0.091 * gauss((side - 0.16) / 0.04, (y - eye + 0.24) / 0.046)
+            dye *=
+              1 -
+              front *
+                Math.min(
+                  0.989,
+                  (blind ? 0.29 : 0.96) * orbit +
+                    (blind ? 0 : 0.47) * lid +
+                    shadow +
+                    0.974 * mouth +
+                    0.21 * lip -
+                    0.083 * cheek,
+                )
+            if (!blind) {
+              const catchLight = gauss((side - 0.39) / 0.052, (y - eye + 0.024) / 0.031)
+              dye += catchLight * (visitor ? 0.68 : 1.73)
+              if (visitor) dye *= 1 - 0.46 * gauss((side - 0.38) / 0.205, (y + 0.106) / 0.164)
+              if (long)
+                dye *=
+                  1 -
+                  0.38 * gauss((side - 0.385) / 0.115, (y - eye + 0.24) / 0.31) -
+                  0.29 * gauss((side - 0.385) / 0.083, (y + 0.497) / 0.355)
+            }
+          } else {
+            const inset = Math.hypot(u / 0.74, (y + 0.047) / 0.867)
+            z +=
+              front * (0.29 * gauss(u / 0.65, y / 0.72) - 0.1 * Math.exp(-((inset - 1) ** 2) * 24))
+            dye *= 0.033 + 0.967 * T.MathUtils.smoothstep(inset, 0.78, 1.11)
+            dye += 1.96 * gauss((side - 0.294) / 0.051, (y - 0.086) / 0.033)
+          }
+        }
+        if (guest || visitor) {
+          const hairline = visitor
+            ? -0.18 -
+              0.79 * v -
+              0.105 * u +
+              0.046 * Math.sin(a * 13 + this.entity.seed) -
+              0.24 * gauss((v + 0.27) / 0.136, (side - 0.95) / 0.25)
+            : 0.084 - 0.511 * v - 0.127 * u + 0.027 * Math.sin(a * 9)
+          const hair = T.MathUtils.smoothstep(y, hairline - 0.032, hairline + 0.044)
+          dye *= 1 - hair * (0.86 + 0.06 * Math.sin(a * 32 + 6 * y))
+          if (visitor) {
+            const strand = Math.sin(33 * a + 6 * y + 3 * u)
+            z += hair * (0.036 * strand * v + 0.034)
+            dye *= 1 + 0.15 * hair * strand
+          }
+          z *= 1 + 0.067 * hair
+          x *= 1 + 0.08 * hair
+        }
+        if (visitor) {
+          const ear = gauss((v - 0.074) / 0.118, (y + 0.083) / 0.202) * side
+          x *= 1 + 0.103 * ear
+          dye *= 1 - 0.31 * ear
+        }
+        const pitch = blind ? 0.59 : k === 'sitter' ? -0.378 : visitor ? -0.105 : 0
+        const raised = y * h * Math.cos(pitch) - z * d * Math.sin(pitch)
+        const forward = z * d * Math.cos(pitch) + y * h * Math.sin(pitch)
+        const vy = raised * c + x * w * s,
+          vx = x * w * c - raised * s
+        const id = this.cursor++
+        this.pos.setXYZ(id, cx + vx * co + forward * si, cy + vy, cz + forward * co - vx * si)
+        const l =
+          scale * dye * (1 + 0.04 * Math.sin(a * 7 + 3 * y) + 0.022 * Math.sin(17 * y + 4 * a))
+        this.dye.setXYZW(id, (color >> 16) * l, ((color >> 8) & 255) * l, (color & 255) * l, 0)
+        if (j) this.join(id, i, n)
+      }
+    }
+    const up = this.u,
+      across = this.v,
+      p = this.pos
+    for (let id = first; id < this.cursor; id++) {
+      const i = (id - first) % n
+      const a = id - first < n ? id : id - n,
+        b = id + n >= this.cursor ? id : id + n
+      const l = i ? id - 1 : id + n - 1,
+        r = i === n - 1 ? id - n + 1 : id + 1
+      up.set(p.getX(b) - p.getX(a), p.getY(b) - p.getY(a), p.getZ(b) - p.getZ(a))
+      across.set(p.getX(r) - p.getX(l), p.getY(r) - p.getY(l), p.getZ(r) - p.getZ(l))
+      const normal = up.cross(across).normalize()
+      this.normal.setXYZ(id, normal.x, normal.y, normal.z)
+      const strength =
+        0.57 +
+        0.35 * (normal.x * Math.sin(this.lightAngle) + normal.z * Math.cos(this.lightAngle)) +
+        0.27 * normal.y
+      this.surface.setXYZ(
+        id,
+        M.Fabric + this.layer,
+        0.031 + this.gain * Math.max(0.12, strength),
+        0,
+      )
+    }
+  }
+  private duck = 0
+  private watcher() {
+    const e = this.entity,
+      gait = e.stride / e.form.z / 1.08
+    const hip = 1.054 - this.duck + 0.017 * Math.cos(gait * tau * 2),
+      h = hip + 0.704
+    const sway = 0.028 * Math.sin(gait * tau + 0.56)
+    const bend = 0.031 * Math.sin(this.t * 2.3)
+    const skin = 0x635c51
+    // A single loft runs from the pelvis through the waist, shoulder mass and neck.
+    const torso: Ring[] = [
+      [0, hip - 0.132, 0.01, 0.024, 0.025],
+      [0, hip - 0.078, 0.033, 0.143, 0.094],
+      [0, hip + 0.006, 0.041, 0.167, 0.115],
+      [0, hip + 0.085, 0.072, 0.137, 0.099],
+      [-0.019, hip + 0.155, 0.085, 0.104, 0.083],
+      [-0.031, hip + 0.225, 0.089, 0.091, 0.085],
+      [-0.033, hip + 0.32, 0.071, 0.117, 0.102],
+      [sway, h - 0.315, 0.04, 0.169, 0.138],
+      [sway, h - 0.211, -0.004, 0.208, 0.161],
+      [sway, h - 0.133, -0.018, 0.237, 0.164],
+      [sway, h - 0.059, -0.012, 0.255, 0.139],
+      [sway, h + 0.004, 0.002, 0.219, 0.117],
+      [sway, h + 0.043, -0.011, 0.16, 0.104],
+      [sway, h + 0.083, -0.058, 0.103, 0.084],
+      [sway, h + 0.119, -0.121, 0.076, 0.078],
+      [sway + bend, h + 0.187, -0.178, 0.069, 0.073],
+      [sway + bend, h + 0.254, -0.199, 0.072, 0.067],
+    ]
+    const chest: Ring[] = []
+    for (let j = 0; j < torso.length; j++) {
+      const a = torso[j],
+        b = torso[j + 1]
+      chest.push(a)
+      if (j >= 6 && j < 10)
+        for (let i = 1; i < 8; i++) chest.push(a.map((v, k) => v + ((b[k] - v) * i) / 8) as Ring)
+    }
+    this.skin(skin, chest, 0.017, M.Fabric, 'chest')
+    for (const side of [-1, 1]) {
+      const phase = (gait + (side > 0 ? 0.5 : 0)) % 1,
+        f = Math.max(0, (phase - 0.56) / 0.44)
+      const lift = 0.122 * Math.sin(Math.PI * f),
+        z = e.stride ? 1.08 * (phase - 0.28 - f * f * (3 - 2 * f)) : side * 0.044
+      const x = side * 0.119,
+        { x: k, y: ky, z: kz } = leg('watcher', side, hip, x, lift + 0.085, z, e.form).hinge
+      this.skin(
+        skin,
+        [
+          [x, lift + 0.003, z - 0.049, 0.046, 0.076],
+          [x, lift + 0.018, z - 0.052, 0.057, 0.085],
+          [x, lift + 0.054, z - 0.048, 0.052, 0.077],
+          [x, lift + 0.085, z, 0.042, 0.048],
+          [x, lift + 0.136, z + 0.027, 0.032, 0.036],
+          [x, lift + 0.197, z + 0.027, 0.033, 0.039],
+          [x, lift + 0.309, z * 0.61 + 0.027, 0.05, 0.063],
+          [k, lift + 0.413, z * 0.44 - 0.01, 0.062, 0.066],
+          [k, ky - 0.077, kz + 0.03, 0.042, 0.049],
+          [k, ky, kz, 0.052, 0.059],
+          [k, ky + 0.059, kz + 0.006, 0.056, 0.067],
+          [x, hip - 0.223, kz * 0.54, 0.079, 0.092],
+          [side * 0.088, hip - 0.089, 0.022, 0.092, 0.107],
+          [side * 0.074, hip + 0.014, 0.047, 0.08, 0.098],
+          [side * 0.071, hip + 0.049, 0.06, 0.059, 0.054],
+        ],
+        0.023,
+      )
+      const hx = side * 0.277 + 0.021 * Math.sin(this.t * 1.16 + side)
+      const hy = hip - 0.478 + 0.066 * side + 0.034 * Math.sin(gait * tau + side)
+      const hz = -0.081 - z * 0.31
+      const sy = h + side * 0.043
+      const {
+        x: ex,
+        y: ey,
+        z: ez,
+      } = arm(
+        joint(sway + side * 0.217, sy - 0.062, -0.011),
+        joint(hx, hy, hz),
+        1.19,
+        side,
+        e.form,
+      ).hinge
+      this.skin(
+        skin,
+        [
+          [hx, hy - 0.092, hz - 0.027, 0.025, 0.053],
+          [hx, hy - 0.044, hz - 0.009, 0.034, 0.066],
+          [hx, hy + 0.006, hz, 0.031, 0.061],
+          [hx, hy + 0.088, hz + 0.021, 0.024, 0.034],
+          [hx + 0.009 * side, hy + 0.174, hz + 0.041, 0.029, 0.037],
+          [ex * 0.92, ey - 0.212, 0.041, 0.05, 0.056],
+          [ex * 0.96, ey - 0.124, 0.072, 0.062, 0.064],
+          [ex, ey - 0.054, ez - 0.02, 0.049, 0.05],
+          [ex, ey, ez, 0.047, 0.051],
+          [ex, ey + 0.069, ez - 0.015, 0.039, 0.045],
+          [ex * 0.9, sy - 0.238, 0.032, 0.061, 0.067],
+          [sway + side * 0.255, sy - 0.128, -0.004, 0.072, 0.082],
+          [sway + side * 0.217, sy - 0.062, -0.011, 0.085, 0.099],
+          [sway + side * 0.19, sy + 0.009, 0.004, 0.063, 0.071],
+          [sway + side * 0.156, sy + 0.031, 0.008, 0.012, 0.021],
+        ],
+        0.019,
+      )
+      for (let j = -2; j <= 2; j++) {
+        const offset = j * 0.024,
+          reach = 0.256 - 0.023 * j * j + 0.01 * Math.sin(j * 3 + side)
+        this.cord(0x695e50, [
+          [hx, hy - 0.046, hz + offset - 0.009, 0.015],
+          [hx + offset * 0.38, hy - 0.105, hz + offset * 1.09 - 0.029, 0.013],
+          [hx + offset * 0.56, hy - reach * 0.78, hz + offset * 1.49 - 0.061, 0.011],
+          [hx + offset * 0.57 - side * 0.026, hy - reach, hz + offset * 1.42 - 0.081, 0.006],
+          [
+            hx + offset * 0.43 - side * 0.039,
+            hy - reach + 0.004,
+            hz + offset * 1.29 - 0.086,
+            0.001,
+          ],
+        ])
+      }
+    }
+    const tilt = (e.seed & 1 ? 1 : -1) * (0.41 + 0.131 * Math.sin(this.t * 1.63))
+    this.head(sway + bend, h + 0.221, -0.221, 0.128, 0.207, 0.15, 0xab9a86, tilt)
+  }
+  private chair(far: boolean) {
+    const steel = 0x6e695b,
+      piping = 0x332b23,
+      vinyl = 0x795540
+    // Closed, boxy cushions. The back bows around the sitter at the edges.
+    this.skin(
+      vinyl,
+      [
+        [0, 0.39, 0, 0.001, 0.001],
+        [0, 0.394, 0, 0.217, 0.202],
+        [0, 0.402, 0, 0.244, 0.217],
+        [0, 0.428, 0, 0.249, 0.222],
+        [0, 0.45, 0, 0.243, 0.219],
+        [0, 0.462, 0, 0.219, 0.196],
+        [0, 0.466, 0, 0.126, 0.105],
+        [0, 0.462, 0, 0.001, 0.001],
+      ],
+      0.006,
+      M.Plastic,
+      'seat',
+    )
+    this.skin(
+      vinyl,
+      [
+        [0, 0.625, 0.205, 0.001, 0.001],
+        [0, 0.632, 0.205, 0.176, 0.024],
+        [0, 0.646, 0.205, 0.224, 0.032],
+        [0, 0.681, 0.207, 0.24, 0.037],
+        [0, 0.79, 0.224, 0.245, 0.041],
+        [0, 0.854, 0.235, 0.242, 0.04],
+        [0, 0.884, 0.239, 0.231, 0.038],
+        [0, 0.902, 0.24, 0.204, 0.026],
+        [0, 0.908, 0.24, 0.135, 0.014],
+        [0, 0.91, 0.24, 0.001, 0.001],
+      ],
+      0.008,
+      M.Plastic,
+      'backrest',
+    )
+    if (!far)
+      this.skin(
+        piping,
+        [
+          [0, 0.423, 0, 0.248, 0.222],
+          [0, 0.425, 0, 0.251, 0.224],
+          [0, 0.429, 0, 0.251, 0.224],
+          [0, 0.431, 0, 0.248, 0.222],
+        ],
+        0,
+        M.Plastic,
+        'seat',
+      )
+    for (const s of [-1, 1]) {
+      const u = s * 0.199
+      this.cord(
+        steel,
+        [
+          [s * 0.22, 0.009, -0.194, 0.013],
+          [u, 0.354, -0.173, 0.013],
+          [u, 0.379, -0.159, 0.014],
+          [u, 0.385, -0.12, 0.014],
+          [u, 0.385, 0.13, 0.014],
+          [u, 0.373, 0.164, 0.014],
+          [u, 0.339, 0.176, 0.013],
+          [s * 0.22, 0.009, 0.197, 0.013],
+        ],
+        M.Metal,
+      )
+      this.cord(
+        steel,
+        [
+          [u, 0.38, 0.127, 0.013],
+          [u, 0.389, 0.21, 0.013],
+          [u, 0.407, 0.235, 0.013],
+          [u, 0.49, 0.236, 0.013],
+          [u, 0.682, 0.232, 0.013],
+          [u, 0.834, 0.257, 0.013],
+          [u, 0.842, 0.25, 0.006],
+        ],
+        M.Metal,
+      )
+      for (const end of [-1, 1]) {
+        const z = end * 0.143
+        this.cord(
+          0x504b42,
+          [
+            [-0.2, 0.386, z, 0.013],
+            [0.2, 0.386, z, 0.013],
+          ],
+          M.Metal,
+        )
+        if (far) continue
+        const x = 0.22 * s,
+          foot = end < 0 ? -0.194 : 0.197
+        this.skin(
+          0x242320,
+          [
+            [x, 0, foot, 0.019, 0.019],
+            [x, 0.006, foot, 0.02, 0.02],
+            [x, 0.025, foot, 0.018, 0.018],
+            [x, 0.031, foot, 0.014, 0.014],
+          ],
+          0,
+          M.Plastic,
+        )
+        this.bulb(
+          0xaaa081,
+          u,
+          0.754 + end * 0.064,
+          0.259 + end * 0.01,
+          0.009,
+          0.009,
+          0.006,
+          M.Metal,
+        )
+      }
+    }
+  }
+
+  // Build rings perpendicular to the changing bone direction. Each side of
+  // the bend has its own support ring, even with a horizontal thigh or sleeve.
+  private dressedLimb(chain: Chain, color: number, sleeve: boolean) {
+    const { root, hinge, tip } = chain
+    const along = (a: Joint, b: Joint, t: number, r: number): Section => [
+      a.x + (b.x - a.x) * t,
+      a.y + (b.y - a.y) * t,
+      a.z + (b.z - a.z) * t,
+      r,
+    ]
+    const a = (t: number, r: number) => along(tip, hinge, t, r)
+    const b = (t: number, r: number) => along(hinge, root, t, r)
+    const path: Section[] = sleeve
+      ? [
+          a(-0.01, 0.03),
+          a(0.01, 0.046),
+          a(0.12, 0.048),
+          a(0.16, 0.046),
+          a(0.19, 0.053),
+          a(0.45, 0.057),
+          a(0.65, 0.06),
+          a(0.74, 0.055),
+          a(0.81, 0.062),
+          a(0.91, 0.059),
+          a(1, 0.061),
+          b(0.13, 0.065),
+          b(0.24, 0.062),
+          b(0.43, 0.068),
+          b(0.78, 0.078),
+          b(0.97, 0.081),
+          b(1.065, 0.072),
+          b(1.164, 0.049),
+          b(1.207, 0.002),
+        ]
+      : [
+          a(0.017, 0.046),
+          a(0.073, 0.064),
+          a(0.119, 0.069),
+          a(0.155, 0.064),
+          a(0.194, 0.072),
+          a(0.36, 0.073),
+          a(0.53, 0.079),
+          a(0.74, 0.074),
+          a(0.81, 0.078),
+          a(0.87, 0.073),
+          a(0.95, 0.079),
+          a(1, 0.079),
+          b(0.1, 0.082),
+          b(0.21, 0.088),
+          b(0.51, 0.092),
+          b(0.81, 0.101),
+          b(1, 0.102),
+          b(1.104, 0.084),
+          b(1.16, 0.062),
+          b(1.19, 0.003),
+        ]
+    if (sleeve) {
+      // Roll the sleeve cap into the jacket along the shoulder seam.
+      const side = Math.sign(root.x)
+      for (let j = 1; j <= 4; j++) {
+        const row = path[path.length - j]
+        row[0] -= side * [0, 0.057, 0.039, 0.018, 0.006][j]
+      }
+    }
+    this.cord(color, path, M.Fabric, 16)
+    if (sleeve && this.segments > 9) {
+      this.cord(
+        0x998e75,
+        [a(-0.031, 0.018), a(-0.028, 0.039), a(-0.013, 0.042), a(0.028, 0.042)],
+        M.Fabric,
+        14,
+      )
+    }
+  }
+
+  private shoe(x: number, y: number, z: number) {
+    this.skin(
+      0x191918,
+      [
+        [x, y, z - 0.038, 0.001, 0.001],
+        [x, y, z - 0.038, 0.052, 0.11],
+        [x, y + 0.005, z - 0.038, 0.06, 0.121],
+        [x, y + 0.021, z - 0.038, 0.062, 0.122],
+        [x, y + 0.026, z - 0.038, 0.059, 0.12],
+      ],
+      0,
+      M.Plastic,
+    )
+    this.skin(
+      0x382e28,
+      [
+        [x, y + 0.021, z - 0.038, 0.058, 0.119],
+        [x, y + 0.038, z - 0.038, 0.062, 0.12],
+        [x, y + 0.054, z - 0.036, 0.061, 0.112],
+        [x, y + 0.067, z - 0.024, 0.058, 0.098],
+        [x, y + 0.088, z - 0.004, 0.056, 0.078],
+        [x, y + 0.11, z, 0.052, 0.063],
+        [x, y + 0.118, z, 0.041, 0.056],
+      ],
+      0.01,
+      M.Plastic,
+    )
+    if (this.segments > 9)
+      for (let i = 0; i < 3; i++) {
+        const high = y + 0.071 + 0.007 * i,
+          front = z - 0.097 + 0.011 * i
+        this.cord(0x151515, [
+          [x - 0.036, high - 0.008, front, 0.0026],
+          [x, high, front - 0.003, 0.0026],
+          [x + 0.036, high - 0.008, front, 0.0026],
+        ])
+      }
+  }
+
+  private biped() {
+    const e = this.entity,
+      k = e.kind,
+      sitting = k === 'sitter',
+      witness = k === 'witness',
+      far = this.segments < 10
+    const towering = e.form.large && k === 'standing'
+    const gait = e.stride / e.form.z / visitorStride,
+      t = this.t
+    const hip = sitting
+      ? 0.54
+      : e.stride === 0
+        ? 1.027
+        : 1.003 - 0.024 * Math.cos((gait - 0.03) * tau * 2)
+    const lean = sitting ? -0.157 : towering ? -0.105 : -0.045
+    const sway = 0.022 * Math.sin(gait * tau) + 0.009 * Math.sin(t * 1.26)
+    const chest = hip + (sitting ? 0.54 : 0.509),
+      neck = chest + 0.09
+    const cloth = witness
+      ? 0x302e2d
+      : towering
+        ? 0x28292a
+        : k === 'standing'
+          ? 0x4b4844
+          : sitting
+            ? 0x64604f
+            : 0x65594a
+    const skin = witness ? 0xa89987 : towering ? 0x38332f : 0xad937a,
+      pants = 0x3a3935
+    const shoulder = towering ? 0.202 : 0.191
+    const breath = 0.006 * Math.sin(t * 2.08 + 1.6)
+    if (sitting) this.chair(far)
+    for (const s of [-1, 1]) {
+      const phase = (gait + (s > 0 ? 0.5 : 0)) % 1
+      const swing = Math.max(0, (phase - 0.56) / 0.44)
+      const foot = sitting
+        ? seatedFoot(s)
+        : e.stride === 0
+          ? s * 0.044
+          : visitorStride * (phase - 0.28 - swing * swing * (3 - 2 * swing))
+      const lift = sitting ? 0 : 0.091 * Math.sin(Math.PI * swing)
+      const x = s * (towering ? 0.135 : 0.104)
+      const lower = leg(sitting ? 'sitter' : 'biped', s, hip, x, 0.055 + lift, foot, e.form)
+      this.shoe(x, lift, foot)
+      this.dressedLimb(lower, pants, false)
+
+      // Let the weight rest on the knees. Keep palms above the fabric, with
+      // relaxed fingers curling over the knee and the thumb to the inside.
+      const handX = sitting ? s * 0.119 : s * (shoulder + (towering ? 0.086 : 0.044)) + sway
+      const handY = sitting ? lower.hinge.y + 0.108 : chest - (towering ? 0.966 + s * 0.084 : 0.728)
+      const handZ = sitting
+        ? lower.hinge.z + 0.093
+        : -foot * 0.47 - 0.065 + (towering ? s * 0.044 + 0.023 * Math.sin(t * 0.8 + s) : 0)
+      const sleeve = arm(
+        joint(s * shoulder + sway, chest - 0.049, lean),
+        joint(handX, handY, handZ),
+        towering ? 0.897 + s * 0.084 : 0.611,
+        s,
+        e.form,
+        towering ? -0.18 : sitting ? 0.54 : 0.32,
+      )
+      this.dressedLimb(sleeve, cloth, true)
+      if (sitting) {
+        this.bulb(skin, handX, handY - 0.002, handZ, 0.031, 0.03, 0.046)
+        this.skin(
+          skin,
+          [
+            [handX, handY - 0.037, handZ - 0.043, 0.023, 0.028],
+            [handX, handY - 0.022, handZ - 0.038, 0.038, 0.063],
+            [handX, handY - 0.001, handZ - 0.038, 0.045, 0.066],
+            [handX, handY + 0.02, handZ - 0.031, 0.037, 0.054],
+            [handX, handY + 0.027, handZ - 0.01, 0.015, 0.024],
+          ],
+          0.011,
+        )
+      } else this.bulb(skin, handX, handY - 0.051, handZ, 0.031, 0.078, 0.046)
+      if (!far) {
+        for (let j = 0; j < 4; j++) {
+          const reach = 0.082 - 0.011 * Math.abs(j - 1),
+            across = (j - 1.5) * 0.019
+          if (sitting) {
+            const px = handX + across
+            this.cord(skin, [
+              [px, handY - 0.004, handZ - 0.064, 0.011],
+              [px, handY - 0.009, handZ - 0.099, 0.011],
+              [px, handY - 0.024, handZ - 0.088 - reach * 0.54, 0.009],
+              [px + s * 0.004, handY - 0.048, handZ - 0.069 - reach, 0.008],
+              [px + s * 0.004, handY - 0.056, handZ - 0.068 - reach, 0.003],
+            ])
+          } else {
+            const z = handZ + across
+            this.cord(skin, [
+              [handX, handY - 0.081, z, 0.012],
+              [handX + s * 0.005, handY - 0.116, z - 0.003, 0.01],
+              [handX - s * 0.008, handY - 0.079 - reach, z - 0.008, 0.008],
+              [handX - s * 0.018, handY - 0.085 - reach, z - 0.012, 0.003],
+            ])
+          }
+        }
+        this.cord(
+          skin,
+          sitting
+            ? [
+                [handX - s * 0.02, handY, handZ - 0.02, 0.016],
+                [handX - s * 0.048, handY - 0.016, handZ - 0.056, 0.014],
+                [handX - s * 0.052, handY - 0.033, handZ - 0.084, 0.006],
+              ]
+            : [
+                [handX, handY - 0.038, handZ - 0.026, 0.016],
+                [handX - s * 0.021, handY - 0.066, handZ - 0.05, 0.014],
+                [handX - s * 0.031, handY - 0.094, handZ - 0.048, 0.006],
+              ],
+        )
+      }
+    }
+    const front = lean * (sitting ? 0.62 : 0.44)
+    this.skin(
+      cloth,
+      [
+        [0, hip - (sitting ? 0.067 : 0.124), 0.015, 0.142, 0.083],
+        [0, hip - (sitting ? 0.04 : 0.11), 0.011, 0.193, 0.122],
+        [0, hip + 0.028, 0, 0.196, 0.133],
+        [sway * 0.42, hip + 0.078, lean * 0.21, 0.178, 0.118],
+        [sway * 0.6, hip + 0.132, lean * 0.24, 0.185, 0.125],
+        [sway, hip + 0.178, lean * 0.34, 0.174, 0.121],
+        [sway, hip + 0.276, front, 0.189, 0.128],
+        [sway, hip + 0.336, lean * 0.78, 0.201, 0.135 + breath],
+        [sway, chest - 0.123, lean * 0.92, shoulder, 0.133 + breath],
+        [sway, chest - 0.052, lean, shoulder + 0.011, 0.122],
+        [sway, chest + 0.014, lean, shoulder - 0.009, 0.099],
+        [sway, chest + 0.044, lean, 0.138, 0.084],
+        [sway, neck - 0.02, lean, 0.069, 0.068],
+      ],
+      0.027,
+    )
+    // Collar, shirt front and pressed placket follow the slouch rather than
+    // hanging in front of the abdomen in a fixed vertical plane.
+    if (!far) {
+      const linen = 0xa4977c
+      this.skin(
+        linen,
+        [
+          [sway, chest - 0.208, lean * 0.78 - 0.131 - breath, 0.006, 0.008],
+          [sway, chest - 0.123, lean * 0.92 - 0.126 - breath, 0.04, 0.012],
+          [sway, chest - 0.052, lean - 0.116, 0.063, 0.012],
+          [sway, chest + 0.014, lean - 0.09, 0.072, 0.014],
+          [sway, chest + 0.054, lean - 0.064, 0.063, 0.018],
+        ],
+        0.003,
+      )
+      for (const s of [-1, 1]) {
+        this.skin(
+          cloth,
+          [
+            [sway, chest - 0.208, lean * 0.78 - 0.132 - breath, 0.007, 0.006],
+            [sway + s * 0.055, chest - 0.123, lean * 0.92 - 0.124 - breath, 0.022, 0.012],
+            [sway + s * 0.087, chest - 0.052, lean - 0.108, 0.034, 0.015],
+            [sway + s * 0.102, chest - 0.013, lean - 0.093, 0.033, 0.021],
+            [sway + s * 0.079, chest + 0.037, lean - 0.068, 0.031, 0.019],
+            [sway + s * 0.047, neck - 0.015, lean - 0.054, 0.017, 0.018],
+          ],
+          0.01,
+        )
+      }
+      this.skin(
+        0x493930,
+        [
+          [sway, hip + 0.18, lean * 0.34 - 0.126, 0.002, 0.003],
+          [sway, hip + 0.205, lean * 0.41 - 0.128, 0.027, 0.006],
+          [sway, hip + 0.276, front - 0.133, 0.022, 0.007],
+          [sway, hip + 0.336, lean * 0.78 - 0.142 - breath, 0.02, 0.007],
+          [sway, chest - 0.123, lean * 0.92 - 0.144 - breath, 0.016, 0.007],
+          [sway, chest - 0.052, lean - 0.129, 0.012, 0.005],
+          [sway, chest + 0.018, lean - 0.102, 0.016, 0.005],
+        ],
+        0.01,
+      )
+      this.bulb(0x46322b, sway, chest + 0.011, lean - 0.105, 0.022, 0.024, 0.015)
+    }
+    if (towering) {
+      // A long, split back panel exaggerates the drop from the shoulders.
+      // Loose strips move out of phase while the feet remain planted.
+      for (let i = 0; i < 11; i++) {
+        const f = i / 5 - 1,
+          drift = 0.023 * Math.sin(t * 0.69 + i * 0.94)
+        const hem = 0.51 + 0.12 * Math.sin(i * 2.36 + e.seed) + 0.08 * f
+        const z = 0.127 - 0.067 * f * f
+        this.skin(
+          i % 3 === 0 ? 0x252424 : 0x312e2c,
+          [
+            [f * 0.18 + drift, hem, z + drift, 0.006, 0.005],
+            [f * 0.196 + drift, hem + 0.097, z + 0.029, 0.02, 0.011],
+            [f * 0.179 + drift * 0.47, hip + 0.03, z + 0.01, 0.038, 0.023],
+            [f * 0.149, hip + 0.32, z - 0.041, 0.036, 0.022],
+            [f * 0.191 + sway, chest - 0.087, z + lean, 0.038, 0.036],
+            [f * 0.16 + sway, chest + 0.028, lean + 0.035, 0.019, 0.033],
+          ],
+          0.085,
+        )
+      }
+    }
+    const cx = sway + 0.017 * Math.sin(t * 0.73) + (towering ? -0.056 : 0),
+      cz = lean - (sitting ? 0.089 : 0.052)
+    const y = neck + (towering ? 0.083 : 0.115) + breath
+    this.skin(skin, [
+      [sway, chest + 0.02, lean, 0.066, 0.063],
+      [sway + (cx - sway) * 0.24, neck, lean - 0.013, 0.056, 0.054],
+      [sway + (cx - sway) * 0.66, neck + 0.053, lean - 0.048, 0.043, 0.052],
+      [cx, y - 0.027, cz, 0.058, 0.071],
+    ])
+    if (witness) {
+      this.skin(
+        cloth,
+        [
+          [0, hip - 0.327, 0.013, 0.216, 0.141],
+          [0, hip - 0.298, 0.013, 0.222, 0.15],
+          [0, hip - 0.043, 0, 0.206, 0.147],
+          [sway, hip + 0.19, lean * 0.36, 0.168, 0.116],
+        ],
+        0.042,
+      )
+      this.head(cx, y, cz, 0.109, 0.151, 0.122, 0xb7a993, e.seed & 1 ? 0.13 : -0.13, e.gaze)
+      return
+    }
+    const tilt = towering ? (e.seed & 1 ? 0.31 : -0.31) : sitting ? -0.104 : 0.035
+    this.head(cx, y, cz, 0.094, 0.132, 0.109, skin, tilt, sitting ? 0.08 : 0)
+    if (!far)
+      this.skin(
+        0x92876f,
+        [
+          [sway, neck - 0.065, lean, 0.094, 0.081],
+          [sway, neck - 0.049, lean, 0.086, 0.083],
+          [sway, neck - 0.013, lean - 0.013, 0.077, 0.074],
+          [sway, neck - 0.01, lean - 0.013, 0.066, 0.064],
+        ],
+        0.014,
+      )
+  }
+
+  private crawl() {
+    const e = this.entity,
+      t = this.t
+    const phase = (tau * e.stride) / (e.form.z * 0.73)
+    const lift = 0.016 * Math.sin(t * 3.21) + 0.013 * Math.cos(phase * 2)
+    const sway = 0.018 * Math.sin(phase)
+    const tone = 0x92816e
+    // The back arches as the front hands take weight. The head probes
+    // side to side independently of the four supporting limbs.
+    this.skin(
+      tone,
+      [
+        [0, 0.125 + lift, 0.003, 0.042, 0.137],
+        [0, 0.177 + lift, 0, 0.109, 0.23],
+        [sway, 0.246 + lift, -0.027, 0.151, 0.336],
+        [sway, 0.306 + lift, -0.048, 0.176, 0.359],
+        [sway, 0.36 + lift, -0.025, 0.193, 0.334],
+        [sway, 0.455 + lift, 0.035, 0.175, 0.251],
+        [0, 0.502 + lift, 0.061, 0.141, 0.185],
+        [0, 0.551 + lift, 0.091, 0.097, 0.118],
+        [0, 0.577 + lift, 0.086, 0.061, 0.079],
+        [0, 0.588 + lift, 0.075, 0.003, 0.004],
+      ],
+      0.026,
+      M.Fabric,
+      'back',
+    )
+    for (const s of [-1, 1]) {
+      for (const end of [-1, 1]) {
+        const { x, z, lift: rise } = pad(e, s, end)
+        const y = 0.037 + 0.089 * rise,
+          rear = end > 0
+        const { x: joint, y: peak, z: bend } = crawler(s, end, x, y, z, e.form).hinge
+        this.cord(tone, [
+          [x, y, z, 0.033],
+          [x, y + 0.035, z + 0.015, 0.041],
+          [x + s * 0.018, y + 0.085, z * 0.92, 0.031],
+          [(x + joint) * 0.5, (y + peak) * 0.5, (z + bend) * 0.5, 0.043],
+          [joint * 0.973, peak - 0.044, bend, 0.051],
+          [joint, peak, bend, 0.052],
+          [joint * 0.852, peak + 0.012, bend, 0.068],
+          [s * 0.218, rear ? 0.422 : 0.368, end * 0.148, 0.079],
+          [s * 0.137, 0.34 + lift, end * 0.139, 0.095],
+          [s * 0.07, 0.313 + lift, end * 0.142, 0.051],
+        ])
+        this.bulb(tone, x, y, z, 0.052, 0.036, 0.062)
+        for (let j = -2; j <= 2; j++) {
+          const dx = j * 0.021
+          this.cord(tone, [
+            [x + dx * 0.68, y, z - 0.014, 0.014],
+            [x + dx, y - 0.007, z - 0.062, 0.011],
+            [x + dx * 1.36, y - 0.014, z - 0.079 + 0.009 * j * j, 0.009],
+            [x + dx * 1.51, y - 0.032, z - 0.087 + 0.01 * j * j, 0.003],
+          ])
+        }
+      }
+    }
+    const turn = 0.28 * Math.sin(1.51 * t + 0.14 * Math.sin(5.52 * t))
+    this.head(
+      sway + 0.042 * Math.sin(t * 1.51),
+      0.284 + lift,
+      -0.398,
+      0.148,
+      0.159,
+      0.162,
+      0xa7977c,
+      turn * 0.43,
+      turn,
+    )
+  }
+  private mantle() {
+    const t = this.t,
+      h = 1.609 + 0.036 * Math.cos(t * 1.65)
+    const sway = 0.041 * Math.sin(t * 1.22),
+      lag = 0.054 * Math.sin(t * 1.22 - 1.1)
+    // One continuous drape, flared near the floor, closes over the hood.
+    this.skin(
+      0x292628,
+      [
+        [lag, 0.034, 0.047, 0.262, 0.193],
+        [lag, 0.128, 0.042, 0.303, 0.201],
+        [lag, 0.28, 0.038, 0.297, 0.221],
+        [lag * 0.76, 0.54, 0.01, 0.254, 0.209],
+        [sway, 0.774, 0, 0.221, 0.176],
+        [sway, 0.941, 0, 0.212, 0.16],
+        [sway, 1.168, -0.015, 0.241, 0.174],
+        [sway, h - 0.326, -0.018, 0.273, 0.186],
+        [sway, h - 0.245, -0.039, 0.31, 0.209],
+        [sway, h - 0.173, -0.042, 0.297, 0.203],
+        [sway, h - 0.107, -0.063, 0.233, 0.186],
+        [sway, h - 0.018, -0.079, 0.173, 0.151],
+        [sway - 0.026, h + 0.106, -0.071, 0.155, 0.172],
+        [sway - 0.059, h + 0.174, -0.053, 0.121, 0.134],
+        [sway - 0.075, h + 0.22, -0.039, 0.074, 0.083],
+        [sway - 0.078, h + 0.236, -0.036, 0.003, 0.003],
+      ],
+      0.043,
+      M.Fabric,
+      'cowl',
+    )
+    this.head(sway - 0.012, h - 0.036, -0.172, 0.151, 0.222, 0.159, 0x695f55, -0.119)
+    for (const s of [-1, 1]) {
+      // The sleeve follows the IK chain continuously, even for the taller builds.
+      const pulse = Math.sin(t * 1.56 + s)
+      const x = s * (0.317 + 0.014 * pulse)
+      const y = h - 0.21 - 0.877 + s * 0.023 + 0.019 * pulse
+      const z = -0.126 + 0.037 * Math.sin(t * 1.44 + 0.61 * s)
+      const shoulder = joint(s * 0.236 + sway, h - 0.21, -0.039)
+      const elbow = arm(shoulder, joint(x, y, z), 0.93, s, this.entity.form, -0.03).hinge
+      const between = (
+        a: typeof elbow,
+        b: typeof elbow,
+        f: number,
+        r: number,
+      ): [number, number, number, number] => [
+        a.x + (b.x - a.x) * f,
+        a.y + (b.y - a.y) * f,
+        a.z + (b.z - a.z) * f,
+        r,
+      ]
+      const end = joint(x, y, z)
+      this.cord(0x353034, [
+        [shoulder.x * 0.72, shoulder.y + 0.078, shoulder.z, 0.028],
+        [shoulder.x * 0.91, shoulder.y + 0.04, shoulder.z, 0.079],
+        [shoulder.x, shoulder.y, shoulder.z, 0.102],
+        between(shoulder, elbow, 0.2, 0.117),
+        between(shoulder, elbow, 0.54, 0.088),
+        between(shoulder, elbow, 0.83, 0.076),
+        between(shoulder, elbow, 0.96, 0.074),
+        between(elbow, end, 0.09, 0.072),
+        between(elbow, end, 0.31, 0.083),
+        between(elbow, end, 0.69, 0.058),
+        between(elbow, end, 0.88, 0.063),
+        between(elbow, end, 0.94, 0.069),
+        [x, y, z, 0.061],
+        [x, y - 0.015, z, 0.039],
+      ])
+      const skin = 0x8b7c68
+      this.skin(
+        skin,
+        [
+          [x, y - 0.148, z - 0.026, 0.022, 0.046],
+          [x, y - 0.13, z - 0.021, 0.036, 0.067],
+          [x, y - 0.091, z - 0.016, 0.039, 0.062],
+          [x, y - 0.049, z - 0.007, 0.035, 0.048],
+          [x, y + 0.025, z, 0.036, 0.04],
+        ],
+        0.016,
+      )
+      for (let j = 0; j < 4; j++) {
+        const fan = (j - 1.5) * 0.031
+        const root = z + fan - 0.021
+        const curl = 0.028 + 0.013 * Math.sin(t * 1.83 + 0.4 * j + s)
+        const len = [0.142, 0.166, 0.152, 0.122][j]
+        const Y = y - 0.122
+        this.cord(skin, [
+          [x + s * 0.018, y - 0.042, z + fan * 0.56, 0.009],
+          [x + s * 0.028, Y + 0.018, root, 0.012],
+          [x + s * 0.018, Y, root, 0.018],
+          [x + s * 0.018, Y - 0.31 * len, root + fan * 0.18, 0.013],
+          [x + s * 0.013, Y - 0.46 * len, root + fan * 0.24, 0.015],
+          [x - s * curl * 0.57, Y - 0.78 * len, root + fan * 0.38, 0.011],
+          [x - s * curl, Y - 0.9 * len, root + fan * 0.42, 0.012],
+          [x - s * (curl + 0.026), Y - len, root + fan * 0.46, 0.008],
+          [x - s * (curl + 0.032), Y - len + 0.004, root + fan * 0.46, 0.001],
+        ])
+      }
+      this.cord(skin, [
+        [x - s * 0.008, y - 0.053, z - 0.028, 0.025],
+        [x - s * 0.03, y - 0.087, z - 0.062, 0.022],
+        [x - s * 0.058, y - 0.132, z - 0.086, 0.016],
+        [x - s * 0.077, y - 0.156, z - 0.081, 0.014],
+        [x - s * 0.09, y - 0.18, z - 0.059, 0.009],
+        [x - s * 0.093, y - 0.18, z - 0.056, 0.001],
+      ])
+    }
+  }
+  private wick() {
+    const t = this.t,
+      alerted = this.entity.state === 'chase'
+    const y = 1.17 + 0.048 * Math.sin(t * 4.3)
+    const tremor = Math.cos(t * (alerted ? 31 : 12))
+    // Tall pleated wings open like a pair of old curtains. The membrane
+    // and its branching supports share the very same moving leading edge.
+    for (const s of [-1, 1]) {
+      const reach = 0.47 + (alerted ? 0.17 : 0.055) + 0.05 * tremor
+      const tilt = 0.12 + 0.09 * tremor * s
+      const rows: Ring[] = []
+      for (let i = 0; i <= 34; i++) {
+        const f = i / 34
+        const w = 0.004 + 0.5 * reach * Math.sin(f * Math.PI) ** 0.75 * (0.53 + 0.57 * f)
+        const x = s * (w + 0.074 + 0.19 * f ** 5)
+        rows.push([x, y - 0.83 + 1.48 * f, tilt * f, w, 0.012 + 0.043 * Math.sin(f * Math.PI)])
+      }
+      this.skin(0x695748, rows, 0.043, M.Fabric, 'cowl')
+      for (let j = 0; j < 6; j++) {
+        const row = rows[4 + j * 5]
+        this.cord(0x34291f, [
+          [s * 0.06, y + 0.12, -0.035, 0.014],
+          [s * (0.14 + j * 0.029), y - 0.26 + 0.084 * j, -0.04 + tilt * 0.42, 0.008],
+          [row[0] + s * row[3] * 0.84, row[1], row[2] - 0.034, 0.002],
+        ])
+      }
+      this.cord(0x514432, [
+        [s * 0.069, y + 0.21, -0.076, 0.019],
+        [s * 0.104, y + 0.39, -0.13, 0.012],
+        [s * 0.21, y + 0.515, -0.22, 0.008],
+        [s * 0.267, y + 0.534, -0.201, 0.001],
+      ])
+      this.bulb(0x201815, s * 0.078, y + 0.178, -0.192, 0.052, 0.085, 0.046, M.Plastic)
+      for (let i = 0; i < 3; i++) {
+        const dx = s * (0.16 + i * 0.064)
+        this.cord(0x403227, [
+          [s * 0.052, y - 0.033 * i, -0.044, 0.024],
+          [dx, y - 0.11 * i, -0.176, 0.015],
+          [dx + s * 0.066, y - 0.36 - 0.12 * i, -0.287, 0.009],
+          [dx + s * 0.012, y - 0.53 - 0.136 * i, -0.281 + 0.04 * tremor, 0.002],
+        ])
+      }
+    }
+    this.skin(
+      0x493932,
+      [
+        [0, y - 0.72, 0.05, 0.004, 0.005],
+        [0, y - 0.41, 0.04, 0.101, 0.082],
+        [0, y - 0.15, 0, 0.084, 0.092],
+        [0, y + 0.07, 0, 0.146, 0.144],
+        [0, y + 0.2, 0, 0.079, 0.077],
+      ],
+      0.08,
+    )
+    this.bulb(0xc1a17b, 0, y + 0.173, -0.102, 0.137, 0.156, 0.115)
+    this.cord(0x231b18, [
+      [0, y + 0.147, -0.204, 0.032],
+      [0.016, y - 0.096, -0.264, 0.019],
+      [-0.016, y - 0.29, -0.29, 0.012],
+      [0.059, y - 0.37, -0.24, 0.002],
+    ])
+  }
+  private bell() {
+    const t = this.t,
+      h = 1.36 + 0.034 * Math.cos(t * 2.17)
+    const shift = 0.052 * Math.sin(t * 2.38)
+    const brass = 0x907548
+    // Hollow, oxidised brass hood. A loose clapper swings inside the skirt.
+    this.skin(
+      0x514636,
+      [
+        [0, h - 0.45, 0, 0.345, 0.305],
+        [0, h - 0.408, 0, 0.348, 0.31],
+        [0, h - 0.36, 0, 0.267, 0.241],
+        [shift * 0.4, h - 0.19, 0, 0.178, 0.157],
+        [shift, h + 0.15, 0, 0.126, 0.118],
+        [shift, h + 0.227, 0, 0.099, 0.096],
+        [shift, h + 0.26, 0, 0.022, 0.028],
+        [shift, h + 0.39, 0, 0.037, 0.041],
+        [shift, h + 0.421, 0, 0.002, 0.002],
+      ],
+      0.032,
+      M.Rust,
+    )
+    this.skin(
+      brass,
+      [
+        [0, h - 0.462, 0, 0.337, 0.3],
+        [0, h - 0.448, 0, 0.361, 0.321],
+        [0, h - 0.412, 0, 0.359, 0.32],
+        [0, h - 0.4, 0, 0.334, 0.299],
+      ],
+      0.012,
+      M.Metal,
+    )
+    this.bulb(0x181614, 0, h - 0.442, 0, 0.337, 0.036, 0.294)
+    this.cord(0x393026, [
+      [0, h - 0.33, 0, 0.081],
+      [shift, h - 0.603, -0.01, 0.035],
+      [2 * shift, h - 0.76, -0.04, 0.047],
+    ])
+    this.bulb(brass, 2 * shift, h - 0.76, -0.04, 0.081, 0.115, 0.089, M.Metal)
+    for (let i = 0; i < 22; i++) {
+      const a = (i * tau) / 22,
+        x = Math.cos(a),
+        z = Math.sin(a)
+      const length = 0.32 + 0.52 * (1 + Math.sin(i * 18.2)) * 0.5
+      this.cord(i % 4 ? 0x252522 : 0x574732, [
+        [0.302 * x, h - 0.432, 0.277 * z, 0.018],
+        [0.29 * x, h - 0.57, 0.264 * z, 0.016],
+        [0.277 * x + shift, h - 0.481 - length * 0.48, 0.23 * z, 0.012],
+        [
+          0.316 * x + shift * 1.41,
+          h - 0.434 - length,
+          0.26 * z + 0.056 * Math.sin(t * 3 + i),
+          0.002,
+        ],
+      ])
+    }
+    for (const s of [-1, 1]) {
+      this.cord(0x403a2e, [
+        [shift, h + 0.116, 0, 0.044],
+        [s * 0.143, h + 0.132, 0, 0.031],
+        [s * 0.264, h + 0.03, 0, 0.025],
+        [s * 0.257, h - 0.16, 0, 0.018],
+        [s * 0.2, h - 0.31, 0.02, 0.015],
+      ])
+    }
+  }
+  update(nav: Navigation, camera: Point) {
+    const e = this.entity,
+      tile = nav.tile(e)
+    if (!tile) return
+    this.segments = distance(camera, e) > 12 * Math.max(e.form.x, e.form.y) ? 7 : 16
+    this.t =
+      (e.seed % 29) + (e.kind === 'watcher' ? e.stride / e.form.z : e.age / Math.sqrt(e.form.y))
+    this.layer = layerTag(nav.space.level, nav.space.storey) * 32
+    const pose = inversion(e, nav.ground(e))
+    this.mesh.position.set(e.x, pose.y, e.z)
+    this.mesh.rotation.set(0, e.yaw, pose.roll, 'YXZ')
+    // Incline the tall silhouette at room thresholds so it clears the lowest headers.
+    const edge = Math.min(
+      Math.abs(e.x - Math.round(e.x / 12) * 12),
+      Math.abs(e.z - Math.round(e.z / 12) * 12),
+    )
+    const duck =
+      e.kind === 'watcher' && !e.form.large && nav.space.level < 4
+        ? 0.166 * (1 - T.MathUtils.smoothstep(edge, 0.26, 0.91))
+        : 0
+    this.duck = duck / e.form.y
+    this.mesh.scale.set(e.form.x, e.form.y, e.form.z)
+    if (e.alpha < 1) {
+      if (!this.translucent) {
+        this.translucent = (this.mesh.material as T.MeshBasicNodeMaterial).clone()
+        this.translucent.transparent = true
+        this.mesh.material = this.translucent
+      }
+      this.translucent.opacity = Math.max(0, e.alpha)
+    }
+    this.cursor = this.count = 0
+    let best = 0,
+      phase = 0
+    for (const l of tile.lamps) {
+      const power = l.power / (2 + distance(l, e) ** 2)
+      if (power > best) {
+        best = power
+        phase = l.phase
+        this.lightAngle = -e.yaw - Math.atan2(l.z - e.z, l.x - e.x) + Math.PI / 2
+      }
+    }
+    this.gain =
+      (0.14 + Math.min(0.98, nav.light(e) * 1.21)) *
+      (phase ? 1 - 0.17 * Math.max(0, Math.sin(e.age * 7 + phase)) ** 7 : 1)
+    if (e.kind === 'listener') this.crawl()
+    else if (e.kind === 'wick') this.wick()
+    else if (e.kind === 'bell') this.bell()
+    else if (e.kind === 'dark') this.mantle()
+    else if (e.kind === 'watcher') this.watcher()
+    else this.biped()
+    if (e.climb) {
+      const center = climbFrame(e.climb)
+      const anchor = surfacePoint(e)
+      this.mesh.position.set(anchor.x, anchor.y, anchor.z)
+      // Bend each cross section in the plane of travel. Transform the
+      // normals as well, accounting for the non-uniform body scale.
+      const sy = e.form.y,
+        sz = e.form.z
+      for (let i = 0; i < this.cursor; i++) {
+        const f = climbFrame(e.climb, e.climb.progress - this.pos.getZ(i) * sz)
+        const lift = this.pos.getY(i) * sy
+        this.pos.setY(i, (f.y + lift * f.cos - center.y) / sy)
+        this.pos.setZ(i, (center.advance - f.advance + lift * f.sin) / sz)
+        const y = this.normal.getY(i) / sy,
+          z = this.normal.getZ(i) / sz
+        this.normal.setY(i, (y * f.cos - z * f.sin) * sy)
+        this.normal.setZ(i, (z * f.cos + y * f.sin) * sz)
+      }
+    }
+    this.geo.setDrawRange(0, this.count)
+    for (const attr of [this.pos, this.normal, this.dye, this.surface, this.index]) {
+      attr.clearUpdateRanges()
+      attr.addUpdateRange(0, attr === this.index ? this.count : this.cursor * attr.itemSize)
+      attr.needsUpdate = true
+    }
+  }
+  dispose() {
+    this.mesh.removeFromParent()
+    this.geo.dispose()
+    this.mesh.dispose()
+    this.translucent?.dispose()
+  }
+}

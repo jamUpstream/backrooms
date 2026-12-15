@@ -1,0 +1,548 @@
+﻿<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Backrooms</title>
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23211f17' d='M0 0h24v24H0z'/%3E%3Cpath stroke='%23f3d66a' fill='none' stroke-width='2' d='M11 20H4V4h16v16h-5V9H9v6'/%3E%3C/svg%3E"
+    />
+    <style>
+      body {
+        margin: 0;
+        background: #12110d;
+        color: #eee2b1;
+      }
+      body.pending > :not(#loader, noscript) {
+        display: none;
+      }
+      .pending #loader {
+        font: 14px monospace;
+        text-align: center;
+        margin-top: 32vh;
+      }
+      #slow {
+        font: 12px monospace;
+      }
+    </style>
+  </head>
+  <body class="pending">
+    <noscript
+      >This game needs JavaScript and WebGPU or WebGL 2. Enable JavaScript and reload.</noscript
+    >
+    <div id="credits" hidden>BACKROOMS</div>
+    <div id="notice" role="status" hidden></div>
+    <div id="loader">
+      <div class="boot">
+        <div class="lamp"></div>
+        <h1>Backrooms</h1>
+        <div class="loadTrack">
+          <progress id="progress" max="100" value="0" aria-label="Loading"></progress>
+        </div>
+        <div id="stage" role="status">Downloading game</div>
+        <div id="slow" hidden>
+          Still loading. On a slow connection this can take a while.
+          <button onclick="location.reload()">Retry</button>
+        </div>
+        <script>
+          setTimeout(() => {
+            if (
+              document.getElementById('loader') &&
+              !document.getElementById('loader').hidden &&
+              document.getElementById('progress').value < 100
+            )
+              document.getElementById('slow').hidden = false
+          }, 15000)
+        </script>
+        <div id="safety">This game contains flashing lights and sudden scares.</div>
+        <button id="begin" hidden>Click to begin</button>
+        <section
+          id="flickerChoice"
+          role="group"
+          aria-labelledby="flickerTitle"
+          aria-describedby="flickerHelp"
+          hidden
+        >
+          <h2 id="flickerTitle">Reduce flicker?</h2>
+          <p id="flickerHelp">
+            Choose Yes to steady flashing lights and turn off screen glitches and sudden scare
+            effects.
+          </p>
+          <button id="flickerYes">Yes</button>
+          <button id="flickerNo">No</button>
+          <small>Change this anytime under Access in Settings.</small>
+        </section>
+      </div>
+    </div>
+    <div id="opening" hidden>
+      <span>Hold <kbd>Space</kbd> to skip intro</span><i></i>
+    </div>
+    <div id="pickup" hidden role="status">Press <kbd>F</kbd> to use flashlight</div>
+    <aside id="hud" hidden>
+      <div id="tools">
+        <span id="fps" hidden></span
+        ><button id="settings" aria-label="Open settings" title="Settings (Esc)">
+          <svg viewBox="0 0 24 24">
+            <path d="M2 7h4m5 0h11M2 17h11m5 0h4" />
+            <circle cx="8.5" cy="7" r="2.5" />
+            <circle cx="15.5" cy="17" r="2.5" />
+          </svg>
+        </button>
+      </div>
+      <div id="arrival" role="status" hidden></div>
+      <div id="hint" hidden></div>
+      <div id="meters">
+        <div id="stamina" hidden>Stamina <i></i></div>
+        <div id="battery" hidden>Battery <i></i></div>
+      </div>
+    </aside>
+    <div id="chapter" hidden></div>
+
+    <aside id="panel" hidden aria-label="Settings">
+      <header>
+        <b>Backrooms</b><span id="rate"></span
+        ><button id="close" aria-label="Close settings">×</button>
+      </header>
+      <h1>Camera &amp; light</h1>
+      <nav>
+        <button id="cameraTab" aria-pressed="true">Camera</button
+        ><button id="worldTab" aria-pressed="false">World</button
+        ><button id="encounterTab" aria-pressed="false">Encounters</button
+        ><button id="aidTab" aria-pressed="false">Access</button
+        ><button id="devTab" aria-pressed="false" hidden>Dev</button>
+      </nav>
+      <div id="content">
+        <section id="camera">
+          <div class="settings-block">
+            <h2>Image</h2>
+            <label
+              >Screen filter<select id="filter">
+                <option>Natural</option>
+                <option>VHS</option>
+                <option>Monochrome</option>
+                <option>Night vision</option>
+                <option>Warm film</option>
+                <option>Broken camera</option>
+                <option selected>Chromatic</option>
+              </select></label
+            >
+            <label id="mixRow" hidden
+              >Strength <output></output><input id="mix" type="range" min="0" max="100" value="100"
+            /></label>
+            <label
+              >Exposure <output></output
+              ><input id="exposure" type="range" min="-2" max="2" step=".1" value="-0.5"
+            /></label>
+            <label
+              >Field of view <output></output
+              ><input id="fov" type="range" min="52" max="96" value="68"
+            /></label>
+            <label
+              >Bodycam lens <output></output
+              ><input id="lens" type="range" min="0" max="100" value="32"
+            /></label>
+            <h2>Movement</h2>
+            <label>Head bob &amp; sway<input type="checkbox" id="bob" checked /></label>
+            <label
+              >Body movement <output></output
+              ><input id="movement" type="range" min="0" max="100" value="100"
+            /></label>
+            <label
+              >Head turn delay <output></output
+              ><input id="turnDelay" type="range" min="0" max="180" step="5" value="150"
+            /></label>
+            <h2>Focus</h2>
+            <label>Depth of field<input type="checkbox" id="depthEnabled" /></label>
+            <label id="apertureRow" hidden
+              >Blur strength <output></output>
+              <input type="range" id="dof" min="0" max="100" value="28"
+            /></label>
+            <label id="focusRow" hidden
+              >Focus distance <output></output>
+              <input type="range" id="focus" min=".3" max="20" step=".1" value="3"
+            /></label>
+            <h2>Photography</h2>
+            <label>Free camera<input type="checkbox" id="free" /></label>
+            <label
+              >PNG size<select id="print">
+                <option>Screen</option>
+                <option>4K long edge</option>
+              </select></label
+            >
+            <div class="row">
+              <button class="small" id="save">
+                <svg viewBox="0 0 24 24">
+                  <path d="M2 6h5l2-3h6l2 3h5v14H2z" />
+                  <circle cx="12" cy="13" r="4" /></svg
+                >Save still</button
+              ><output id="resolution"></output>
+            </div>
+            <p>P toggles photo mode. Move with WASD, Space and C. Enter saves.</p>
+          </div>
+          <div class="settings-block">
+            <h2>Display</h2>
+            <label
+              >Quality<select id="quality">
+                <option>Ultra</option>
+                <option>High</option>
+                <option selected>Medium</option>
+                <option>Low</option>
+                <optgroup label="Retro">
+                  <option>Very Low</option>
+                  <option>Ultra Low</option>
+                </optgroup>
+              </select></label
+            >
+            <label>Adaptive quality<input type="checkbox" checked id="adaptive" /></label>
+            <label
+              >Frame limit<select id="frameLimit">
+                <option value="0">Uncapped</option>
+                <option value="30">30 FPS</option>
+                <option value="45">45 FPS</option>
+                <option value="60">60 FPS</option>
+                <option value="75">75 FPS</option>
+                <option value="90">90 FPS</option>
+                <option value="120">120 FPS</option>
+                <option value="144">144 FPS</option>
+                <option value="165">165 FPS</option>
+                <option value="240">240 FPS</option>
+              </select></label
+            >
+            <label>VSync<input type="checkbox" id="vsync" checked /></label>
+            <p id="paceNote">Follows the display refresh rate.</p>
+            <label>FPS counter<input type="checkbox" id="counter" checked /></label>
+            <h2>Light &amp; film</h2>
+            <label>Auto exposure<input type="checkbox" id="auto" checked /></label>
+            <label>Flashlight<input type="checkbox" id="torch" /></label>
+            <label>Motion blur<input type="checkbox" id="motionBlur" /></label>
+            <label hidden id="shutterRow"
+              >Shutter strength <output></output>
+              <input type="range" id="blurAmount" min="0" max="100" value="35"
+            /></label>
+            <label>Found footage<input type="checkbox" id="found" checked /></label>
+            <label id="atmosphere"
+              >Intensity <output></output
+              ><input id="mood" type="range" min="0" max="100" value="76"
+            /></label>
+            <label>Lens effects<input type="checkbox" id="optics" checked /></label>
+            <label>Grain enabled<input type="checkbox" id="noise" checked /></label>
+            <label
+              >Film grain <output></output
+              ><input id="grain" type="range" min="0" max="100" value="30"
+            /></label>
+            <label
+              >Vignette <output></output
+              ><input id="vignette" type="range" min="0" max="100" value="40"
+            /></label>
+            <label
+              >Light bloom <output></output
+              ><input id="bloom" type="range" min="0" max="100" value="50"
+            /></label>
+          </div>
+        </section>
+        <section id="world" hidden>
+          <div class="settings-block">
+            <h2>World</h2>
+            <div class="row">Location <output id="location">Yellow Rooms</output></div>
+            <label for="seed" class="cap">World seed</label>
+            <form>
+              <input
+                id="seed"
+                aria-label="World seed"
+                type="text"
+                inputmode="numeric"
+                autocomplete="off"
+                maxlength="10"
+                value="2417"
+              /><button type="submit" id="apply">Apply</button
+              ><button id="shuffle" type="button">New world</button>
+            </form>
+            <h2>Audio</h2>
+            <label>Sound<input type="checkbox" id="sound" checked /></label>
+            <label
+              >Volume <output></output
+              ><input type="range" min="0" max="100" id="volume" value="100"
+            /></label>
+            <h2>Opening</h2>
+            <label>Play intro on new games<input type="checkbox" id="introOn" checked /></label>
+            <button class="small" id="replayArrival">Replay cutscenes</button>
+            <button class="small" id="replay">Replay intro from start</button>
+            <h2>Sublevels nearby</h2>
+            <div id="localFloors"></div>
+            <h2>Visited floors</h2>
+            <div id="visited"></div>
+          </div>
+          <div class="settings-block">
+            <h2>Controls</h2>
+            <dl>
+              <div>
+                <dt>Walk / look</dt>
+                <dd>WASD / Mouse</dd>
+              </div>
+              <div>
+                <dt>Hide near cover</dt>
+                <dd>Hold C</dd>
+              </div>
+              <div>
+                <dt>Look back</dt>
+                <dd>Hold RMB / R</dd>
+              </div>
+              <div>
+                <dt>Lean left / right</dt>
+                <dd>Q / E</dd>
+              </div>
+              <div>
+                <dt>Sprint / crouch</dt>
+                <dd>Shift / C</dd>
+              </div>
+              <div>
+                <dt>Pick up / hide / leave cover</dt>
+                <dd>Space</dd>
+              </div>
+              <div>
+                <dt>Ladder / lift</dt>
+                <dd>W / Space</dd>
+              </div>
+              <div>
+                <dt>Crawl into vent</dt>
+                <dd>C + W</dd>
+              </div>
+              <div>
+                <dt>Flashlight</dt>
+                <dd>F</dd>
+              </div>
+              <div>
+                <dt>Photo / save still</dt>
+                <dd>P / Enter</dd>
+              </div>
+              <div>
+                <dt>Settings</dt>
+                <dd>Esc</dd>
+              </div>
+            </dl>
+            <p>
+              Press Space to collect nearby items. Tap Space at a vented locker or an open table to
+              hide. Tap again to leave. Face the rungs and hold W to climb. Release to stop or use S
+              to back out. Crouch to enter a vent, then steer with the mouse and WASD. Follow odd
+              doors, stairs or seams in the wall.
+            </p>
+          </div>
+        </section>
+        <section id="aid" hidden>
+          <div class="settings-block">
+            <h2>Comfort</h2>
+            <label>Reduce flicker<input type="checkbox" id="steady" /></label>
+            <p>Softens light changes and disables signal glitches and sudden screen scares.</p>
+            <label>Sound captions<input type="checkbox" id="captions" /></label>
+            <label>Room music<input type="checkbox" id="bgm" checked /></label>
+            <h2>Gamepad</h2>
+            <p id="padInfo">Press a button to connect a standard gamepad.</p>
+            <p>
+              Sticks to move and look. Hold LT to run, RT to look back, B to crouch. A hides, rides
+              lifts or skips, X takes items, Y switches the flashlight. Bumpers lean. D-pad up opens
+              the bag, left and right use supplies, down toggles photo mode. Start opens settings.
+              Use D-pad and A to adjust, B to close.
+            </p>
+            <h2>Inventory</h2>
+            <p>
+              Select a slot to inspect it, then choose Use. A battery adds 65% charge. Almond water
+              restores stamina. Select a maintenance slip to read it.
+            </p>
+          </div>
+          <div class="settings-block">
+            <h2>Keyboard</h2>
+            <p>Choose an action, then press a key. Shared keys swap. Esc cancels.</p>
+            <div id="bindings"></div>
+            <button id="defaults">Reset keys</button>
+          </div>
+        </section>
+        <section id="encounter" hidden>
+          <div class="settings-block">
+            <h2>Entities</h2>
+            <label
+              >Entities<select id="entities">
+                <option value="off">Off</option>
+                <option value="rare">Rare</option>
+                <option value="normal" selected>Normal</option>
+                <option value="relentless">Relentless</option>
+              </select></label
+            >
+            <label>Passive sightings<input id="visitors" type="checkbox" checked /></label>
+            <h2>This run</h2>
+            <div class="tally">Fatal falls <output id="deaths">0</output></div>
+            <div class="tally">Times caught <output id="catches">0</output></div>
+          </div>
+          <div class="settings-block">
+            <h2>Camera effects</h2>
+            <label>Encounter distortion<input id="disturb" type="checkbox" checked /></label>
+            <label>Camera glitches<input id="glitches" type="checkbox" checked /></label>
+            <label>Screen jump scares<input id="scares" type="checkbox" checked /></label>
+          </div>
+        </section>
+        <section id="dev" hidden>
+          <div id="developer" hidden>
+            <div class="settings-block">
+              <div class="row"><b>DEV ACCESS</b><button id="lockDev">Disable</button></div>
+              <p>Unlimited stamina and flashlight battery</p>
+              <h2>Rooms &amp; props</h2>
+              <p id="exhibitStatus" role="status"></p>
+              <div id="exhibits" class="destinations"></div>
+              <h2>Motion playground</h2>
+              <div id="motionProps" class="destinations"></div>
+              <h2>Rare exit</h2>
+              <label
+                >Rare exit outcome<select id="outcome">
+                  <option value="mixed">Mixed</option>
+                  <option value="outside">Outside only</option>
+                  <option value="motion">Motion only</option>
+                </select></label
+              >
+              <label>Rare exit<input type="checkbox" id="rareExit" checked /></label>
+              <label
+                >Outside ending<select id="exitEnding">
+                  <option value="rare">Rare (1 in 100)</option>
+                  <option value="always">Always</option>
+                  <option value="never">Never</option>
+                </select></label
+              >
+              <div class="tally">Discovered <output id="discovered">0</output></div>
+              <button class="small" id="exitDebug">Start near exit</button>
+              <p>Uses the seed in World. Overrides reset when Dev access closes or you reload.</p>
+              <h2>Test an encounter</h2>
+              <label>Entity<select id="testKind"></select></label>
+              <label
+                >Distance<select id="testRange">
+                  <option value="5">5 m</option>
+                  <option value="9" selected>9 m</option>
+                  <option value="14">14 m</option>
+                </select></label
+              >
+              <div id="listenerOptions" hidden>
+                <label
+                  >Listener size<select id="listenerSize">
+                    <option value="0.68">Small</option>
+                    <option value="1" selected>Standard</option>
+                    <option value="1.55">Large</option>
+                  </select></label
+                >
+                <label>Spawn pair<input type="checkbox" id="pairTest" /></label>
+                <label>Climb wall and ceiling<input type="checkbox" id="climbTest" /></label>
+              </div>
+              <label>Hold in place<input id="testHold" type="checkbox" /></label>
+              <div id="testActions">
+                <button id="spawnTest" class="small">Spawn ahead</button
+                ><button id="clearTest" class="small">Clear test</button>
+              </div>
+              <p id="testStatus" role="status"></p>
+            </div>
+            <div class="settings-block">
+              <h2>Teleport to passage</h2>
+              <p id="passageStatus" role="status"></p>
+              <div id="passages" class="destinations"></div>
+              <label id="floorControl"
+                >Destination floor
+                <input
+                  id="deck"
+                  type="number"
+                  value="0"
+                  step="1"
+                  min="-2147483648"
+                  max="2147483647"
+                  required
+              /></label>
+              <h2>All levels</h2>
+              <div id="floors" class="destinations"></div>
+              <h2>Pool sublevels</h2>
+              <div id="poolFloors" class="sublevels"></div>
+              <h2>Other sublevels</h2>
+              <div id="otherFloors" class="sublevels"></div>
+              <h2>Yellow Rooms</h2>
+              <div id="wings" class="destinations"></div>
+            </div>
+          </div>
+        </section>
+      </div>
+      <footer><button id="restart">Start over</button><button id="resume">Resume</button></footer>
+    </aside>
+    <button id="suggest" hidden>
+      Low frame rate. Try Very Low in Camera. &nbsp; Dismiss &times;
+    </button>
+    <dialog id="refresh" aria-labelledby="refreshTitle">
+      <h2 id="refreshTitle">Refresh this page?</h2>
+      <p>Refreshing ends your current run.</p>
+      <form method="dialog">
+        <button value="yes">Yes, refresh</button><button value="no" autofocus>No, stay</button>
+      </form>
+    </dialog>
+    <dialog id="access" aria-labelledby="accessTitle">
+      <header><b>Backrooms</b>LOCAL SESSION</header>
+      <h2 id="accessTitle">Developer access</h2>
+      <form id="accessForm" autocomplete="off">
+        <label for="phrase">Passphrase</label>
+        <input
+          type="password"
+          id="phrase"
+          autofocus
+          required
+          maxlength="64"
+          spellcheck="false"
+          autocomplete="off"
+          aria-describedby="accessError"
+        />
+        <div role="alert" id="accessError"></div>
+        <footer>
+          <button id="cancelAccess" type="button">Cancel</button>
+          <button id="unlock" type="submit">Unlock</button>
+        </footer>
+      </form>
+    </dialog>
+    <div id="subtitle" role="status" hidden></div>
+    <div id="find" role="status" hidden></div>
+    <dialog id="bag" aria-labelledby="bagTitle">
+      <div class="bag-head">
+        <h2 id="bagTitle">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path
+              d="M9 5V3q3-2 6 0v2M4 19V11q0-6 6-6h4q6 0 6 6v8a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3ZM8 9h8M7 22v-7q0-2 2-2h6q2 0 2 2v7M7 16h10m-3 0v2"
+            />
+          </svg>
+          Inventory
+        </h2>
+        <div class="pack-vitals">
+          <div>
+            <span>Charge</span><strong id="packCharge"></strong
+            ><span class="pack-bar" aria-hidden="true"></span>
+          </div>
+          <div>
+            <span>Stamina</span><strong id="packStamina"></strong
+            ><span class="pack-bar" aria-hidden="true"></span>
+          </div>
+        </div>
+        <button id="packClose" aria-label="Close inventory" title="Resume (Esc)">
+          <svg viewBox="0 0 20 20" aria-hidden="true">
+            <path d="m4 4 12 12m0-12L4 16" />
+          </svg>
+        </button>
+      </div>
+      <div class="bag-body">
+        <div id="stock" role="group" aria-label="Inventory slots"></div>
+        <div class="inspection">
+          <div class="specimen"><img id="packArt" alt="" /></div>
+          <div class="item-copy" aria-live="polite">
+            <div id="packType"></div>
+            <h3 id="packName"></h3>
+            <p id="packDetail"></p>
+          </div>
+          <button id="packUse" type="button" aria-describedby="packDetail"></button>
+        </div>
+      </div>
+      <div class="bag-foot">
+        <span id="pages"></span>
+        <span id="packStatus" role="status"></span>
+        <span><kbd>Esc</kbd> Resume</span>
+      </div>
+    </dialog>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
