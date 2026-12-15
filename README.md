@@ -38,9 +38,9 @@ Press **Esc > Camera** while exploring. Motion blur starts on at 35%. Depth of f
 | Focus > Depth of field | Light & film > Motion blur |
 | --- | --- |
 | ![Focus on the near pillars while the wall behind them softens](docs/screenshots/focus.jpg) | ![A right turn with a short horizontal shutter trail](docs/screenshots/turn.jpg) |
-| Auto focus follows the center of the view during play and in photo mode. Turn it off to set the focus distance manually. | Adjust shutter strength while walking or turning. The effect pauses in photo mode for clean stills. |
+| Auto focus keeps distant rooms clear and softens the background when you look at something close. Turn it off to focus manually. | Adjust shutter strength while walking or turning. The effect pauses in photo mode for clean stills. |
 
-[View the camera panel](docs/screenshots/controls.jpg) &middot; [Compare autofocus on the distant doorway](docs/screenshots/auto.jpg)
+[View the camera panel](docs/screenshots/controls.jpg) &middot; [Looking down the hall](docs/screenshots/auto.jpg) &middot; [Focusing on a nearby pillar](docs/screenshots/near.jpg)
 
 ## Gallery
 
@@ -83,7 +83,7 @@ npm run build
 npm run preview
 ```
 
-With Google Chrome installed, run `npm run test:optics` to exercise gameplay focus, motion blur, retro tiers, saved settings and the WebGL fallback. Run `node qa/optics.mjs --gallery` after a build for additional level captures in `output/optics/`.
+With Google Chrome installed, use `npm run test:focus` to compare edge contrast at two camera distances with depth of field on and off. Run `npm run test:optics` to exercise gameplay focus, motion blur, retro tiers, saved settings and the WebGL fallback. Run `node qa/optics.mjs --gallery` after a build for additional level captures in `output/optics/`.
 
 The live site uses a direct Cloudflare Pages upload of `dist/`. After a successful build and push to main, authenticated maintainers can publish with `npx wrangler pages deploy dist --project-name backrooms --branch main`.
 

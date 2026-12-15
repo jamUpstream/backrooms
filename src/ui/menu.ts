@@ -214,7 +214,7 @@ export class Menu {
       el('apertureRow').hidden = el('autoFocusRow').hidden = !focusEnabled
       el('focusRow').hidden = !focusEnabled || autoFocus
       el('shutterRow').hidden = !blurEnabled
-      view.aperture = focusEnabled ? input('dof').valueAsNumber * 0.000195 : 0
+      view.aperture = focusEnabled ? input('dof').valueAsNumber / 28 : 0
       view.motionBlur = blurEnabled ? input('blurAmount').valueAsNumber / 100 : 0
       view.mood = input('found').checked ? input('mood').valueAsNumber / 100 : 0
       el('atmosphere').hidden = !input('found').checked

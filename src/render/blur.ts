@@ -18,34 +18,47 @@ export function cameraBlur(
     const color = source.toVar()
     If(shotParams.y.greaterThan(0).or(shutterTime.greaterThan(0)), () => {
       const raw = depth.sample(uv).x.toVar()
-      const distance = (z: Node<'float'>) =>
-        farClip.mul(0.035).div(farClip.sub(z.mul(farClip.sub(0.035))))
-      const z = distance(raw).toVar()
-      // Zero requests autofocus. Use the median depth of a small cross so a
-      // single thin wire or gap at the center cannot steal focus.
-      const focus = float(shotParams.x).toVar()
-      If(shotParams.y.greaterThan(0).and(shotParams.x.equal(0)), () => {
-        const center = vec2(0.5)
-        const step = screenSize.y.mul(0.012).div(screenSize)
-        const dx = vec2(step.x, 0)
-        const dy = vec2(0, step.y)
-        const a = depth.sample(center.sub(dx)).x.toVar()
-        const b = depth.sample(center.add(dx)).x.toVar()
-        const c = depth.sample(center.sub(dy)).x.toVar()
-        const d = depth.sample(center.add(dy)).x.toVar()
-        const innerA = a.min(b).max(c.min(d))
-        const innerB = a.max(b).min(c.max(d))
-        const median = depth.sample(center).x.clamp(innerA.min(innerB), innerA.max(innerB))
-        focus.assign(distance(median).max(0.1))
+      // Lens power is measured in inverse metres. A 3 m wall and a 12 m
+      // hallway differ by just 0.25 dioptres, independent of which is in focus.
+      const farPower = farClip.reciprocal()
+      const inverseDepth = (sample: Node<'float'>) =>
+        sample
+          .oneMinus()
+          .mul(float(1 / 0.035).sub(farPower))
+          .add(farPower)
+      const power = inverseDepth(raw).toVar()
+      const radius = float(0).toVar()
+      If(shotParams.y.greaterThan(0), () => {
+        const plane = shotParams.x.max(0.3).reciprocal().toVar()
+        If(shotParams.x.equal(0), () => {
+          // Average the middle three readings in a small central cross. This
+          // eases transitions across door frames and ignores isolated wires.
+          const center = vec2(0.5)
+          const step = screenSize.y.mul(0.012).div(screenSize)
+          const dx = vec2(step.x, 0)
+          const dy = vec2(0, step.y)
+          const taps: Node<'float'>[] = [
+            center,
+            center.sub(dx),
+            center.add(dx),
+            center.sub(dy),
+            center.add(dy),
+          ].map((at) =>
+            inverseDepth(depth.sample(at).x)
+              .clamp(1 / 60, 2.5)
+              .toVar(),
+          )
+          const total = taps.reduce((a, b) => a.add(b))
+          const nearest = taps.reduce((a, b) => a.max(b))
+          const farthest = taps.reduce((a, b) => a.min(b))
+          plane.assign(total.sub(nearest).sub(farthest).div(3))
+        })
+        // At the default strength, keep a small focus band and cap the
+        // circle of confusion at six pixels at 1080p.
+        const spread = power.sub(plane).abs().sub(0.03).max(0)
+        const pixels = spread.mul(8.5).mul(shotParams.y).min(shotParams.y.sqrt().mul(6))
+        radius.assign(pixels.mul(screenSize.y).div(1080))
       })
-      const radius = focus
-        .div(z.max(0.1))
-        .oneMinus()
-        .abs()
-        .min(1)
-        .mul(shotParams.y)
-        .mul(screenSize.y)
-        .toVar()
 
       const clip = vec4(uv.mul(vec2(2, -2)).add(vec2(-1, 1)), gl ? raw.mul(2).sub(1) : raw, 1)
       const prev = previousFrame.mul(clip)
@@ -67,8 +80,14 @@ export function cameraBlur(
         const disc = vec2(angle.cos(), angle.sin()).mul(t.sqrt()).mul(radius)
         const offset = disc.add(trail.mul(t.sub(0.5)))
         const q = uv.add(offset.div(screenSize)).saturate().toVar()
-        const other = distance(depth.sample(q).x)
-        const weight = other.div(z).smoothstep(0.68, 0.95).toVar()
+        const other = inverseDepth(depth.sample(q).x).toVar()
+        const weight = shotParams.y
+          .greaterThan(0)
+          .select(
+            other.sub(power).smoothstep(0.04, 0.26).oneMinus(),
+            power.div(other).smoothstep(0.68, 0.95),
+          )
+          .toVar()
         sum.addAssign(frame.sample(q).rgb.mul(weight))
         weights.addAssign(weight)
       })

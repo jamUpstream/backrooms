@@ -1,7 +1,7 @@
 import { officePlan, plans } from '../src/gen/office'
 import { passageAt } from '../src/gen/routes'
 import { objects } from '../src/gen/misplaced'
-import { View } from '../src/render/view'
+import { View, lens } from '../src/render/view'
 import { World } from '../src/render/world'
 import { torch } from '../src/render/shade'
 import { random, type Level } from '../src/gen/types'
@@ -172,3 +172,53 @@ async function wings(office = false) {
   return { ...shots, overview: sheet.toDataURL('image/jpeg', 0.94) }
 }
 Object.assign(window, { wings })
+
+// The same room with a long sight line and with a pillar just inside the
+// focus cross. Freeze time and grain to measure the lens, not film noise.
+async function focusStudy() {
+  v.automatic = false
+  v.focus = 0
+  lens.value.y = 0
+  const canvas = v.renderer.domElement
+  const ctx = new OffscreenCanvas(canvas.width, canvas.height).getContext('2d')!
+  const results = []
+  for (const [x, z] of [
+    [6, 10.95],
+    [3.69, 7.05],
+  ]) {
+    v.camera.position.set(x, 1.7, z)
+    v.camera.rotation.set(0, 0, 0)
+    do {
+      await frame()
+      world.update(x, z)
+      if (world.error) throw Error(world.error)
+    } while (!world.ready || world.coverage < 26)
+    for (const strength of [0, 1]) {
+      v.aperture = strength
+      for (let i = 0; i < 8; i++) {
+        await frame()
+        v.draw(12)
+      }
+      ctx.drawImage(canvas, 0, 0)
+      const w = canvas.width,
+        h = canvas.height
+      const pixels = ctx.getImageData(0, 0, w, h).data
+      function contrast(from: number, to: number) {
+        let energy = 0
+        for (let y = Math.floor(h * 0.18); y < h * 0.81; y++)
+          for (let u = Math.floor(w * from); u < w * to; u++) {
+            const at = (y * w + u) * 4 + 1
+            energy += (pixels[at] - pixels[at + 4]) ** 2 + (pixels[at] - pixels[at + w * 4]) ** 2
+          }
+        return energy
+      }
+      results.push({
+        center: contrast(0.24, 0.51),
+        right: contrast(0.65, 0.92),
+        image: canvas.toDataURL('image/jpeg', 0.96),
+      })
+    }
+  }
+  return results
+}
+Object.assign(window, { focusStudy })

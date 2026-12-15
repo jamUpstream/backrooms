@@ -8,6 +8,7 @@
     "build": "vite build",
     "typecheck": "tsc --noEmit",
     "preview": "vite preview",
+    "test:focus": "node qa/focus.mjs",
     "test:optics": "npm run build && node qa/optics.mjs",
     "test:halls": "node qa/halls.mjs final",
     "test:compat": "node qa/compat.mjs",
