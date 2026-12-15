@@ -1,6 +1,6 @@
 # Backrooms
 
-**[Play in your browser](https://backrooms-aj7.pages.dev/)** ? [Field guide](GUIDE.md) ? [Screenshots](#gallery) ? [Sound samples](#sound-samples)
+**[Play in your browser](https://backrooms-aj7.pages.dev/)** · [Field guide](GUIDE.md) · [Screenshots](#gallery) · [Sound samples](#sound-samples)
 
 A first-person exploration game by **jamUpstream**. You wake up on damp carpet under a buzzing fluorescent panel. A staircase can take you to another floor of the same building. A vent might take you somewhere else entirely.
 
@@ -33,14 +33,14 @@ A standard gamepad is also supported. See the [full controls](GUIDE.md#controls)
 
 ## Camera settings
 
-Press **Esc ? Camera** while exploring. Both effects start off and save independently in this browser. You can switch either one off at any time.
+Press **Esc > Camera** while exploring. Motion blur starts on at 35%. Depth of field starts off, with **Auto focus** selected when you enable it. Both effects can be toggled at any time. The browser remembers your choices.
 
-| Focus ? Depth of field | Light & film ? Motion blur |
+| Focus > Depth of field | Light & film > Motion blur |
 | --- | --- |
 | ![Focus on the near pillars while the wall behind them softens](docs/screenshots/focus.jpg) | ![A right turn with a short horizontal shutter trail](docs/screenshots/turn.jpg) |
-| Set the distance that stays sharp and the blur strength. This works in gameplay and photo mode. | Adjust shutter strength while walking or turning. The effect pauses in photo mode for clean stills. |
+| Auto focus follows the center of the view during play and in photo mode. Turn it off to set the focus distance manually. | Adjust shutter strength while walking or turning. The effect pauses in photo mode for clean stills. |
 
-[View the camera panel](docs/screenshots/controls.jpg)
+[View the camera panel](docs/screenshots/controls.jpg) &middot; [Compare autofocus on the distant doorway](docs/screenshots/auto.jpg)
 
 ## Gallery
 
@@ -56,8 +56,8 @@ Press **Esc ? Camera** while exploring. Both effects start off and save independ
 
 The game synthesizes audio at runtime. These WAV files demonstrate isolated channels from seed `2417`.
 
-- [Footsteps on carpet, concrete, tile and water](docs/samples/steps.wav) ? 14 seconds
-- [Breathing and exertion](docs/samples/breath.wav) ? 24 seconds, with a quiet lead-in
+- [Footsteps on carpet, concrete, tile and water](docs/samples/steps.wav) · 14 seconds
+- [Breathing and exertion](docs/samples/breath.wav) · 24 seconds, with a quiet lead-in
 
 Run `node qa/steps.mjs` and `node qa/breath.mjs` to regenerate them in `output/audio/`.
 

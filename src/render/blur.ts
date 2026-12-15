@@ -21,7 +21,24 @@ export function cameraBlur(
       const distance = (z: Node<'float'>) =>
         farClip.mul(0.035).div(farClip.sub(z.mul(farClip.sub(0.035))))
       const z = distance(raw).toVar()
-      const radius = shotParams.x
+      // Zero requests autofocus. Use the median depth of a small cross so a
+      // single thin wire or gap at the center cannot steal focus.
+      const focus = float(shotParams.x).toVar()
+      If(shotParams.y.greaterThan(0).and(shotParams.x.equal(0)), () => {
+        const center = vec2(0.5)
+        const step = screenSize.y.mul(0.012).div(screenSize)
+        const dx = vec2(step.x, 0)
+        const dy = vec2(0, step.y)
+        const a = depth.sample(center.sub(dx)).x.toVar()
+        const b = depth.sample(center.add(dx)).x.toVar()
+        const c = depth.sample(center.sub(dy)).x.toVar()
+        const d = depth.sample(center.add(dy)).x.toVar()
+        const innerA = a.min(b).max(c.min(d))
+        const innerB = a.max(b).min(c.max(d))
+        const median = depth.sample(center).x.clamp(innerA.min(innerB), innerA.max(innerB))
+        focus.assign(distance(median).max(0.1))
+      })
+      const radius = focus
         .div(z.max(0.1))
         .oneMinus()
         .abs()

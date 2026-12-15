@@ -226,6 +226,7 @@ try {
     await p.check('#depthEnabled')
     await p.focus('#dof')
     await p.keyboard.press('End')
+    await p.uncheck('#autoFocus')
     await p.focus('#focus')
     await p.keyboard.press('ArrowRight')
     await p.uncheck('#noise')

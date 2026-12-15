@@ -139,13 +139,14 @@ export class Menu {
           )
         } catch {}
       })
-    const cameraKeys = ['depthEnabled', 'dof', 'focus', 'motionBlur', 'blurAmount']
+    const cameraKeys = ['depthEnabled', 'dof', 'autoFocus', 'focus', 'motionBlur', 'blurAmount']
     try {
       const saved = JSON.parse(localStorage.getItem('backrooms.camera') || '{}')
       for (const id of cameraKeys) {
         const field = input(id)
-        if (field.type === 'checkbox') field.checked = saved[id] === true
-        else if (Number.isFinite(saved[id])) field.valueAsNumber = saved[id]
+        if (field.type === 'checkbox') {
+          if (typeof saved[id] === 'boolean') field.checked = saved[id]
+        } else if (Number.isFinite(saved[id])) field.valueAsNumber = saved[id]
       }
     } catch {}
     const saveCamera = () => {
@@ -206,10 +207,12 @@ export class Menu {
         +input('lens').value / 100,
         +input('bloom').value / 50,
       )
-      view.focus = input('focus').valueAsNumber
+      const autoFocus = input('autoFocus').checked
+      view.focus = autoFocus ? 0 : input('focus').valueAsNumber
       const focusEnabled = input('depthEnabled').checked
       const blurEnabled = input('motionBlur').checked
-      el('apertureRow').hidden = el('focusRow').hidden = !focusEnabled
+      el('apertureRow').hidden = el('autoFocusRow').hidden = !focusEnabled
+      el('focusRow').hidden = !focusEnabled || autoFocus
       el('shutterRow').hidden = !blurEnabled
       view.aperture = focusEnabled ? input('dof').valueAsNumber * 0.000195 : 0
       view.motionBlur = blurEnabled ? input('blurAmount').valueAsNumber / 100 : 0

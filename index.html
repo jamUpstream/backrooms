@@ -158,6 +158,9 @@
               >Blur strength <output></output>
               <input type="range" id="dof" min="0" max="100" value="28"
             /></label>
+            <label id="autoFocusRow" hidden
+              >Auto focus<input type="checkbox" id="autoFocus" checked
+            /></label>
             <label id="focusRow" hidden
               >Focus distance <output></output>
               <input type="range" id="focus" min=".3" max="20" step=".1" value="3"
@@ -215,7 +218,7 @@
             <h2>Light &amp; film</h2>
             <label>Auto exposure<input type="checkbox" id="auto" checked /></label>
             <label>Flashlight<input type="checkbox" id="torch" /></label>
-            <label>Motion blur<input type="checkbox" id="motionBlur" /></label>
+            <label>Motion blur<input type="checkbox" id="motionBlur" checked /></label>
             <label hidden id="shutterRow"
               >Shutter strength <output></output>
               <input type="range" id="blurAmount" min="0" max="100" value="35"
