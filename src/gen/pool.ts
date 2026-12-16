@@ -1,3 +1,4 @@
+import { well } from '../water/layout'
 import { reserved } from './halls/layout'
 import { floorSeed, passageAt, pit } from './routes'
 import { M, SIZE, hash, type Room } from './types'
@@ -16,7 +17,7 @@ export function shelf(seed: number, i: number, j: number, storey: number) {
     return { x: 3, z: 6, w: link?.kind === 'vent' || link?.returns ? 4.52 : 3.1, d: reach * 2 }
   }
   // A quiet raised ledge interrupts some of the longer flooded corridors.
-  if ((!i && !j) || hash(pattern ^ 0xd45, i, j) % 5 === 0)
+  if ((!i && !j) || (hash(pattern ^ 0xd45, i, j) % 5 === 0 && !well(seed, 1, storey, i, j)))
     return { x: 9.37, z: 5.8, w: 3.38, d: 5.68 }
 }
 export function poolDepth(seed: number, x: number, z: number, storey = 0) {

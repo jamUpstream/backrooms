@@ -1,4 +1,5 @@
 import * as T from 'three/webgpu'
+import { basinRadius } from '../../water/layout'
 import { inside, rise, type Waters } from '../../water/volumes'
 import { random } from '../../gen/types'
 export class Surface {
@@ -56,6 +57,8 @@ export class Surface {
     a.visible = under && !s.air && !f
     if (a.visible) {
       a.position.set(Math.floor(x / 12) * 12 + 6, s.top - 0.008, Math.floor(z / 12) * 12 + 6)
+      const span = s.w && !s.w.pool ? basinRadius / 6 : 1
+      a.scale.set(span, span, 1)
       a.material.opacity = 0.27 + 0.045 * Math.sin(t * 0.68)
       const p = a.geometry.attributes.position
       for (let i = 0; i < p.count; i++)

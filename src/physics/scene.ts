@@ -9,6 +9,7 @@ import {
   type ContactEquation,
 } from 'cannon-es'
 import { SIZE, type Level, type Cut, type Rect } from '../gen/types'
+import { basinRadius, basinSteps, stepCenter } from '../water/layout'
 import { Waters, wetLevels } from '../water/volumes'
 import { buoyancy } from '../water/buoyancy'
 import { shelf, WATER_DEPTH } from '../gen/pool'
@@ -117,12 +118,22 @@ export class Physics {
       if (!w) box(x, z, 12, 12, this.floor, 0)
       else {
         box(x, z, 12, 12, -w.depth, 0, -w.depth - 0.24)
+        const deck = SIZE / 2 - basinRadius
         for (const s of [-1, 1]) {
-          box(x + 5.4 * s, z, 1.2, 12, this.floor, 0, -w.depth)
-          box(x, z + 5.4 * s, 9.6, 1.2, this.floor, 0, -w.depth)
+          const offset = (basinRadius + deck / 2) * s
+          box(x + offset, z, deck, SIZE, this.floor, 0, -w.depth)
+          box(x, z + offset, basinRadius * 2, deck, this.floor, 0, -w.depth)
         }
-        for (let n = 0; n < 3; n++)
-          box(x, z + 4.61 - 0.38 * n, 3.1, 0.38, this.floor - 0.32 * (n + 1), 0, -w.depth)
+        for (let n = 0; n < basinSteps.count; n++)
+          box(
+            x,
+            z + stepCenter(n),
+            basinSteps.width,
+            basinSteps.run,
+            (w.pool ? -WATER_DEPTH : 0) - basinSteps.rise * (n + 1),
+            0,
+            -w.depth,
+          )
         if (w.tube) box(x, z, 2.72, 5.8, -w.depth + 2.37, 0, -w.depth + 2.12)
         if (!w.pool) box(x - 2.8, z - 1, 0.81, 1.68, -w.depth + 0.71, 0, -w.depth)
         return

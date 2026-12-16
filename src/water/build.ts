@@ -1,7 +1,7 @@
 import { parcel } from '../gen/loose'
 import { builder } from '../gen/build'
 import { M, type Room, random } from '../gen/types'
-import { shallowDrain, type Well } from './volumes'
+import { basinRadius, basinSteps, stepCenter, shallowDrain, type Well } from './layout'
 
 // All coordinates are local to the twelve metre cell until room() bakes its origin.
 export function excavate(r: Room, w: Well) {
@@ -12,10 +12,8 @@ export function excavate(r: Room, w: Well) {
     span = base - bed,
     lining = w.pool ? M.Tile : M.Concrete,
     color = w.pool ? 0x97c6c3 : 0x646653
-  if (!w.pool) {
-    r.boxes[0].m = M.Water
-    // Retain the full portal datum under the raised dry perimeter.
-  }
+  const { m: finish, color: paint } = r.boxes[0]
+  if (!w.pool) r.boxes[0].m = M.Water
   for (const b of r.boxes)
     if (w.pool && b.h > 1.6 && Math.abs(b.y - b.h * 0.5) < 0.01) {
       b.h -= base
@@ -31,23 +29,36 @@ export function excavate(r: Room, w: Well) {
     col = color,
     m = lining,
   ) => part(x, y, z, a, h, b, col, m, false, false)
-  tile(6, bed, 6, 9.6, 0, 9.6)
+  const width = 2 * basinRadius
+  // Stop the lining at floor level where the separate coping begins.
+  const wallTop = w.pool ? base : 0
+  tile(6, bed, 6, width, 0, width)
   for (const side of [-1, 1]) {
-    const u = 6 + side * 4.85
-    tile(u, (base + bed) / 2, 6, 0.1, span, 9.6)
-    tile(6, (base + bed) / 2, u, 9.8, span, 0.1)
-    tile(6 + 5.4 * side, base, 6, 1.2, 0, 12)
-    tile(6, base, 6 + 5.4 * side, 9.6, 0, 1.2)
+    const u = 6 + side * (basinRadius + 0.05)
+    tile(u, (wallTop + bed) / 2, 6, 0.1, wallTop - bed, width)
+    tile(6, (wallTop + bed) / 2, u, width + 0.2, wallTop - bed, 0.1)
+    if (w.pool) {
+      tile(6 + 5.4 * side, base, 6, 1.2, 0, 12)
+      tile(6, base, 6 + 5.4 * side, width, 0, 1.2)
+    } else {
+      // Continue the adjoining floor at zero height. Only the narrow coping
+      // rises above it. Keep the ladder bolts on that strip.
+      tile(6 + 5.4 * side, 0, 6, 1.2, 0, 12, paint, finish)
+      tile(6, 0, 6 + 5.4 * side, width, 0, 1.2, paint, finish)
+      const edge = 6 + side * (basinRadius + 0.2)
+      tile(edge, base / 2, 6, 0.4, base, width + 0.8)
+      tile(6, base / 2, edge, width, base, 0.4)
+    }
     tile(6 + 2.35 * side, bed + 0.008, 6, 0.13, 0, 9.56, 0x14393d)
     tile(6 + 2.35 * side, bed + 0.01, 2.1, 1.19, 0, 0.105, 0x14393d)
     for (const z of [3, 9]) {
-      part(6 + 4.74 * side, base - 0.78, z, 0.1, 0.32, 0.69, 0x1a292b)
+      part(6 + 4.74 * side, base - 0.78, z, 0.124, 0.32, 0.69, 0x1a292b)
       glow(6 + 4.68 * side, base - 0.78, z, 0.032, 0.21, 0.56, 1.54, w.pool ? 0x90fbff : 0xc7a761)
     }
     // The deck can itself be submerged. Return the handrail to a deck socket
     // and attach the stringer to the vertical lining only below the rim.
     const x = 3 + 0.32 * side,
-      rim = 1.2,
+      rim = 6 - basinRadius,
       rail = 1.43,
       radius = 0.26,
       foot = rail - 2 * radius,
@@ -88,10 +99,11 @@ export function excavate(r: Room, w: Well) {
     tube(3, y, 1.43, 0.036, 0.66, 0x849490, 'x')
     tube(3, y, 1.43, 0.044, 0.45, 0x324541, 'x', M.Plastic)
   }
-  for (let k = 0; k < 3; k++) {
-    const y = base - 0.32 * (k + 1)
-    tile(6, (y + bed) / 2, 10.61 - 0.38 * k, 3.1, y - bed, 0.38)
-    tile(6, y + 0.004, 10.46 - 0.38 * k, 3.1, 0, 0.066, 0x244f55)
+  for (let k = 0; k < basinSteps.count; k++) {
+    const y = wallTop - basinSteps.rise * (k + 1)
+    const z = 6 + stepCenter(k)
+    tile(6, (y + bed) / 2, z, basinSteps.width, y - bed, basinSteps.run)
+    tile(6, y + 0.004, z - 0.15, basinSteps.width, 0, 0.066, 0x244f55)
   }
   if (shallowDrain(w)) {
     part(8.8, -0.49, 0.74, 0.83, 0.02, 0.69, 0x152123)
@@ -173,9 +185,9 @@ export function excavate(r: Room, w: Well) {
   if (w.pool) {
     const hue = r.storey === -2 ? 0xbb382a : r.storey === 2 ? 0xef9a4a : 0x2f7181
     for (const side of [-1, 1]) {
-      for (const d of [0.54, 0.76]) tile(6 + 4.789 * side, -d, 6, 0.018, 0.087, 9.53, hue)
+      for (const d of [0.54, 0.76]) tile(6 + 4.789 * side, -d, 6, 0.024, 0.087, 9.53, hue)
       for (let m = 0; m < 12; m++)
-        tile(6 + side * 4.766, -1.4 - m * 0.36, 5.97, 0.036, 0.033, m % 3 === 0 ? 0.55 : 0.24, hue)
+        tile(6 + side * 4.79, -1.4 - m * 0.36, 6, 0.022, 0.033, m % 3 === 0 ? 0.55 : 0.24, hue)
     }
     if (r.storey === 1)
       for (let n = 0; n < 4; n++) {
@@ -200,12 +212,24 @@ export function excavate(r: Room, w: Well) {
           )
       if (r.level === 3)
         for (let n = 0; n < 8; n++)
-          tile(6 + side * 4.66, 0.024, 0.78 + 1.52 * n, 0.094, 0, 0.66, 0xfed878)
+          tile(
+            6 + side * (basinRadius + 0.12),
+            base + 0.002,
+            1.8 + 1.2 * n,
+            0.094,
+            0,
+            0.66,
+            0xfed878,
+          )
     }
     for (const side of [-1, 1]) {
       tile(6 + 4.789 * side, -0.23, 6, 0.025, 0.14, 9.56, 0x7f492e, M.Rust)
-      tube(6 + 4.59 * side, -1.24, 6, 0.22, 9.57, 0x7d4325, 'z', M.Rust)
-      for (let n = 0; n < 6; n++) tube(6 + 4.59 * side, -1.24, 2 + n * 1.53, 0.27, 0.08, 0x503b2c)
+      tube(6 + 4.59 * side, -1.24, 6, 0.22, width + 0.02, 0x7d4325, 'z', M.Rust)
+      for (let n = 0; n < 6; n++) {
+        const z = 2 + n * 1.6
+        tube(6 + 4.59 * side, -1.24, z, 0.27, 0.08, 0x503b2c)
+        part(6 + 4.75 * side, -1.24, z, 0.116, 0.11, 0.068, 0x503b2c)
+      }
     }
     for (let n = 0; n < 2; n++) {
       const start = r.boxes.length

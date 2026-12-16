@@ -7,7 +7,7 @@ import { overhead } from './services'
 import { builder } from './build'
 import { sublevel } from './sublevels'
 import { sectionRoom } from './sections'
-import { well } from '../water/volumes'
+import { well, wetLevels } from '../water/layout'
 import { excavate } from '../water/build'
 import { basin } from './pool'
 import { annex } from './annex'
@@ -206,6 +206,7 @@ export function room(root: number, cx = 0, cz = 0, level: Level = 0, storey = 0)
       }
     }
   }
+  const sump = well(root, level, storey, cx, cz)
   const lobby = lobbyAt(root, cx, cz)
   const sink = !lobby && level < 4 && pit(seed, cx, cz)
   // North and west edges belong to this cell. Keep an open ring inside all four edges.
@@ -241,9 +242,15 @@ export function room(root: number, cx = 0, cz = 0, level: Level = 0, storey = 0)
                 : framed
                   ? 1.24
                   : 1.65 + rng() * 7.6
-    const center =
-      6 +
+    // Keep the original random draw even when aligning an opening. This wall
+    // can belong to the dry neighbour across the steps, in either load order.
+    const offset =
       (rng() - 0.5) * (west || cx !== 0 ? Math.min(5, 10 - gap) : Math.min(10 - gap, gap - 0.96))
+    const facesBasin =
+      sump ||
+      (wetLevels.includes(level) &&
+        well(root, level, storey, cx - Number(west), cz - Number(!west)))
+    const center = facesBasin ? 6 : 6 + offset
     const left = center - gap / 2,
       right = center + gap / 2
     const start = west ? 0.1 : 0
@@ -362,7 +369,6 @@ export function room(root: number, cx = 0, cz = 0, level: Level = 0, storey = 0)
       }
     }
   }
-  const sump = well(root, level, storey, cx, cz)
   if (sump) {
     excavate(r, sump)
     for (const b of new Set([...r.boxes, ...r.solids, ...r.lamps])) {

@@ -1,4 +1,4 @@
-import type { Well } from './volumes'
+import type { Well } from './layout'
 export function safeTime(depth: number, horizontal: number, generous = false) {
   // Allow for paddling against the strongest current and the fear surcharge.
   return (depth / 1.35 + horizontal / 1.15 + 2) * 1.72 < (generous ? 70 : 40)

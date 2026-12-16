@@ -1,51 +1,8 @@
-import { solvable } from './safety'
-import { reserved } from '../gen/halls/layout'
-import { floorSeed, openPit, passageAt, pit } from '../gen/routes'
 import { poolDepth } from '../gen/pool'
-import { hash, type Level } from '../gen/types'
+import type { Level } from '../gen/types'
+import { well, basinRadius, basinSteps, type Well } from './layout'
+export { well, wetLevels, shallowDrain, type Well } from './layout'
 
-export type Well = {
-  x: number
-  z: number
-  depth: number
-  code: number
-  tube: boolean
-  pool: boolean
-}
-export const shallowDrain = (w: Well) => w.pool && !w.tube && !!(w.code & 4)
-export const wetLevels: Level[] = [1, 3, 4, 5, 6, 7]
-export function well(
-  seed: number,
-  level: Level,
-  storey: number,
-  i: number,
-  j: number,
-): Well | undefined {
-  const n = floorSeed(seed, storey),
-    code = hash(n ^ 0xa7e2 ^ level, i, j)
-  if (
-    !wetLevels.includes(level) ||
-    !i ||
-    code % 100 >= (level === 1 ? (storey ? 52 : 29) : 11) ||
-    reserved(seed, i, j) ||
-    passageAt(seed, i, j, level, storey) ||
-    (level < 4 && pit(n, i, j)) ||
-    openPit(seed, i, j, level, storey)
-  )
-    return
-  const pool = level === 1
-  const w = {
-    x: i * 12 + 6,
-    z: j * 12 + 6,
-    depth: pool
-      ? (storey === -1 ? 8 : 5.4) + ((code >> 8) & 7) * 0.16
-      : 2.6 + ((code >> 8) & 7) * 0.14,
-    code,
-    pool,
-    tube: pool && (code & 256) !== 0,
-  }
-  return solvable(w) ? w : undefined
-}
 export function site(seed: number, level: Level, storey: number, tube = false) {
   for (let r = 1; r <= 40; r++)
     for (let i = -r; i <= r; i++)
@@ -104,7 +61,7 @@ export class Waters {
       (f) => f.level === this.level && f.storey === this.storey && inside(f, x, z) < 6,
     )
     const surface = flood ? rise(flood) : 0
-    const deep = w && inside(w, x, z) < 4.8 - pad
+    const deep = w && inside(w, x, z) < basinRadius - pad
     let top = surface,
       floor = pool ? -(w?.pool ? 0.5 : poolDepth(this.seed, x, z, this.storey)) : 0,
       ceiling = Infinity
@@ -115,8 +72,9 @@ export class Waters {
       const u = x - w.x,
         v = z - w.z
       floor = -w.depth
-      if (Math.abs(u) < 1.55 + pad && v > 3.66 - pad)
-        floor = Math.max(floor, (pool ? -0.5 : 0) - 0.32 * Math.ceil((4.8 - v - pad) / 0.38))
+      const steps = Math.ceil((basinRadius - v - pad) / basinSteps.run)
+      if (Math.abs(u) < basinSteps.width / 2 + pad && steps <= basinSteps.count)
+        floor = Math.max(floor, (pool ? -0.5 : 0) - basinSteps.rise * steps)
       if (roof(w, x, z, pad)) {
         const low = -w.depth + 2.12
         if (y > low + 0.14) floor = low + 0.25

@@ -1,3 +1,4 @@
+import { basinRadius } from '../water/layout'
 import { layerTag } from '../gen/routes'
 import { contactMask } from './contact'
 import { probes } from './probes'
@@ -7,6 +8,12 @@ import { bake, blocks } from './light'
 function slabs(room: Room) {
   const result: Box[] = []
   for (const box of room.boxes) {
+    // Preserve the full room coordinate datum, but stop the water mesh at the
+    // inside of the curb. Pool Rooms also have shallow water across the deck.
+    if (box.m === M.Water && room.level !== 1) {
+      result.push({ ...box, w: 2 * basinRadius, d: 2 * basinRadius })
+      continue
+    }
     if (box.h || box.m === M.Diffuser || !room.cuts.length) {
       result.push(box)
       continue
