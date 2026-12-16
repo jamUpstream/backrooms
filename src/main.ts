@@ -1160,7 +1160,7 @@ async function init() {
       (s.door || encounters.nav.sight(player, s, 1.1))
     )
   }
-  function complete() {
+  function complete(interactive = false) {
     const s = plan.steps[task.step]
     if (!s) return false
     if (s.door) {
@@ -1175,6 +1175,7 @@ async function init() {
     const line = advance(plan, task)!
     if (!card.hidden) updateBrief()
     const call = task.kind === 'Signal'
+    if (call && interactive) objects.answer(plan, task.step - 1, clock)
     if (call && 'speechSynthesis' in window && menu.volume > 0) {
       const voice = new SpeechSynthesisUtterance(line)
       voice.lang = 'en-US'
@@ -1746,7 +1747,7 @@ async function init() {
       })
     },
     torchUsed,
-    () => (closeToTask() ? complete() : items.take()),
+    () => (closeToTask() ? complete(true) : items.take()),
     () => loading || !!chapters.active || intro.active || !!fall || !!recovery || !!glimpse,
   )
   el('exitDebug').onclick = () => {
@@ -3004,6 +3005,7 @@ async function init() {
       showObjective,
       sealed,
       roomHints.spots,
+      clock,
     )
     if (
       !menu.opened &&
@@ -3030,6 +3032,7 @@ async function init() {
         ) {
           once(book.events, events[0])
           ringTime = clock + 4
+          if (!prefs.steady) objects.ring(clock)
           audio?.lineRing(Math.sin(player.yaw - Math.atan2(player.x - end.x, player.z - end.z)))
         }
         if (closeToTask())

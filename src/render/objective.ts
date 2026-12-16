@@ -1,3 +1,4 @@
+import { instrument, servicePhone } from './inspection'
 import * as T from 'three/webgpu'
 import type { Point } from '../ai/navigation'
 import type { Plan } from '../objectives/plan'
@@ -9,6 +10,15 @@ import { equipment } from './equipment'
 
 export class ObjectiveView {
   group = new T.Group()
+  private phone = instrument(servicePhone)
+  private ringStart = -Infinity
+  private answered?: { plan: Plan; step: number; start: number }
+  ring(clock: number) {
+    this.ringStart = clock
+  }
+  answer(plan: Plan, step: number, clock: number) {
+    this.answered = { plan, step, start: clock }
+  }
   private key = ''
   private paint = new T.MeshBasicMaterial({ vertexColors: true })
   private local?: T.Mesh<T.BufferGeometry, T.MeshBasicMaterial>
@@ -42,8 +52,31 @@ export class ObjectiveView {
     show: boolean,
     sealed = false,
     spots?: Point[],
+    clock = 0,
   ) {
     this.group.visible = show
+    const pickup = this.answered
+    if (pickup) {
+      const elapsed = clock - pickup.start
+      if (
+        show &&
+        plan === pickup.plan &&
+        n === pickup.step + 1 &&
+        same(plan.steps[pickup.step], p) &&
+        elapsed >= 0 &&
+        elapsed < 2.8
+      ) {
+        // The call has advanced already. Leave the old stand until the handset settles.
+        const v = Math.min(1, elapsed / 0.32, (2.8 - elapsed) / 0.26)
+        this.phone.lift.value = 0.19 * v * v * (3 - 2 * v)
+        return
+      }
+      this.answered = undefined
+      this.ringStart = -Infinity
+    }
+    const t = clock - this.ringStart
+    this.phone.lift.value =
+      t >= 0 && t < 0.6 && t % 0.34 < 0.25 ? 0.006 * Math.abs(Math.sin(t * 43)) : 0
     if (!show) return
     if (hints === 'None') spots = undefined
     const key = [
@@ -143,7 +176,7 @@ export class ObjectiveView {
           geometry = equipment(plan.kind)
           this.models.set(plan.kind, geometry)
         }
-        const item = new T.Mesh(geometry, this.paint)
+        const item = plan.kind === 'Signal' ? this.phone.mesh : new T.Mesh(geometry, this.paint)
         const approach = step.path[Math.max(0, step.path.length - 5)]
         item.rotation.y = Math.atan2(approach.x - x, approach.z - z) + 0.12
         item.position.set(x, 0.985, z)

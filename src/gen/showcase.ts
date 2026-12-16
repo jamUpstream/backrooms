@@ -6,7 +6,7 @@ import { hash, SIZE, type Room, type Level } from './types'
 import { resolve } from '../player/player'
 
 export const exhibits = {
-  telephone: ['Rotary phone', 0],
+  telephone: ['Desk phone', 0],
   chair: ['Little chair', 0],
   parcels: ['Stacked boxes', 0, 'lounge'],
   play: ['Play towers', 0, 'play'],
@@ -61,7 +61,7 @@ function view(r: Room, key: Exhibit) {
       const prop = r.loose?.find((p) => p.kind === key)
       if (!prop) return
       return key === 'telephone'
-        ? face(prop.x, prop.z, 0.16, 1.32, 1.23)
+        ? face(prop.x, prop.z, 0.29, 0.87, 1.26)
         : face(prop.x, prop.z, 0.12, 2.75, 0.36)
     }
     case 'parcels':

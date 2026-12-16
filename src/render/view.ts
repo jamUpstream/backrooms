@@ -90,13 +90,6 @@ function machinedTube() {
     40,
   ).rotateX(Math.PI / 2)
 }
-function telephoneCord() {
-  const pts = Array.from({ length: 257 }, (_, i) => {
-    const a = (i * Math.PI) / 8
-    return new T.Vector3(0.414 * Math.cos(a), (i / 256 - 0.5) * 5, 0.414 * Math.sin(a))
-  })
-  return new T.TubeGeometry(new T.CatmullRomCurve3(pts), 256, 0.08, 8).scale(1, 0.2, 1)
-}
 export const waking = uniform(new T.Vector4(1, 0, 0, 0))
 export const grade = uniform(new T.Vector4(0, 0, 1, 1))
 export const lens = uniform(new T.Vector4(1, 1, 0.32, 1))
@@ -538,7 +531,6 @@ export class View {
       doors,
       inkUV,
       bodies,
-      receiver,
     }: Batch,
     parent: T.Object3D = this.scene,
     moving?: import('./loose').PropBatch,
@@ -589,6 +581,7 @@ export class View {
     main.geometry.computeBoundingSphere()
     parent.add(main)
     const groups: T.InstancedMesh[] = []
+    let phone: T.Mesh<T.BufferGeometry, T.MeshBasicNodeMaterial> | undefined
     const firstProp = propOffset + 7
     const lots: number[][] = Array.from({ length: firstProp + propNames.length }, () => [])
     for (let i = 0; i < details.length; i += 13) {
@@ -604,9 +597,7 @@ export class View {
           : d < 0
             ? h < 0
               ? 7
-              : w < 0
-                ? 6
-                : 5
+              : 5
             : h < 0
               ? 4
               : w < 0
@@ -636,17 +627,15 @@ export class View {
                   ? foliage(kind === 8)
                   : kind === 7
                     ? vessel()
-                    : kind === 6
-                      ? telephoneCord()
-                      : kind === 5
-                        ? new T.TorusGeometry(0.457, 0.043, 20, 72).scale(1, 1, 1 / 0.086)
-                        : kind === 4
-                          ? new T.SphereGeometry(0.5, 52, 32)
-                          : cylinder
-                            ? machinedTube()
-                            : kind === 2
-                              ? new RoundedBoxGeometry(1, 1, 1, 3, 0.059)
-                              : new T.BoxGeometry()
+                    : kind === 5
+                      ? new T.TorusGeometry(0.457, 0.043, 20, 72).scale(1, 1, 1 / 0.086)
+                      : kind === 4
+                        ? new T.SphereGeometry(0.5, 52, 32)
+                        : cylinder
+                          ? machinedTube()
+                          : kind === 2
+                            ? new RoundedBoxGeometry(1, 1, 1, 3, 0.059)
+                            : new T.BoxGeometry()
       const count = selected.length,
         props = new T.InstancedMesh(box, this.mats[1], count)
       const surface = new T.InstancedBufferAttribute(new Float32Array(3 * count), 3)
@@ -671,7 +660,13 @@ export class View {
         obj.updateMatrix()
         props.setMatrixAt(i, obj.matrix)
         const id = bodies?.[j]
-        if (id !== undefined) moving?.bind(id, props, i, obj.matrix, receiver?.[j])
+        if (id !== undefined && moving) {
+          moving.bind(id, props, i, obj.matrix)
+          if (!phone && moving.props[id].spec.kind === 'telephone') {
+            phone = moving.mountPhone(Math.min(1, 0.18 + details[j + 11] * 1.8))
+            parent.add(phone)
+          }
+        }
         const pivot = doors?.[j]
         if (pivot) {
           const { x, z } = pivot
@@ -754,6 +749,10 @@ export class View {
     }
     return () => {
       for (const release of releaseDoors) release()
+      if (phone) {
+        phone.removeFromParent()
+        phone.material.dispose()
+      }
       if (chain) this.dividers.delete(chain)
       this.available.push(slot)
       this.mains.delete(main)

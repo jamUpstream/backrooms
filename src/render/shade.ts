@@ -1,3 +1,5 @@
+import { torch, tint } from './incident'
+export { torch, tint }
 import { submerged } from './water/optics'
 import { wallInk } from '../materials/ink'
 import { webgl, surfaceGL } from './compat'
@@ -124,8 +126,6 @@ export const hallFade = uniform(0)
 export const visibility = uniform(27)
 export const weatherOffset = uniform(new T.Vector2())
 export const clock = uniform(0),
-  torch = uniform(new T.Vector3()),
-  tint = uniform(new T.Vector3(1, 0.964, 0.628)),
   mist = uniform(new T.Vector3(0.115, 0.09, 0.041))
 const lighting = wgslFn(`
 fn illuminate(p:vec3f,n:vec3f,eye:vec3f,uvm:vec3f,dye:vec4f,bake:vec4f,dir:vec4f,paint:vec4f,bump:vec4f,dirt:vec4f,light:vec3f,fog:vec3f,beam:vec3f,t:f32,rangeLimit:f32,hall:f32,steady:f32,reflection:vec3f,gate:vec4f,span:vec4f,other:vec3f,haze:vec3f,lampA:vec4f,lampB:vec4f,valve:vec4f,wear:vec3f,audit:f32,contact:f32,environment:vec3f,projection:mat4x4f,shadow:texture_depth_2d,beacon:vec4f,transition:f32,poolMode:f32,transmitted:vec3f,distortion:vec3f,decks:vec2f,day:vec4f,pixels:f32,arrival:vec4f)->vec3f{

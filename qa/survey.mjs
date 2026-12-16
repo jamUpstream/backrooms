@@ -88,6 +88,14 @@ try {
     )
     await wait(600)
     await shot(kind.split(' ')[0])
+    if (kind === 'Signal') {
+      await p.keyboard.press('Space')
+      await p.waitForSelector('#runNotice:has-text("answered")')
+      await wait(580)
+      await shot('Signal-answered')
+      await wait(2500)
+      await shot('Signal-finished')
+    }
   }
   if (!process.env.SHORT)
     for (const kind of ['swimmer', 'drift', 'undertow', 'lurker']) {

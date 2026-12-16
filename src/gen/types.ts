@@ -84,10 +84,8 @@ export interface Box extends Rect {
   sphere?: boolean
   round?: boolean
   openFile?: boolean
-  receiver?: 'handle' | 'cord'
   profile?:
     | 'rim'
-    | 'cord'
     | 'vessel'
     | 'grass'
     | 'leaf'

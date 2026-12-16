@@ -218,6 +218,19 @@ With Google Chrome installed, use `npm run test:focus` to compare edge contrast 
 
 For releases, use `npm run release` on a clean, committed `main` with GitHub and Wrangler authenticated locally. This builds the game, pushes to GitHub, verifies the remote commit, deploys `dist/` to Cloudflare Pages and compares production with the local files. A retry from the same commit is safe if the upload fails. The Pages project uses direct upload. A bare Git push alone only updates GitHub.
 
+## Blender props
+
+The FL-03 inspection light appears on the carpet in the wake-up sequence. The TL-12 desk phone rings on wooden cabinets and on Signal stands. To preview a call, open **Dev > Rooms & props > Desk phone**. Press **Space** or tap the hand when the prompt appears. The handset tilts and the cord extends. The anchored Signal version advances the objective as soon as you answer.
+
+Both props are original procedural models. Blender 5.3 generates their studio scenes and smaller game meshes. To reproduce a model, run these commands from the repository root with Blender on your path. Replace `TL-12` with `FL-03` for the flashlight. The studio command writes a fresh scene and render under `output/models/<code>/`, so keep manual edits in a separate file.
+
+```sh
+blender --background --factory-startup --python-exit-code 1 --python scripts/models/build.py -- TL-12
+blender --background --factory-startup --python-exit-code 1 --python scripts/models/build.py -- TL-12 game
+```
+
+The game command writes a single indexed mesh per prop under `src/render/models`. The browser build includes these files. No Blender installation is required to run the game. Mobile and desktop share the reduced meshes, with the finish and cord motion calculated in the shader. The studio glass and microscopic surface grain stay in the Blender render.
+
 ## Inside the project
 
 Built with strict TypeScript, Three.js, TSL, cannon-es, Web Audio and Vite. Geometry, materials, animation and sound are generated in code. The captures and audio samples in `docs/` are documentation only.

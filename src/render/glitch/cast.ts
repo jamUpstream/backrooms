@@ -1,3 +1,4 @@
+import { servicePhone } from '../inspection'
 import { heavy, spindle, wallGrip } from '../../entities/creatures/rig'
 import { smile } from '../../entities/peekers/sites'
 import { Cloud } from '../smoke/cloud'
@@ -207,6 +208,10 @@ class Shape {
     this.group.removeFromParent()
     this.group.traverse((obj) => {
       if (obj instanceof T.Mesh) {
+        if (obj.geometry === servicePhone) {
+          obj.material.dispose()
+          return
+        }
         obj.geometry.dispose()
         obj.dispose()
       }

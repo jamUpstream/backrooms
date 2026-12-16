@@ -194,34 +194,6 @@ export function misplaced(r: Room, seed: number, root = seed) {
       case 'telephone': {
         box(0, 0.55, 0, 0.354, 1.1, 0.323, 0x655344, M.Wood)
         box(0, 1.115, 0, 0.411, 0.055, 0.373, 0x432e24, M.Wood)
-        box(0, 1.159, 0, 0.246, 0.033, 0.213, ink).profile = 'padded'
-        box(0, 1.198, 0, 0.243, 0.098, 0.209, red).profile = 'padded'
-        const dial = box(0, 1.244, 0.033, 0.131, 0.13, 0.022, ink)
-        dial.round = true
-        dial.pitch = -1.05
-        for (let j = 0; j < 10; j++) {
-          const a = 0.36 + j * 0.55,
-            v = 0.048 * Math.cos(a),
-            u = 0.048 * Math.sin(a)
-          const hole = axle(u, 1.256 + v * 0.5, 0.04 - v * 0.866, 0.021, 0.009, bone)
-          hole.pitch = -1.05
-          axle(u, 1.261 + v * 0.5, 0.043 - v * 0.866, 0.013, 0.004, 0x322c26).pitch = -1.05
-        }
-        const receiver = r.boxes.length
-        box(0, 1.303, -0.064, 0.29, 0.067, 0.074, 0xb1281c).profile = 'handset'
-        for (const s of [-1, 1]) {
-          post(s * 0.123, 1.276, -0.064, 0.078, 0.066, red).profile = 'dial'
-          post(s * 0.123, 1.251, -0.064, 0.085, 0.021, red)
-          post(s * 0.123, 1.24, -0.064, 0.074, 0.005, ink)
-        }
-        for (let i = receiver; i < r.boxes.length; i++) r.boxes[i].receiver = 'handle'
-        for (const s of [-1, 1]) post(s * 0.086, 1.27, -0.064, 0.021, 0.072, red)
-        const cord = box(0.148, 1.198, -0.061, 0.029, 0.144, 0.029, ink)
-        cord.profile = 'cord'
-        cord.receiver = 'cord'
-        box(0.131, 1.153, -0.061, 0.042, 0.008, 0.009, ink)
-        axle(0, 1.26, 0.043, 0.046, 0.008, brass).pitch = -1.05
-        axle(0, 1.264, 0.046, 0.039, 0.006, bone).pitch = -1.05
         box(0, 0.037, 0, 0.38, 0.065, 0.352, 0x413020, M.Wood)
         for (const y of [0.17, 0.52, 0.87]) {
           box(0, y, 0.165, 0.32, 0.302, 0.022, 0x846146, M.Wood)
