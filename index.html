@@ -55,7 +55,7 @@
               document.getElementById('slow').hidden = false
           }, 15000)
         </script>
-        <div id="safety" hidden>This game contains flashing lights, glitch effects and sudden scares.</div>
+        <div id="safety" hidden>This game contains flashing lights, glitch effects and sudden jumpscares.</div>
         <button id="begin" hidden>Click to begin</button>
         <section
           id="flickerChoice"
@@ -374,6 +374,9 @@
               </select></label
             >
             <label>Hostile<input id="hostile" type="checkbox" checked /></label>
+            <label>Smilers<input id="smilers" type="checkbox" checked /></label>
+            <label>New creatures<input id="creatures" type="checkbox" checked /></label>
+            <label>Jumpscares<select id="jumpscares"><option value="full">Full</option><option value="reduced">Reduced</option><option value="off">Off</option></select></label>
             <label>Peekers<input id="peekers" type="checkbox" checked /></label>
             <label>Passive sightings<input id="visitors" type="checkbox" checked /></label>
             <h2>This run</h2>
@@ -384,7 +387,7 @@
             <h2>Camera effects</h2>
             <label>Encounter distortion<input id="disturb" type="checkbox" checked /></label>
             <label>Glitch effects<input id="glitches" type="checkbox" checked /></label>
-            <label>Screen jump scares<input id="scares" type="checkbox" checked /></label>
+            <label>Ambient scares<input id="scares" type="checkbox" checked /></label>
           </div>
         </section>
         <section id="dev" hidden>
