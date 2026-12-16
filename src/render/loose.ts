@@ -3,7 +3,7 @@ import { SIZE } from '../gen/types'
 import type { Prop } from '../physics/props'
 import { RES } from './contact'
 
-type Part = { mesh: InstancedMesh; index: number; local: Matrix4 }
+type Part = { mesh: InstancedMesh; index: number; local: Matrix4; receiver?: 'handle' | 'cord' }
 const unit = RES / SIZE
 
 export class PropBatch {
@@ -19,13 +19,44 @@ export class PropBatch {
   ) {
     this.fittings = props.map(() => [])
   }
-  bind(id: number, mesh: InstancedMesh, index: number, rest: Matrix4) {
+  private lift = 0
+  moveReceiver(height: number) {
+    if (this.lift === height) return
+    this.lift = height
+    const id = this.props.findIndex((p) => p.spec.kind === 'telephone')
+    if (id < 0) return
+    const { position, quaternion: q } = this.props[id].body
+    const pose = new Matrix4().makeRotationFromQuaternion(new Quaternion(q.x, q.y, q.z, q.w))
+    pose.setPosition(position.x, position.y, position.z)
+    for (const part of this.fittings[id]) {
+      if (!part.receiver) continue
+      this.place(part, pose)
+      part.mesh.instanceMatrix.needsUpdate = true
+    }
+  }
+  private matrix = new Matrix4()
+  private place({ mesh, index, local, receiver }: Part, pose: Matrix4) {
+    const m = this.matrix
+    if (receiver && this.lift) {
+      // Stretch the coil from its lower anchor as the earpiece lifts.
+      if (receiver === 'cord')
+        m.makeScale(1, 1 + this.lift / 0.144, 1).setPosition(
+          0,
+          (-(1.126 - 0.64) * this.lift) / 0.144,
+          0,
+        )
+      else m.makeTranslation(0, this.lift, 0)
+      m.multiply(local).premultiply(pose)
+    } else m.multiplyMatrices(pose, local)
+    mesh.setMatrixAt(index, m)
+  }
+  bind(id: number, mesh: InstancedMesh, index: number, rest: Matrix4, receiver?: Part['receiver']) {
     const { spec, center } = this.props[id]
     const local = rest.clone()
     local.elements[12] -= spec.x
     local.elements[13] -= spec.y + center
     local.elements[14] -= spec.z
-    this.fittings[id].push({ mesh, index, local })
+    this.fittings[id].push({ mesh, index, local, receiver })
   }
   sync(phone?: { x: number; z: number }) {
     const changed = new Set<InstancedMesh>()
@@ -36,10 +67,9 @@ export class PropBatch {
       if (p.body.aabbNeedsUpdate) p.body.updateAABB()
       const pose = new Matrix4().makeRotationFromQuaternion(new Quaternion(q.x, q.y, q.z, q.w))
       pose.setPosition(v.x, v.y, v.z)
-      const m = new Matrix4()
-      for (const { mesh, index, local } of this.fittings[id]) {
-        mesh.setMatrixAt(index, m.multiplyMatrices(pose, local))
-        changed.add(mesh)
+      for (const part of this.fittings[id]) {
+        this.place(part, pose)
+        changed.add(part.mesh)
       }
       if (phone && p.spec.kind === 'telephone') {
         phone.x = v.x + pose.elements[4] * 0.64

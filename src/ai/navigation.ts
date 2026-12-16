@@ -21,7 +21,7 @@ export const heading = (a: Point, b: Point) => Math.atan2(a.x - b.x, a.z - b.z)
 export const at = (x: number, z: number) => Math.floor(x / SIZE) + ',' + Math.floor(z / SIZE)
 
 // Sweep a disc conservatively against an oriented rectangle, including its corners.
-function intersects(a: Point, b: Point, w: Rect, r: number) {
+export function intersects(a: Point, b: Point, w: Rect, r: number) {
   const c = Math.cos(w.a),
     s = Math.sin(w.a)
   const x = (a.x - w.x) * c - (a.z - w.z) * s,

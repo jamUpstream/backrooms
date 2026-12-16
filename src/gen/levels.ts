@@ -1,4 +1,5 @@
 import { overhead, returnPipe } from './services'
+import { parcel } from './loose'
 import { keys } from './dressing'
 import { M, type Room, type Level } from './types'
 import { builder } from './build'
@@ -54,10 +55,12 @@ export function environment(
         for (let j = 0; j < 3; j++) {
           const x = 9.4,
             z = 3.3 + j * 1.44
+          const first = r.boxes.length
           part(x, 0.43, z, 1.37, 0.86, 1.18, 0xc39b6a, M.Wood, true)
           for (const v of sides)
             for (const y of [0.13, 0.76])
               part(x + v * 0.677, y, z, 0.061, 0.1, 1.19, 0x6a5036, M.Wood)
+          parcel(r, first, 'crate')
         }
       break
     }

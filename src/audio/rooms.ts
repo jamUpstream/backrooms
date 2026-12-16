@@ -15,11 +15,10 @@ export class Rooms {
   private music: GainNode
   private note = 0
   private beat = 0
-  private ring = 0
   private span = 0
   constructor(
     private c: AudioContext,
-    private bus: GainNode,
+    bus: GainNode,
     private early: GainNode,
   ) {
     this.drone = c.createOscillator()
@@ -89,32 +88,6 @@ export class Rooms {
       this.tone(f * 3, 3, 0.002, 0.011, this.music, 0.034)
       this.note = now + 2.25 + k * 0.31
       if (this.beat % 8 === 1) caption('Faint music')
-    }
-    if (now < this.ring) return
-    for (const t of w.tiles.values()) {
-      if (!t.phone) continue
-      const x = t.phone.x - p.x,
-        z = t.phone.z - p.z
-      if (x * x + z * z > 17 * 17) continue
-      const side = x * Math.cos(p.yaw) - z * Math.sin(p.yaw)
-      const pan = this.c.createPanner()
-      pan.positionX.value = side
-      pan.positionZ.value = x * Math.sin(p.yaw) + z * Math.cos(p.yaw)
-      pan.refDistance = 2.8
-      pan.connect(this.bus)
-      pan.connect(this.early)
-      for (const pause of [0, 0.34, 1.8, 2.14])
-        for (let j = 0; j < 6; j++) {
-          const f = j % 2 ? 1070 : 865
-          this.tone(f, 0.23, 0.061, pause + j * 0.039, pan)
-          this.tone(f * 2.43, 0.13, 0.022, pause + j * 0.039, pan)
-        }
-      caption(
-        'Telephone ringing ' + (side > 1 ? 'on the right' : side < -1 ? 'on the left' : 'nearby'),
-        2750,
-      )
-      this.ring = now + 66 + (hash(w.seed, t.x, t.z) % 70)
-      break
     }
   }
 }

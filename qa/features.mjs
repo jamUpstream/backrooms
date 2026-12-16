@@ -117,8 +117,8 @@ try {
     const { world, player, sound } = window.review
     const tile = [...world.tiles.values()][0]
     tile.phone = { x: player.x + 1, z: player.z - 2 }
-    sound.rooms.ring = 0
-    sound.rooms.update(world, player)
+    sound.phone.reset()
+    sound.phone.update(world, player)
   })
   await page.waitForSelector('#subtitle:has-text("Telephone")')
   for (const [name, n] of [

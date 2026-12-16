@@ -8,6 +8,7 @@
   cooler,
   valve,
 } from './fixtures'
+import { parcel } from './loose'
 import { playground } from './playground'
 import { builder } from './build'
 import { hash, M, random, type Room } from './types'
@@ -414,13 +415,14 @@ export function remnants(r: Room, seed: number) {
         for (const [u, v, y] of [
           [x - 0.19, 6.32, 0.312],
           [x + 0.39, 6.356, 0.26],
-          [x + 0.34, 6.34, 0.74],
+          [x + 0.38, 6.34, 0.74],
         ]) {
           const h = y === 0.312 ? 0.624 : y === 0.26 ? 0.52 : 0.44
-          const parcel = part(u, y, v, 0.55, h, 0.569, 0xa57a48, M.Fabric, y < 0.4)
-          parcel.prop = true
+          const first = r.boxes.length
+          part(u, y, v, 0.55, h, 0.569, 0xa57a48, M.Fabric, y < 0.4).prop = true
           part(u, y + h / 2, v, 0.078, 0.005, 0.57, 0xc4b48b, M.Plastic)
           part(u, y, v + 0.285, 0.078, h, 0.004, 0xc4b48b, M.Plastic)
+          parcel(r, first)
         }
         continue
       }

@@ -1,4 +1,5 @@
 ﻿import { builder } from './build'
+import { parcel } from './loose'
 import { M, type Room } from './types'
 
 const ivory = 0xe2d9b9,
@@ -241,13 +242,16 @@ export function handTruck(r: Room, x: number, z: number, boxes: number) {
       tube(x + s * 0.252, 0.124, z - 0.11, diameter, length, tone, 'x')
   }
   for (let i = 0; i < 5; i++) part(x, 0.18 + i * 0.231, z, 0.372, 0.077, 0.024, paint)
-  part(x, 0.019, z + 0.178, 0.536, 0.038, 0.412, paint)
+  // The player can step over the thin plate to push the load from the side.
+  const plate = part(x, 0.019, z + 0.178, 0.536, 0.038, 0.412, paint, M.Metal, true)
+  plate.prop = plate.supportOnly = true
   let base = 0.038
   for (let j = 0; j < boxes; j++) {
     const w = 0.475 - 0.054 * j,
       h = 0.38 - 0.072 * j,
       d = 0.342 - 0.01 * j
     const v = z + 0.022 + d / 2
+    const first = r.boxes.length
     part(x, base + h / 2, v, w, h, d, j ? 0xb98d56 : 0x986941, M.Fabric)
     part(x, base + h, v, 0.068, 0.004, d + 0.005, 0xcdb282, M.Plastic)
     part(x, base + 0.5 * h, v + d / 2, 0.068, h, 0.005, 0xcdb282, M.Plastic)
@@ -262,9 +266,10 @@ export function handTruck(r: Room, x: number, z: number, boxes: number) {
         0.002,
         rubber,
       )
+    parcel(r, first)
     base += h + 0.002
   }
-  r.solids.push({ x, z: z + 0.073, w: 0.606, d: 0.632, a: 0, h: 1.27, prop: true })
+  r.solids.push({ x, z: z - 0.11, w: 0.606, d: 0.256, a: 0, h: 1.27, prop: true })
 }
 
 export function floorLamp(r: Room, x: number, z: number, tone: number) {

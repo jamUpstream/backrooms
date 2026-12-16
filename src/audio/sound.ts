@@ -1,5 +1,6 @@
 import { surfacePoint } from '../ai/climb'
 import { caption, prefs } from '../ui/accessibility'
+import { Telephone } from './telephone'
 import { Rooms } from './rooms'
 import type { World } from '../render/world'
 import type { Scene } from '../sequences/arrival'
@@ -187,6 +188,7 @@ export class Sound {
   private room = ''
   private early = this.ctx.createGain()
   private taps = [0, 1].map(() => ({ ir: this.ctx.createConvolver(), send: this.ctx.createGain() }))
+  readonly phone = new Telephone(this.ctx, this.bus, this.early)
   private rooms = new Rooms(this.ctx, this.bus, this.early)
   private subtitle = 0
   private side = 0
@@ -261,6 +263,7 @@ export class Sound {
   private area?: Sublevel
   reset(seed: number, level: Level, storey = 0) {
     if (!this.air) this.resetBreathing(seed)
+    this.phone.reset()
     this.rooms.silence()
     this.area = sublevel(level, storey)
     this.room = ''

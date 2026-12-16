@@ -12,6 +12,7 @@ A first-person exploration game by **jamUpstream**. You wake up on damp carpet u
 
 - Eleven connected environments and a hidden stop-motion world called **Motion**. One seed determines the layout, passages and rare exits. Try `2417` in **World** to explore the starting layout above.
 - Climb ladders, crawl through ducts, wade through water and cross halls up to 200 m wide. Loose objects react when you bump them.
+- A ringing phone can be answered with **Space**. Listen for a buzz or a laugh before the line goes dead. Watch for falling chairs and cartons sliding off stacks.
 - Listen before you run. The Listener follows noise, the Watcher stops when you look at it, and light holds back the Dark Thing. Hide in a locker or under a desk, or switch entities off for a quiet walk.
 - Collect batteries, almond water and notes. Photograph what you find, including with a detached camera and high-resolution PNG export.
 
@@ -22,7 +23,7 @@ A first-person exploration game by **jamUpstream**. You wake up on damp carpet u
 | Move and look | WASD and mouse, or arrow keys to look |
 | Sprint / crouch | Hold Shift / C |
 | Lean / look back | Q or E / hold right mouse or R |
-| Pick up, hide, or use a lift | Space |
+| Pick up, answer a phone, hide, or use a lift | Space |
 | Skip a sequence | Hold Space |
 | Flashlight / inventory | F / I |
 | Use battery / drink almond water | 1 / 2 |
@@ -33,7 +34,7 @@ A standard gamepad is also supported. See the [full controls](GUIDE.md#controls)
 
 ## Camera settings
 
-Press **Esc > Camera** while exploring. Motion blur starts on at 35%. Depth of field starts off, with **Auto focus** selected when you enable it. Both effects can be toggled at any time. The browser remembers your choices.
+Press **Esc > Camera** while exploring. Motion blur starts on at 35%. Depth of field starts on at 28% with **Auto focus**. Both effects can be toggled at any time. The browser remembers your choices.
 
 | Focus > Depth of field | Light & film > Motion blur |
 | --- | --- |

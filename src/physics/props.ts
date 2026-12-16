@@ -14,6 +14,7 @@ const weights = {
   clock: [0.78, 6, 0.73],
   birdhouse: [0.93, 4, 0.74],
   carton: [0.172, 1.7, 0.85],
+  crate: [0.43, 24, 0.14],
   television: [0.247, 14, 0.28],
   telephone: [0.64, 10, 0.57],
 }
@@ -22,11 +23,15 @@ export function propBody(spec: Loose, carpet: boolean) {
   const [height, kg, tip] = weights[kind]
   const big = kind === 'carton' && size === 2
   const ball = kind === 'ball'
-  const center = ball ? size / 2 : big ? 0.38 : height
+  const dims = spec.dimensions
+  const center = dims ? dims[1] / 2 : ball ? size / 2 : big ? 0.38 : height
+  // Cannon limits tangential impulse per contact. Spread the sliding
+  // resistance of a broad box over four corners at the 120 Hz step.
+  const friction = dims ? (kind === 'crate' ? 0.003 : 0.0016) : ball ? 0.45 : 0.67
   const body = new Body({
     mass: big ? 5 : ball ? (kg * size) / 0.292 : kg,
     position: new Vec3(x, y + center, z),
-    material: new Material({ friction: ball ? 0.45 : 0.67, restitution: ball ? 0.69 : 0.15 }),
+    material: new Material({ friction, restitution: ball ? 0.69 : 0.15 }),
     angularDamping: ball ? (carpet ? 0.65 : 0.41) : 0.66,
     linearDamping: ball ? (carpet ? 0.57 : 0.34) : 0.31,
     sleepSpeedLimit: 0.14,
@@ -80,8 +85,10 @@ export function propBody(spec: Loose, carpet: boolean) {
       drum(0.175, 0.127, 0.36, 0.18)
       box(0.025, 0.147, 0.19, 0.433)
       break
+    case 'crate':
     case 'carton':
-      if (big) box(0.682, 0.76, 0.76, 0.38)
+      if (dims) box(...dims, center)
+      else if (big) box(0.682, 0.76, 0.76, 0.38)
       else box(0.518, 0.347, 0.423, 0.1735)
       break
     case 'television':

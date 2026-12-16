@@ -9,7 +9,7 @@ export const actions: Record<string, string> = {
   KeyE: 'Lean right',
   KeyR: 'Look back',
   KeyF: 'Flashlight',
-  Space: 'Pick up / hide / lift / skip',
+  Space: 'Pick up / answer / hide / lift / skip',
   KeyP: 'Photo mode',
   Enter: 'Save photo',
   KeyI: 'Inventory',

@@ -17,9 +17,9 @@ Open the URL Vite prints. To try the production build, run `npm run build` then 
 
 ## Inspect the new models
 
-Press the backtick key and enter `i am here`. **Dev > Rooms & props** offers 25 shortcuts to room layouts, objects and wall details on the base floors. Choosing the same button again tries a different instance for the current seed. The positions use the finished room and solid collision shapes. **Dev > Motion playground** opens the castle by the slide, swings or ball pit. Direct entry skips the rare exit and does not count as a discovery. Use the regular return door or another Dev shortcut to leave.
+Press the backtick key and enter `i am here`. **Dev > Rooms & props** offers 28 shortcuts to room layouts, objects and wall details on the base floors. Choosing the same button again tries a different instance for the current seed. The positions use the finished room and solid collision shapes. **Dev > Motion playground** opens the castle by the slide, swings or ball pit. Direct entry skips the rare exit and does not count as a discovery. Use the regular return door or another Dev shortcut to leave.
 
-The Abandoned Office has curved tubular visitor chairs, file drawers with hanging folders and CRT workstations with wired peripherals. The Terror Hotel reception includes a turned bell, key rack and luggage cart. These are decorative models. The open drawer and cart have collision. A separate generated reference sheet guided the shapes. The game uses mesh profiles and instanced parts built from code.
+The Abandoned Office has curved tubular visitor chairs, file drawers with hanging folders and CRT workstations with wired peripherals. The Terror Hotel reception includes a turned bell, key rack and luggage cart. Visitor chairs can tip over. The other furnishings are decorative models. The open drawer and cart have collision. A separate generated reference sheet guided the shapes. The game uses mesh profiles and instanced parts built from code.
 
 Run `npm run build` followed by `node qa/props.mjs` to capture all shortcuts and check Chrome fullscreen entry and the blocked fullscreen fallback. The screenshots go under `output/playwright/furniture`.
 
@@ -68,7 +68,7 @@ Answering the prompt unlocks browser audio. A standard mapped gamepad uses the s
 
 | Default key | Action |
 | --- | --- |
-| Space | Pick up a nearby item. Pickup takes priority over hiding or riding a lift. |
+| Space | Pick up a nearby item or answer a ringing phone. Pickups take priority. |
 | I | Open or close the inventory and read slips |
 | 1 | Add up to 65 percentage points of battery charge |
 | 2 | Restore stamina with almond water |
@@ -77,7 +77,7 @@ Supplies appear on clear ground in the Backrooms. The opening tile is excluded. 
 
 Click a square in the 3?3 inventory to inspect it, then select **Use** to spend one battery or almond water. The flashlight has an on/off switch. Selecting a collected slip opens it for reading. Arrow keys move between slots. On a controller, use D-pad left and right to browse, then A to focus the action and A again to confirm. Full resources do not consume items. Automatic battery recovery remains available.
 
-Selected districts play a quiet synthesized score. **Room music** in Access controls it. Lights Out keeps its navigation cues. A nearby rotary phone can double-ring, followed by at least 66 seconds of quiet from phones. Hall echoes and the bass tone vary with room dimensions and position. Harmless steam bursts and passing wings share the existing scare cooldown and avoid nearby threats. Pipe Dreams favors steam. Turn off **Screen jump scares** to disable them.
+Selected districts play a quiet synthesized score. **Room music** in Access controls it. Lights Out keeps its navigation cues. A rotary phone within 17 m can ring for up to 18 seconds. Move within 1.65 m and press **Space** when the prompt appears. The handset lifts, you hear a buzz or a sinister laugh, then the line clicks dead. Walking more than 3.5 m away ends the call early. There is at least a minute of quiet between calls on the same floor. Hall echoes and the bass tone vary with room dimensions and position. Harmless steam bursts and passing wings share the existing scare cooldown and avoid nearby threats. Pipe Dreams favors steam. Turn off **Screen jump scares** to disable them.
 
 ### Compatibility and verification
 
@@ -149,7 +149,9 @@ Both Retro tiers use pixel scaling with the same room light, fog, surface weathe
 
 ## Scattered props
 
-Walk into a loose prop to move it. A glancing touch nudges it and a direct sprint hits harder. Try seed **2417** in **Abandoned Office**. The striped red ball starts just left of center, a few meters ahead. Small chairs can spill the ball on their seat. Office visitor chairs, traffic cones, cartons, buckets, boots, cases, freestanding clocks, birdhouses, TVs and telephone cabinets also move. Playground slide exits have three loose balls. Built-in furniture, shelter desks, inventory items, and the packed ball pit in Motion remain fixed.
+Walk into a loose prop to move it. A glancing touch nudges it and a direct sprint hits harder. Try seed **2417** in **Abandoned Office**. The striped red ball starts just left of center, a few meters ahead. Small chairs can spill the ball on their seat. Walk into a lounge stack or brush the side of a loaded hand truck to scatter individual cartons. Freestanding wooden warehouse crates are heavier and slide more slowly. Shelved freight and the hand truck frame stay fixed. Office visitor chairs, traffic cones, cartons, buckets, boots, cases, freestanding clocks, birdhouses, TVs and telephone cabinets also move. Playground slide exits have three loose balls. Built-in furniture, shelter desks, inventory items, and the packed ball pit in Motion remain fixed.
+
+Some rooms have an extra scare. A chair can tip over by itself or a box can tumble from a stack while you watch. Disable **Screen jump scares** or encounters to stop these events. You can still push the props. Try **Dev > Rooms & props > Rotary phone**, **Little chair**, **Stacked boxes** or **Hand truck**. After building, run `node qa/haunting.mjs` to check the phone, chair and camera defaults in Chrome and capture the boxes before and after a push.
 
 The original generation footprints still reserve space for each prop. During play, cannon-es handles rigid bodies in 1/120-second steps. Nearby collisions use simplified shapes, flat floor sections and barriers around shaft openings. Balls slow down faster on carpet, and submerged props experience extra drag. Impacts trigger positional sound. Movement persists while the source room is loaded and resets when it regenerates or the level reloads. Run `node qa/physics.mjs` to capture a kick and a toppling chair in a temporary test build.
 
@@ -278,7 +280,7 @@ Click the scene for mouse capture. If pointer lock is unavailable, drag to look.
 
 Open **World & sound** for the current location, visited floors, controls and seed. Jump takes you to clear ground near the first place you entered that floor. The regular list only includes discovered floors. The list belongs to this tab and seed. Start over retains it. Applying a different seed, using New world or reloading clears it. New world draws an unsigned 32-bit seed from browser entropy.
 
-**Photography.** P detaches the camera and hides the HUD. The player stays in place. Move within an 11 m horizontal radius and from 6 m below to 9 m above the original eye. Free flight deliberately ignores collision for composition and can reveal the backs of surfaces. Escape keeps the current framing while the camera panel is open. Camera > Focus controls depth of field during play and in the free camera. Camera > Photography offers a 3840-pixel long-edge PNG. The default export keeps the current render resolution. Press P to return to the player. Turning off Head bob & sway disables camera breathing motion, turn banking, stumble offsets and bob. Manual lean still works. Camera > Light & film controls gameplay motion blur separately. It pauses in photo mode. Motion blur starts on with a 35% shutter. Depth of field starts off with 28% blur strength. Auto focus reads five depths around the center of the frame, discards the nearest and farthest, and averages the other three in inverse metres. A small tolerance keeps distant surfaces sharp. The default 28% strength limits blur to a 6-pixel radius at 1080p. Turn Auto focus off to restore your manual focus distance (initially 3 m). Both effects save locally and can be switched independently during play. Very long frame gaps, teleports and camera resets discard the previous motion sample to avoid a streak across the image.
+**Photography.** P detaches the camera and hides the HUD. The player stays in place. Move within an 11 m horizontal radius and from 6 m below to 9 m above the original eye. Free flight deliberately ignores collision for composition and can reveal the backs of surfaces. Escape keeps the current framing while the camera panel is open. Camera > Focus controls depth of field during play and in the free camera. Camera > Photography offers a 3840-pixel long-edge PNG. The default export keeps the current render resolution. Press P to return to the player. Turning off Head bob & sway disables camera breathing motion, turn banking, stumble offsets and bob. Manual lean still works. Camera > Light & film controls gameplay motion blur separately. It pauses in photo mode. Motion blur starts on with a 35% shutter. Depth of field starts on with Auto focus and 28% blur strength. Auto focus reads five depths around the center of the frame, discards the nearest and farthest, and averages the other three in inverse metres. A small tolerance keeps distant surfaces sharp. The default 28% strength limits blur to a 6-pixel radius at 1080p. Turn Auto focus off to restore your manual focus distance (initially 3 m). Both effects save locally and can be switched independently during play. Very long frame gaps, teleports and camera resets discard the previous motion sample to avoid a streak across the image.
 
 ## Floors within a level
 
@@ -296,7 +298,7 @@ The first Yellow Rooms pit still has a blind landing. Some descending stairwells
 
 **Room variation.** Abandoned Office alternates families of rooms so neighbours cannot share the same standard plan. Plans include records storage, training, a waiting area, a boardroom, typing, clerical desks, reception and stripped offices. The portal assemblies have their own clearances. Some suites rotate, with all furnishings, light locations and collision shapes attached. Office Blocks also borrows some alternate plans. The other settings gain tiled piers, parking islands, high racks, utility equipment, hotel reception, staggered partitions and an empty bus shelter.
 
-**Unusual objects.** About 19% of eligible rooms try to place one odd object. A clearance test rejects crowded locations. The red ball, TV, suitcase, telephone, little chair, clock, boots and birdhouse are static, procedural props. The office entrance example is deliberate on seed 2417. They have no pickups or scripted scares.
+**Unusual objects.** About 19% of eligible rooms try to place one odd object. A clearance test rejects crowded locations. The red ball, TV, suitcase, telephone, little chair, clock, boots and birdhouse are loose, procedural props. The office entrance example is deliberate on seed 2417.
 
 ### Passage variations
 

@@ -52,6 +52,7 @@ function slabs(room: Room) {
 export interface Batch {
   loose?: Room['loose']
   bodies?: Record<number, number>
+  receiver?: Record<number, 'handle' | 'cord'>
   doors?: Record<number, { x: number; z: number }>
   mooring?: Room['mooring']
   inkUV?: Float32Array
@@ -103,6 +104,7 @@ export function meshRoom(room: Room, near: Room[]): Batch {
     details: number[] = [],
     keys: number[] = []
   const prints = room.boxes.some((b) => b.print) ? ([] as number[]) : undefined
+  const receiver: Record<number, 'handle' | 'cord'> = {}
   const bodies: Record<number, number> = {}
   const doors: Batch['doors'] = {}
   for (const b of slabs(room)) {
@@ -156,6 +158,7 @@ export function meshRoom(room: Room, near: Room[]): Batch {
       // Pack the horizontal components of the room's incident light.
       const inv = 127 / Math.max(0.00001, Math.hypot(light[4], light[5], light[6]))
       keys.push(Math.round(127 + light[4] * inv) + 256 * Math.round(127 + light[6] * inv))
+      if (b.receiver) receiver[details.length] = b.receiver
       if (b.mobile !== undefined) bodies[details.length] = b.mobile
       if (b.swing) doors[details.length] = { x: x + b.swing.dx, z: z + b.swing.dz }
       details.push(
@@ -335,6 +338,7 @@ export function meshRoom(room: Room, near: Room[]): Batch {
   }
   return {
     bodies,
+    receiver,
     loose: room.loose,
     doors,
     inkUV: prints && new Float32Array(prints),

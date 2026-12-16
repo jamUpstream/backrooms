@@ -1,10 +1,11 @@
 import { setFatalFalls } from './render/filters'
+import { PropEvents } from './sequences/props'
 import { Hiding } from './player/hiding'
 import { hallAt } from './gen/halls/layout'
 import { Supplies } from './render/supplies'
 import { Scare } from './render/scare'
 import { detectBackend } from './render/compat'
-import { accessibility, action, gamepad, prefs, binds } from './ui/accessibility'
+import { caption, accessibility, action, gamepad, prefs, binds } from './ui/accessibility'
 import { label } from './player/bindings'
 import { installPacing } from './render/pacing'
 import { performanceSample } from './settings/pacing'
@@ -83,6 +84,7 @@ async function init() {
   standby.layer.visible = false
   const player = new Player()
   const cover = new Hiding()
+  let propEvents = new PropEvents()
   const swing = view.swing.bind(view)
   const chapters = new Arrivals(),
     chapter = el('chapter')
@@ -282,6 +284,7 @@ async function init() {
     resetWater()
     tension.clear()
     const old = world
+    propEvents = new PropEvents()
     world = standby
     standby = old
     world.layer.visible = true
@@ -419,6 +422,7 @@ async function init() {
     level = 0
     clock = 0
     visibility.value = 5
+    propEvents = new PropEvents()
     world.reset(seed, level)
     view.setLevel(level, seed)
     audio?.resetBreathing(seed)
@@ -429,6 +433,7 @@ async function init() {
   const menu = new Menu(view, player, reset, resume, save, (l, point, area, storey = 0) => {
     const dest = point ? (player.developer ? point : undefined) : visited.get(floorName(l, storey))
     if (!dest || jump !== undefined) return
+    if (point && player.developer) audio?.phone.reset()
     if (inMotion && motion && point?.castle) {
       motion.ascent.visitDeck()
       Object.assign(player, {
@@ -1248,6 +1253,7 @@ async function init() {
             )
           : undefined
         player.advanceGlance(dt, !travel.active)
+        if (!travel.active && next === undefined) audio?.phone.update(world, player)
         audio?.update(dt, player, world.lamps, travel.step, clock, world.solids, surface, world)
         if (next !== undefined) arrive(next, pending)
         pose = travel.pose(player, world.seed, level, pending, world.storey)
@@ -1301,7 +1307,15 @@ async function init() {
             !player.exhausted &&
             (held('ShiftLeft') || held('ShiftRight'))
           )
-          if (!travel.low && !hint)
+          if (
+            !cover.active &&
+            !travel.low &&
+            !hint &&
+            audio?.phone.reachable(player, world.solids)
+          ) {
+            if (tap) audio.phone.answer()
+            hint = tap ? '' : 'Space  /  Answer telephone'
+          } else if (!travel.low && !hint)
             hint = cover.update(
               player,
               pose,
@@ -1371,6 +1385,27 @@ async function init() {
               effects.distort.checked,
               !prefs.steady && effects.glitches.checked,
             )
+            const fallen = propEvents.update(
+              dt,
+              world,
+              pose,
+              encounters.nav,
+              effects.scares.checked &&
+                !prefs.steady &&
+                !caught &&
+                !hidden &&
+                !cover.active &&
+                !travel.low &&
+                !encounters.warning &&
+                !chasing() &&
+                tension.elapsed < 0 &&
+                !audio?.phone.active &&
+                intro.dip <= 0 &&
+                !encounters.list.some(
+                  (e) => e.enemy && Math.hypot(player.x - e.x, player.z - e.z) < 13,
+                ),
+            )
+            if (fallen) caption(fallen === 'carton' ? 'A box tumbles down' : 'A chair tips over')
             audio?.encounters(
               encounters.list,
               player,
@@ -1473,6 +1508,11 @@ async function init() {
       pose.y -= (pose.y - (level === 1 ? 0.235 : 0.91)) * submersion
       waking.value.y = 0.65 * submersion
     }
+    if (
+      audio?.phone.active &&
+      (inMotion || travel.active || jump || recovery || fall || glimpse || chapters.active)
+    )
+      audio.phone.reset()
     if (player.developer && !intro.active) player.hasTorch = intro.owned = true
     skip.hidden = !intro.active
     if (intro.active) skip.querySelector('kbd')!.textContent = label(binds.physical('Space'))

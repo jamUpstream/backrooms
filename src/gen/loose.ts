@@ -11,6 +11,7 @@ export type LooseKind =
   | 'clock'
   | 'birdhouse'
   | 'carton'
+  | 'crate'
   | 'television'
   | 'telephone'
 
@@ -21,6 +22,13 @@ export interface Loose {
   z: number
   size: number
   yaw?: number
+  dimensions?: [number, number, number]
+}
+
+// The box and all the tape, labels and battens following it move as one.
+export function parcel(room: Room, first: number, kind: 'carton' | 'crate' = 'carton') {
+  const { x, y, z, w, h, d } = room.boxes[first]
+  loose(room, first, kind, x, y - h / 2, z).dimensions = [w, h, d]
 }
 
 // Tag every fitting before the batcher sorts them into geometry families.

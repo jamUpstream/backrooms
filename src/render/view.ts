@@ -516,7 +516,18 @@ export class View {
     for (const move of this.leaves.get(key) ?? []) move(angle)
   }
   add(
-    { vertices, indices, details, keys, contacts: mask, mooring, doors, inkUV, bodies }: Batch,
+    {
+      vertices,
+      indices,
+      details,
+      keys,
+      contacts: mask,
+      mooring,
+      doors,
+      inkUV,
+      bodies,
+      receiver,
+    }: Batch,
     parent: T.Object3D = this.scene,
     moving?: import('./loose').PropBatch,
   ) {
@@ -643,7 +654,7 @@ export class View {
         obj.updateMatrix()
         props.setMatrixAt(i, obj.matrix)
         const id = bodies?.[j]
-        if (id !== undefined) moving?.bind(id, props, i, obj.matrix)
+        if (id !== undefined) moving?.bind(id, props, i, obj.matrix, receiver?.[j])
         const pivot = doors?.[j]
         if (pivot) {
           const { x, z } = pivot

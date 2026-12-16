@@ -15,11 +15,15 @@ export const objects = [
 ] as const
 type Oddity = (typeof objects)[number]
 
+export function oddityRoll(seed: number, level: number, x: number, z: number) {
+  return hash(seed ^ ((level + 1) * 0x41ac), x, z)
+}
+
 // Isolated, recognisable objects rather than loot. A clear margin lets the player
 // inspect a prop from any side, even in a corridor with a turned partition.
 export function misplaced(r: Room, seed: number, root = seed) {
   const { part, tube } = builder(r)
-  const n = hash(seed ^ (((r.level ?? 0) + 1) * 0x41ac), r.x, r.z)
+  const n = oddityRoll(seed, r.level ?? 0, r.x, r.z)
   const featured = seed === 2417 && r.x === 0 && r.z === 0 && r.level === 7
   if (!featured && (n % 100 >= 19 || (!r.x && !r.z))) return
   const rng = random(n)
@@ -203,14 +207,18 @@ export function misplaced(r: Room, seed: number, root = seed) {
           hole.pitch = -1.05
           axle(u, 1.261 + v * 0.5, 0.043 - v * 0.866, 0.013, 0.004, 0x322c26).pitch = -1.05
         }
+        const receiver = r.boxes.length
         box(0, 1.303, -0.064, 0.29, 0.067, 0.074, 0xb1281c).profile = 'handset'
         for (const s of [-1, 1]) {
-          post(s * 0.086, 1.27, -0.064, 0.021, 0.072, red)
           post(s * 0.123, 1.276, -0.064, 0.078, 0.066, red).profile = 'dial'
           post(s * 0.123, 1.251, -0.064, 0.085, 0.021, red)
           post(s * 0.123, 1.24, -0.064, 0.074, 0.005, ink)
         }
-        box(0.148, 1.198, -0.061, 0.029, 0.144, 0.029, ink).profile = 'cord'
+        for (let i = receiver; i < r.boxes.length; i++) r.boxes[i].receiver = 'handle'
+        for (const s of [-1, 1]) post(s * 0.086, 1.27, -0.064, 0.021, 0.072, red)
+        const cord = box(0.148, 1.198, -0.061, 0.029, 0.144, 0.029, ink)
+        cord.profile = 'cord'
+        cord.receiver = 'cord'
         box(0.131, 1.153, -0.061, 0.042, 0.008, 0.009, ink)
         axle(0, 1.26, 0.043, 0.046, 0.008, brass).pitch = -1.05
         axle(0, 1.264, 0.046, 0.039, 0.006, bone).pitch = -1.05

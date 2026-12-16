@@ -131,7 +131,10 @@ export class Physics {
     if (speed < 0.01) return
     b.wakeUp()
     p.lastBump = this.sim.time
-    const force = Math.min(7, speed * (ball ? 1.65 : fresh ? 1.05 : 0.92))
+    const force = Math.min(
+      7,
+      speed * (ball ? 1.65 : spec.kind === 'crate' ? 0.16 : fresh ? 1.05 : 0.92),
+    )
     b.velocity.x += nx * force
     b.velocity.z += nz * force
     if (fresh) {
@@ -190,6 +193,24 @@ export class Physics {
         if (b.aabbNeedsUpdate) b.updateAABB()
         this.bump(p, to.x - vx * this.carry, to.z - vz * this.carry, vx, vz)
         if (b.sleepState === Body.SLEEPING) continue
+        // A sleeping upper box (or a ball on a seat) has no contact impulse
+        // to wake it when its support slides sideways out from under it.
+        if (b.velocity.lengthSquared() + b.angularVelocity.lengthSquared() > 0.04) {
+          const { lowerBound: lo, upperBound: hi } = b.aabb
+          for (const { body: other } of nearby) {
+            if (other.sleepState !== Body.SLEEPING) continue
+            const { lowerBound: a, upperBound: c } = other.aabb
+            if (
+              a.y > lo.y &&
+              a.y < hi.y + 0.015 &&
+              a.x < hi.x &&
+              c.x > lo.x &&
+              a.z < hi.z &&
+              c.z > lo.z
+            )
+              other.wakeUp()
+          }
+        }
         p.dirty = true
         if (this.level === 1 && b.position.y < 0) {
           b.velocity.scale(0.978, b.velocity)

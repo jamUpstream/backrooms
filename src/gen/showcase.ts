@@ -1,10 +1,14 @@
 ﻿import { room } from './room'
+import { objects, oddityRoll } from './misplaced'
 import { roomSet, setCode } from './remnants'
 import { officePlan } from './office'
 import { hash, SIZE, type Room, type Level } from './types'
 import { resolve } from '../player/player'
 
 export const exhibits = {
+  telephone: ['Rotary phone', 0],
+  chair: ['Little chair', 0],
+  parcels: ['Stacked boxes', 0, 'lounge'],
   play: ['Play towers', 0, 'play'],
   bridge: ['Tunnel bridge', 0, 'play'],
   party: ['Party room', 0, 'party'],
@@ -52,6 +56,16 @@ function view(r: Room, key: Exhibit) {
     }
   }
   switch (key) {
+    case 'telephone':
+    case 'chair': {
+      const prop = r.loose?.find((p) => p.kind === key)
+      if (!prop) return
+      return key === 'telephone'
+        ? face(prop.x, prop.z, 0.16, 1.32, 1.23)
+        : face(prop.x, prop.z, 0.12, 2.75, 0.36)
+    }
+    case 'parcels':
+      return at(8.35, 8.56, -0.15, -0.46)
     case 'play':
     case 'bridge':
       return (key === 'bridge') === r.h >= 3.34 ? at(6, 10.9) : undefined
@@ -62,6 +76,7 @@ function view(r: Room, key: Exhibit) {
     case 'storage':
       return at(6.96, 6.4, -Math.PI / 2, -0.34)
     case 'truck':
+      if (!r.loose?.some((p) => p.kind === 'carton' && p.y > 0.3)) return
       return at(7.93, 10.45, -0.452, -0.527)
     case 'cart':
       return at(6.09, 10.37, -0.85, -0.57)
@@ -127,6 +142,10 @@ export function locateExhibit(seed: number, key: Exhibit, skip?: string) {
     for (let i = -ring; i <= ring; i++)
       for (let j = -ring; j <= ring; j++) {
         if (Math.max(Math.abs(i), Math.abs(j)) !== ring || skip === i + ',' + j) continue
+        if (key === 'telephone' || key === 'chair') {
+          const n = oddityRoll(seed, level, i, j)
+          if (n % 100 >= 19 || objects[(n >>> 9) % objects.length] !== key) continue
+        }
         if (scene && roomSet(setCode(seed, level, i, j), level) !== scene) continue
         if (level === 7 && officePlan(seed, i, j) !== plans[key as keyof typeof plans]) continue
         if (level === 8 && hash(seed ^ (level * 761), i, j) % 10 > 3) continue

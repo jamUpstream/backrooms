@@ -24,6 +24,7 @@ export type Level = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10
 export type Landing = { x: number; z: number; level: Level; storey: number }
 export interface Rect {
   mobile?: number
+  supportOnly?: boolean
   x: number
   z: number
   w: number
@@ -79,6 +80,7 @@ export interface Box extends Rect {
   sphere?: boolean
   round?: boolean
   openFile?: boolean
+  receiver?: 'handle' | 'cord'
   profile?:
     | 'rim'
     | 'cord'

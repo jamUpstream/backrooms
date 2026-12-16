@@ -112,7 +112,7 @@ export class World {
         this.tiles.set(key(x, z), {
           x,
           z,
-          solids,
+          solids: solids.filter((b) => !b.supportOnly),
           overhead,
           surfaces,
           phone: data.phone,
