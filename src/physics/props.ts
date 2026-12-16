@@ -110,6 +110,6 @@ export function propBody(spec: Loose, carpet: boolean) {
   }
   body.sleep()
   body.updateAABB()
-  return { spec, body, tip, center, lastBump: -1, lastImpact: -1, dirty: true }
+  return { spec, body, tip, center, lastBump: -1, lastImpact: -1, soak: 0, wet: false, dirty: true }
 }
 export type Prop = ReturnType<typeof propBody>

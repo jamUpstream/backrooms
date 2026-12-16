@@ -77,6 +77,27 @@ button svg {
   text-align: center;
   padding: 30px;
 }
+#airReadout {
+  position: absolute;
+  bottom: 15%;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  letter-spacing: 0.2em;
+  color: #d9f6eb;
+  padding: 6px 10px;
+  background: #07141166;
+}
+#airLevel {
+  width: 145px;
+  height: 6px;
+  accent-color: #abded7;
+}
+#airLevel[value^="0.1"] {
+  accent-color: #ffc782;
+}
 #hud {
   position: fixed;
   inset: 0;

@@ -16,6 +16,7 @@ import { voices } from './entities/voices'
 import { sublevel, type Sublevel } from '../gen/sublevels'
 import { ceiling } from '../gen/routes'
 import type { Rect } from '../gen/types'
+import { Pressure } from './water/pressure'
 import { nearest as nearestPassage } from '../gen/routes'
 import { hash, random, type Lamp, type Level } from '../gen/types'
 import type { Passage } from '../gen/routes'
@@ -173,6 +174,7 @@ export class Sound {
     )
   }
   private bus = this.ctx.createGain()
+  pressure = new Pressure(this.ctx, this.bus)
   private ear = this.ctx.createBiquadFilter()
   private ring = this.ctx.createGain()
   private breathing = this.ctx.createGain()
@@ -242,7 +244,12 @@ export class Sound {
     limiter.knee.value = 6
     limiter.attack.value = 0.003
     limiter.release.value = 0.16
-    this.bus.connect(this.inside).connect(this.ear).connect(limiter).connect(ctx.destination)
+    this.bus
+      .connect(this.inside)
+      .connect(this.ear)
+      .connect(this.pressure.filter)
+      .connect(limiter)
+      .connect(ctx.destination)
     this.ring.gain.value = 0
     const tone = ctx.createOscillator()
     tone.frequency.value = 2910

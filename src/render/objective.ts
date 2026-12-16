@@ -2,6 +2,7 @@ import * as T from 'three/webgpu'
 import type { Plan } from '../objectives/plan'
 import { trails, same } from '../objectives/progress'
 import type { Floor } from '../save/schema'
+import { well, inside } from '../water/volumes'
 import { terrain } from '../gen/routes'
 
 export class ObjectiveView {
@@ -98,6 +99,11 @@ export class ObjectiveView {
         b(0.625, 1.21, 0.134, 0.17, 0.35, 0.075, steel)
         for (let j = 0; j < 3; j++) b(0.625, 1.32 - 0.055 * j, 0.177, 0.095, 0.024, 0.02, amber)
       } else {
+        const pool = well(seed, p.level, p.storey, Math.floor(x / 12), Math.floor(z / 12))
+        if (pool && inside(pool, x, z) < 4.8) {
+          b(0, -0.081, 0, 0.66, 0.164, 0.62, ink)
+          for (const u of [-0.29, 0.29]) b(u, -0.048, 0, 0.083, 0.044, 0.63, amber)
+        }
         b(0, 0.04, 0, 0.46, 0.08, 0.41, ink)
         b(0, 0.49, 0, 0.31, 0.88, 0.26, steel)
         b(0, 0.85, 0, 0.32, 0.046, 0.27, amber)

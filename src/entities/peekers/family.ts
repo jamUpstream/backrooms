@@ -400,6 +400,7 @@ export class Family {
       }
       const { direct, beam } = attention(f, p, e)
       if (smile(e.species) || creature(e.species)) {
+        const before = { x: e.x, z: e.z, y: e.site.y }
         const result = (smile(e.species) ? drift : pursue)(
           e,
           f,
@@ -410,7 +411,18 @@ export class Family {
           speed[o.mode],
           emit,
         )
-        if (result === 'caught') return e
+        if (e.species === 'heavy' && f.nav.flooded(e)) {
+          e.x = before.x
+          e.z = before.z
+          e.site.y = before.y
+          e.lock = 0
+          e.path = []
+          if (f.nav.flooded(before)) this.list.splice(i, 1)
+          continue
+        }
+        if (smile(e.species) && f.nav.flooded(e))
+          e.site.y = Math.max(e.site.y, (f.nav.space.water?.sample(e.x, e.z).top ?? 0) + 0.08)
+        if (result === 'caught' && !f.nav.flooded(p)) return e
         if (result === 'gone') this.list.splice(i, 1)
       } else if (e.enemy) {
         if (this.hunt(e, f, p, dt, d, beam, o, emit)) return e

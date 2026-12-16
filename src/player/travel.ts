@@ -70,6 +70,7 @@ export class Traversal {
     l?: Link,
     ready = false,
     storey = 0,
+    raisedWater = 0,
   ) {
     this.hint = ''
     this.sound = undefined
@@ -128,7 +129,7 @@ export class Traversal {
         this.crawling = inDuct
         const body =
           gate || open ? solids.filter((b) => !((gate && b.gate) || (open && b.duct))) : solids
-        const depth = level === 1 ? poolDepth(seed, p.x, p.z, storey) : 0
+        const depth = raisedWater + (level === 1 ? poolDepth(seed, p.x, p.z, storey) : 0)
         this.step = p.update(
           dt,
           body,

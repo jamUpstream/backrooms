@@ -199,6 +199,8 @@ export class View {
   bed = new T.RenderTarget(1, 1, { type: T.HalfFloatType })
   mirror = new T.RenderTarget(512, 256, { type: T.HalfFloatType })
   reflected = new T.PerspectiveCamera()
+  submerged = false
+  basin = false
   reflective = false
   private plate = lensPlate()
   private dividers = new Set<FloatingChain>()
@@ -855,7 +857,7 @@ export class View {
             : 0
       }
     })
-    if (this.reflective && this.quality < 4) {
+    if ((this.reflective || this.basin) && this.quality < 4 && !this.submerged) {
       const cam = this.reflected,
         src = this.camera
       cam.copy(src)
@@ -863,7 +865,7 @@ export class View {
       cam.rotation.x *= -1
       cam.rotation.z *= -1
       for (const m of this.mains) m.material = this.mats[0]
-      if (this.level === 1) {
+      if (this.level === 1 || this.basin) {
         this.bed.setSize(this.mirror.width, this.mirror.height)
         poolPass.value = 1
         this.renderer.setRenderTarget(this.bed)

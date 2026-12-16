@@ -1,7 +1,8 @@
 import type { Level } from '../gen/types'
 import { floorName } from '../gen/routes'
 
-export type Floor = { level: Level; storey: number; x: number; z: number }
+import type { Flood } from '../water/volumes'
+export type Floor = { swimRoute?: 'swim'; level: Level; storey: number; x: number; z: number }
 export type Change = { chunk: string; id: string; t: number; v: number[] }
 export type Entry = { id: string; count: number; caught: number; facts: string[]; picture: string }
 export type Book = {
@@ -57,6 +58,17 @@ export type Run = Floor & {
   cover: null | { x: number; z: number; y: number; yaw: number; pitch: number; roll: number }
   task: Task
   book: Book
+  water?: {
+    floods: Flood[]
+    y: number | null
+    air: number
+    elapsed: number
+    due: number
+    vx: number
+    vy: number
+    vz: number
+    passage: boolean
+  }
   changes: Change[]
 }
 export type Preview = {
@@ -69,7 +81,7 @@ export type Preview = {
 }
 export type RecordFile = { version: number; preview: Preview; run: Run; checksum: string }
 export const slots = ['Auto', 'Slot 1', 'Slot 2', 'Slot 3']
-export const version = 2
+export const version = 3
 const finite = (x: number) => Number.isFinite(x) && Math.abs(x) < 1e10
 const natural = (x: number) => Number.isSafeInteger(x) && x >= 0
 const text = (x: string) => typeof x === 'string' && x.length <= 512
@@ -101,6 +113,28 @@ export function validateRun(r: Run) {
       t = r.task
     return (
       point(r) &&
+      (!r.water ||
+        (Array.isArray(r.water.floods) &&
+          r.water.floods.length <= 64 &&
+          r.water.floods.every(
+            (f) =>
+              point(f) &&
+              [f.time, f.rest, f.peak, f.rise].every(finite) &&
+              f.time >= 0 &&
+              f.peak >= 1 &&
+              f.peak <= 3 &&
+              f.rise >= 60 &&
+              f.rise <= 180 &&
+              f.rest >= 0 &&
+              f.rest <= f.peak,
+          ) &&
+          [r.water.elapsed, r.water.due, r.water.vx, r.water.vy, r.water.vz, r.water.air].every(
+            finite,
+          ) &&
+          r.water.air >= 0 &&
+          r.water.air <= 1 &&
+          typeof r.water.passage === 'boolean' &&
+          (r.water.y === null || finite(r.water.y)))) &&
       natural(r.seed) &&
       r.seed <= 4294967295 &&
       [r.seconds, r.clock, r.stamina, r.battery, r.mercy, b.distance].every(
@@ -146,7 +180,7 @@ export function validateRun(r: Run) {
           text(d.id) &&
           finite(d.t) &&
           Array.isArray(d.v) &&
-          [1, 7].includes(d.v.length) &&
+          [1, 7, 8].includes(d.v.length) &&
           d.v.every(finite),
       )
     )
@@ -174,7 +208,10 @@ export function seal(run: Run, picture: string, time: number): RecordFile {
   const payload = { version, preview, run }
   return { ...payload, checksum: checksum(payload) }
 }
-const migrations: Record<number, (r: Run) => Run> = { 1: (r) => ({ ...r, book: emptyBook() }) }
+const migrations: Record<number, (r: Run) => Run> = {
+  1: (r) => ({ ...r, book: emptyBook() }),
+  2: (r) => ({ ...r, water: undefined }),
+}
 export function read(file: RecordFile) {
   const { version: v, preview, checksum: sum } = file
   let { run } = file

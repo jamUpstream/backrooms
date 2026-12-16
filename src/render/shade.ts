@@ -1,3 +1,4 @@
+import { submerged } from './water/optics'
 import { wallInk } from '../materials/ink'
 import { webgl, surfaceGL } from './compat'
 import { retro } from './retro'
@@ -297,7 +298,7 @@ fn illuminate(p:vec3f,n:vec3f,eye:vec3f,uvm:vec3f,dye:vec4f,bake:vec4f,dir:vec4f
  let ballast=1.-.38*step(.5,uvm.y)*smoothstep(.67,.96,flutter)*step(.001,phase);
  rgb=lightColor*dye.rgb*paint.rgb*dye.a*(1.-cut)*tube*ballast;
  }
- if(id==1.&&m==4.&&!steps){
+ if((id==1.||q.y<-.01)&&m==4.&&!steps){
    // Drifting caustic lines on the floor and a soft band of thrown
    // light just above the waterline. Coordinates stay fixed to the basin.
    let a=q.xz+vec2f(.68,-.42)*q.y;
@@ -322,7 +323,7 @@ fn illuminate(p:vec3f,n:vec3f,eye:vec3f,uvm:vec3f,dye:vec4f,bake:vec4f,dir:vec4f
    rgb*=1.-.33*(1.-abs(n.y))*exp(-abs(q.y-.021)*37.);
  }
  if(m==8.){
-   let facing=clamp(V.y+distortion.y*1.86,.0,1.);
+   let facing=clamp(abs(V.y)+distortion.y*1.86,.0,1.);
    let fresnel=.10+.86*pow(1.-facing,3.15);
    let path=.48/max(.22,facing);
    let extinction=select(select(vec3f(2.55,.58,.65),vec3f(3.2,1.95,1.36),deep),vec3f(.93,4.7,5.2),sanguine);
@@ -335,6 +336,15 @@ fn illuminate(p:vec3f,n:vec3f,eye:vec3f,uvm:vec3f,dye:vec4f,bake:vec4f,dir:vec4f
    rgb=mix(water,reflected*vec3f(.77,.99,1.),fresnel)
       +select(vec3f(.62,.93,.96),vec3f(1.,.16,.11),sanguine)*(.166*max(0.,distortion.z)+glint*.15+.14*length(distortion.xy));
    rgb*=1.+max(-.4,min(0.,distortion.z)*.77);
+   if(pixels>.5){
+     let grain=fract(dot(floor(p.xz*36.),vec2f(.75488,.56984)));
+     rgb=scatter*(.87+.26*grain)+.034*glint;
+   }
+   if(id!=1.){
+     let rim=abs(fract(p.xz/12.)-vec2f(.5))*12.;
+     let edgeFoam=smoothstep(4.59,4.8,max(rim.x,rim.y)+distortion.x*.82);
+     rgb+=vec3f(.12,.22,.21)*edgeFoam*(.85+.15*sin(t*2.+p.z*31.));
+   }
  }
  if(m==3.&&q.y<.001&&(id==3.||id==4.)&&n.y>.9){
  rgb=mix(rgb,reflection,(1.-transition)*(.03+.39*smoothstep(.61,.88,dirt.a)));
@@ -548,7 +558,7 @@ export function materials(seed: number, mirror: T.Texture, bed: T.Texture) {
         lamp1: cones[1],
         wake: wakes[0],
       }) as T.Node<'vec3'>
-      mat.colorNode = reflectedSmile(mat.colorNode as T.Node<'vec3'>)
+      mat.colorNode = submerged(reflectedSmile(mat.colorNode as T.Node<'vec3'>), torch, clock)
       return mat
     }
     const local = floorPoint({
@@ -656,7 +666,7 @@ export function materials(seed: number, mirror: T.Texture, bed: T.Texture) {
       reflection:
         index === 2 ? texture(mirror, mirrorUV.add(distortion.xy.mul(1.85))).rgb : vec3(0),
     }) as T.Node<'vec3'>
-    mat.colorNode = reflectedSmile(mat.colorNode as T.Node<'vec3'>)
+    mat.colorNode = submerged(reflectedSmile(mat.colorNode as T.Node<'vec3'>), torch, clock)
     return mat
   })
 }

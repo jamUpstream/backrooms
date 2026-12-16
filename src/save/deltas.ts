@@ -2,13 +2,13 @@ import type { Change } from './schema'
 import type { Rect } from '../gen/types'
 export const address = (level: number, storey: number, x: number, z: number) =>
   [level, storey, x, z].join('/')
-export function validPose(v: number[], walls: Rect[], h: number) {
-  const [x, y, z, ...q] = v
+export function validPose(v: number[], walls: Rect[], h: number, bottom = 0) {
+  const [x, y, z, ...q] = v.slice(0, 7)
   return (
-    v.length === 7 &&
+    (v.length === 7 || v.length === 8) &&
     v.every(Number.isFinite) &&
     Math.abs(Math.hypot(...q) - 1) < 0.005 &&
-    y > 0 &&
+    y > bottom &&
     y < h &&
     !walls.some((b) => {
       if ((b.h ?? h) < y || b.supportOnly) return false
@@ -75,7 +75,7 @@ export class Deltas {
       if (id.startsWith('door:')) {
         const [, x, z] = id.split(':').map(Number)
         if (Number.isFinite(x) && Number.isFinite(z) && v.length === 1) door(x, z, v[0])
-      } else if (validPose(v, walls, h)) move(id, v)
+      } else if (validPose(v, walls, h, -10)) move(id, v)
     }
   }
   snapshot() {

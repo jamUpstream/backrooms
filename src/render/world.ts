@@ -1,3 +1,4 @@
+import { Waters } from '../water/volumes'
 import { Physics, type Impact } from '../physics/scene'
 import { PropBatch } from './loose'
 import type { Point } from '../player/player'
@@ -46,16 +47,24 @@ export class World {
   private queue: Data[] = []
   private pending = new Set<string>()
 
+  get water() {
+    return this.physics.water!
+  }
+  setSwimming(y: number | undefined, splash: (x: number, z: number, n: number) => void) {
+    this.physics.swimmerY = y
+    this.physics.splash = splash
+  }
   private physics: Physics
   private shadowsDirty = false
   simulate(dt: number, from: Point, to: Point, impact?: Impact) {
     this.physics.step(dt, from, to, impact)
     for (const { x, z, moving, phone } of this.tiles.values()) {
-      moving.props.forEach(({ body: b, dirty, spec }, i) => {
+      moving.props.forEach(({ body: b, dirty, spec, soak }, i) => {
         if (dirty)
           this.changes.put(this.chunk(x, z), spec.kind + i, [
             ...b.position.toArray(),
             ...b.quaternion.toArray(),
+            ...(soak ? [soak] : []),
           ])
       })
       if (moving.props.some((p) => p.dirty) && moving.sync(phone)) this.shadowsDirty = true
@@ -84,7 +93,7 @@ export class World {
     public seed: number,
     public level: Level,
   ) {
-    this.physics = new Physics(seed, level)
+    this.physics = new Physics(seed, level, 0, new Waters(seed, level, 0))
     this.layer.userData.level = level
     view.scene.add(this.layer)
     for (let i = 0; i < Math.min(3, Math.max(1, navigator.hardwareConcurrency - 2)); i++) {
@@ -142,8 +151,10 @@ export class World {
           solids,
           h,
           (id, v) => {
-            const b = moving.props.find((p, i) => p.spec.kind + i === id)?.body
-            if (!b) return
+            const prop = moving.props.find((p, i) => p.spec.kind + i === id)
+            if (!prop || v[1] <= this.water.sample(v[0], v[2], v[1]).floor) return
+            prop.soak = v[7] ?? 0
+            const b = prop.body
             b.position.set(v[0], v[1], v[2])
             b.quaternion.set(v[3], v[4], v[5], v[6])
             b.updateAABB()
@@ -224,7 +235,7 @@ export class World {
   }
   reset(seed: number, level: Level, storey = 0) {
     this.shadowsDirty = false
-    this.physics = new Physics(seed, level, storey)
+    this.physics = new Physics(seed, level, storey, new Waters(seed, level, storey))
     this.storey = storey
     this.layer.userData.storey = storey
     this.seed = seed

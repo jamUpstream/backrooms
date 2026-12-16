@@ -96,6 +96,8 @@ export class Player {
   torch = false
   photo = false
   exhausted = false
+  swimUp = false
+  submerged = false
   keys = new Set<string>()
   private stride = 0
   private speed = 0
@@ -118,6 +120,10 @@ export class Player {
   private bounce = 0
   private gaitRoll = 0
   mouseLook(dx: number, dy: number) {
+    if (this.submerged) {
+      dx *= 0.64
+      dy *= 0.64
+    }
     this.residualYaw -= dx * 0.002
     this.residualPitch = clamp(this.pitch + this.residualPitch - dy * 0.002, 1.54) - this.pitch
   }
@@ -132,6 +138,7 @@ export class Player {
   }
   releaseInput() {
     this.glance = 0
+    this.swimUp = false
     this.keys.clear()
     this.residualYaw = this.residualPitch = 0
   }
@@ -154,6 +161,10 @@ export class Player {
     this.keys.delete('Space')
   }
   look(dx: number, dy: number) {
+    if (this.submerged) {
+      dx *= 0.64
+      dy *= 0.64
+    }
     this.yaw -= dx * 0.002
     this.pitch = clamp(this.pitch - dy * 0.002, 1.54)
   }

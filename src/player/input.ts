@@ -72,6 +72,7 @@ export function input(
     if (paused() || e.metaKey || e.altKey) return
     // Consume a pickup here so the same press cannot also start a lift or enter cover.
     const key = action(e)
+    if (key === 'Space') p.swimUp = true
     if ((key === 'Space' || key === 'PadTake') && !p.photo && take()) {
       e.preventDefault()
       return
@@ -112,6 +113,7 @@ export function input(
   })
 
   window.addEventListener('keyup', (e) => {
+    if (action(e) === 'Space') p.swimUp = false
     if (p.photo || action(e) !== 'Space') p.keys.delete(action(e))
   })
   return { state, lock }

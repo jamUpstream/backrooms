@@ -86,6 +86,7 @@
     </div>
     <div id="pickup" hidden role="status">Press <kbd>F</kbd> to use flashlight</div>
     <aside id="hud" hidden>
+      <div id="airReadout" hidden><span>AIR</span><progress id="airLevel" max="1" value="1"></progress></div>
       <div id="tools">
         <span id="fps" hidden></span
         ><button id="settings" aria-label="Open settings" title="Settings (Esc)">
@@ -262,6 +263,9 @@
           <div class="settings-block">
             <h2>World</h2>
             <div class="row">Location <output id="location">Yellow Rooms</output></div>
+            <label>Oxygen<select id="oxygen"><option value="normal">Normal</option><option value="generous">Generous</option><option value="unlimited">Unlimited</option></select></label>
+            <label>Show breath meter<input type="checkbox" id="breathMeter" checked /></label>
+            <label>Flooding events<select id="flooding"><option value="off">Off</option><option value="rare">Rare</option><option value="normal" selected>Normal</option></select></label>
             <label>Objective hints<select id="guidance"><option>None</option><option selected>Subtle</option><option>Clear</option></select></label>
             <label for="seed" class="cap">World seed</label>
             <form>
@@ -390,6 +394,7 @@
             >
             <label>Hostile<input id="hostile" type="checkbox" checked /></label>
             <label>Smilers<input id="smilers" type="checkbox" checked /></label>
+            <label>Water creatures<input id="waterCreatures" type="checkbox" checked /></label>
             <label>New creatures<input id="creatures" type="checkbox" checked /></label>
             <label>Jumpscares<select id="jumpscares"><option value="full">Full</option><option value="reduced">Reduced</option><option value="off">Off</option></select></label>
             <label>Peekers<input id="peekers" type="checkbox" checked /></label>
@@ -407,6 +412,14 @@
         </section>
         <section id="dev" hidden>
           <div id="developer" hidden>
+          <div class="settings-block"><h2>Water</h2>
+          <label>Location<select id="waterSite"><option value="1,-1">The Deep End</option><option value="1,0">Pool Rooms</option><option value="1,1">Sunlit Pools</option><option value="1,2">Tidal Arcade</option><option value="1,-2">Sanguine Reservoir</option><option value="3,0">Parking Garage</option><option value="4,0">Habitable Zone</option><option value="5,0">Pipe Dreams</option><option value="6,0">Electrical Station</option><option value="7,0">Abandoned Office</option></select></label>
+          <button id="waterJump">Go to water</button>
+          <button id="spawnWater">Fill this room</button>
+          <button id="surge">Force flood</button>
+          <button id="infiniteAir">Unlimited oxygen</button>
+          <label>Specimen<select id="waterKind"><option value="drift">The Drift</option><option value="lurker">The Lurker</option><option value="undertow">The Undertow</option><option value="swimmer">The Long Swimmer</option></select></label>
+          <button id="showFish">Preview underwater</button></div>
           <div class="settings-block"><h2>Escape</h2>
           <label>Objective<select id="forceKind"><option>Fuse chain</option><option>Deep descent</option><option>Signal</option></select></label>
           <div class="tools"><button id="force">Start objective</button><button id="nextItem">Go to next item</button><button id="completeStep">Complete step</button><button id="wipe">Wipe autosave</button></div></div>

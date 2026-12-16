@@ -1,3 +1,4 @@
+import { well } from '../water/volumes'
 import { twoRows } from '../props/lockers/placement'
 import { room } from '../gen/room'
 import { hash, random, SIZE, type Rect } from '../gen/types'
@@ -20,6 +21,7 @@ export function refuge(
       d = minDistance + 15 + rng() * 24 + Math.floor(i / 12) * 5
     const x = Math.floor((origin.x + d * Math.cos(a)) / SIZE),
       z = Math.floor((origin.z + d * Math.sin(a)) / SIZE)
+    if (well(seed, level, storey, x, z)) continue
     const cell = room(seed, x, z, level, storey)
     if (cell.cuts.length || cell.solids.some((b) => b.gate || b.duct || b.guard)) continue
     const nav = new Navigation({ seed, level, storey, tiles: new Map([[x + ',' + z, cell]]) })

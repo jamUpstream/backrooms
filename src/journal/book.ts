@@ -4,6 +4,10 @@ import { sublevels } from '../gen/sublevels'
 import { names as extra } from '../entities/peekers/sites'
 import type { Book, Entry } from '../save/schema'
 export const roster: Record<string, string> = {
+  drift: 'The Drift',
+  lurker: 'The Lurker',
+  undertow: 'The Undertow',
+  swimmer: 'The Long Swimmer',
   watcher: 'The Watcher',
   listener: 'The Listener',
   wick: 'The Wick',
@@ -21,6 +25,10 @@ export const roster: Record<string, string> = {
   pursuer: 'Motion / Pursuer',
 }
 const clues: Record<string, string> = {
+  drift: 'It sinks as I draw near.',
+  lurker: 'Something enormous passed below me.',
+  undertow: 'The drain pulls. Swim away from the grate.',
+  swimmer: 'It follows splashing. Float still or shine a light.',
   watcher: 'It stops while I keep it in sight.',
   listener: 'It turns towards footsteps. Stay quiet.',
   wick: 'It followed the flashlight. Switch it off.',
@@ -60,8 +68,13 @@ export const events = [
   'The line went dead',
   'A fatal fall',
   'A smile filled the lens',
+  'Flood warning',
+  'Swim-through passage',
+  'Air pocket',
 ]
 export const specials = [
+  'Flooded section',
+  'Deep basin',
   'Vast hall',
   'Floating Castle',
   ...wings,

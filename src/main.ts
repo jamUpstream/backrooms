@@ -85,6 +85,15 @@ import { input } from './player/input'
 import { Menu, fail, el } from './ui/menu'
 import { Sound } from './audio/sound'
 import { SIZE, type Rect, type Level, type Landing } from './gen/types'
+import { Swim } from './player/swim/controller'
+import { Breath } from './player/swim/breath'
+import { Floods } from './water/flood'
+import { site as waterSite, type Flood } from './water/volumes'
+import { WaterMenu } from './ui/water'
+import { Tide, Aquatic, toward, type Species as Fish } from './entities/water/tide'
+import { Surface } from './render/water/surface'
+import { Fauna } from './render/water/fauna'
+import { Lens } from './render/water/lens'
 async function init() {
   accessibility()
   let warned = false
@@ -106,6 +115,24 @@ async function init() {
     standby = new World(view, 2417, 0)
   standby.layer.visible = false
   const player = new Player()
+  const swim = new Swim(),
+    air = new Breath(),
+    lens = new Lens(),
+    waterMenu = new WaterMenu(),
+    surfaceWater = new Surface(),
+    fauna = new Fauna()
+  view.scene.add(surfaceWater.group, fauna.mesh)
+  let floods = new Floods(world.water),
+    tide = new Tide(),
+    previewFish: Fish | undefined
+  function waterReset(rows: Flood[] = []) {
+    world.water.floods = rows
+    swim.reset()
+    air.air = 1
+    player.submerged = false
+    tide = new Tide()
+    floods = new Floods(world.water)
+  }
   const cover = new Hiding()
   let propEvents = new PropEvents()
   const swing = (x: number, z: number, a: number) => {
@@ -131,6 +158,7 @@ async function init() {
   loadChapters(world.seed)
   function chasing() {
     return (
+      tide.chasing ||
       encounters.list.some((e) => e.enemy && e.state === 'chase') ||
       family.list.some((e) => e.enemy && e.state === 'chase')
     )
@@ -147,11 +175,13 @@ async function init() {
   function capture(actor: unknown) {
     recordCatch(
       book,
-      actor instanceof Appearance
-        ? actor.species
-        : actor instanceof Entity
-          ? actor.kind
-          : 'pursuer',
+      actor instanceof Aquatic
+        ? actor.kind
+        : actor instanceof Appearance
+          ? actor.species
+          : actor instanceof Entity
+            ? actor.kind
+            : 'pursuer',
     )
     const smiler = actor instanceof Appearance && actor.species === 'hunter'
     const started =
@@ -271,6 +301,7 @@ async function init() {
   function settings(mode: Parameters<Encounters['configure']>[0], visitors: boolean) {
     encounters.hostileEnabled = options().hostile
     encounters.configure(mode, visitors)
+    if (mode === 'off') tide.list = []
     family.configure(options())
     apparitions.clear(mode === 'off')
     if (inMotion && motion) motion.play(0, player, encounters)
@@ -419,9 +450,10 @@ async function init() {
     fps = 0,
     from = 0
 
-  const visited = new Map<string, { level: Level; storey: number; x: number; z: number }>([
-    [names[0], { level: 0, storey: 0, x: player.x, z: player.z }],
-  ])
+  const visited = new Map<
+    string,
+    { swimRoute?: 'swim'; level: Level; storey: number; x: number; z: number }
+  >([[names[0], { level: 0, storey: 0, x: player.x, z: player.z }]])
   let until = 0,
     pulse = 0
   function hide() {
@@ -443,6 +475,7 @@ async function init() {
     propEvents = new PropEvents()
     world = standby
     standby = old
+    waterReset(old.water.floods)
     world.layer.visible = true
     world.layer.position.y = 0
     if (l !== level || old.storey !== world.storey) audio?.reset(world.seed, l, world.storey)
@@ -609,6 +642,8 @@ async function init() {
     visibility.value = 5
     propEvents = new PropEvents()
     world.reset(seed, level)
+    previewFish = undefined
+    waterReset()
     view.setLevel(level, seed)
     audio?.resetBreathing(seed)
     audio?.reset(seed, level)
@@ -618,6 +653,7 @@ async function init() {
   const menu = new Menu(view, player, reset, resume, save, (l, point, area, storey = 0) => {
     const dest = point ? (player.developer ? point : undefined) : visited.get(floorName(l, storey))
     if (!dest || jump !== undefined) return
+    previewFish = undefined
     if (point && player.developer) audio?.phone.reset()
     if (inMotion && motion && point?.castle) {
       motion.ascent.visitDeck()
@@ -662,6 +698,67 @@ async function init() {
     resume()
   })
   const effects = encounterSettings(settings)
+  function diveTo(l: Level, storey: number, fish?: Fish) {
+    if (inMotion) {
+      removeExterior()
+      returnSpot = undefined
+    }
+    const w = waterSite(world.seed, l, storey, l === 1 && !fish)
+    clear()
+    player.photo = false
+    cover.reset(swing)
+    canvas.setAttribute('aria-busy', 'true')
+    previewFish = fish
+    const e = fish ? new Aquatic(fish, w, true) : undefined
+    jump = {
+      level: l,
+      x: e?.x ?? w.x,
+      z: e ? w.z + 4.18 : w.z + 3.31,
+      yaw: 0,
+      pitch: e ? -0.07 : -0.45,
+    }
+    if (e && fish === 'drift') {
+      jump.x = w.x - 0.6
+      jump.z = w.z + 3.95
+      jump.yaw = -1.18
+    }
+    standby.reset(world.seed, l, storey)
+    resume()
+  }
+  el('waterJump').onclick = () => {
+    const [l, n] = (el('waterSite') as HTMLSelectElement).value.split(',').map(Number)
+    diveTo(l as Level, n)
+  }
+  el('showFish').onclick = () => diveTo(1, -1, (el('waterKind') as HTMLSelectElement).value as Fish)
+  el('infiniteAir').onclick = () => {
+    waterMenu.unlimited()
+    resume()
+  }
+  function floodCue(f: Flood) {
+    caption('Water is seeping through the ceiling')
+    once(book.events, events[10])
+    audio?.pressure.tone(62, 29, 6, 0.32)
+    if ([3, 5, 6].includes(level)) audio?.pressure.tone(257, 520, 3, 0.085, 1)
+    for (let i = 0; i < 16; i++) audio?.pressure.tone(440, 995, 0.19, 0.048, i * 0.56)
+    f.time = 0
+  }
+  for (const id of ['spawnWater', 'surge'])
+    el(id).onclick = () => {
+      if (inMotion) return
+      const f = floods.start(
+        player.x,
+        player.z,
+        world.tiles.get(at(player.x, player.z))?.h ?? 2.6,
+        true,
+      )
+      if (f) {
+        if (id === 'spawnWater') {
+          f.peak = 1.54
+          f.time = f.rise + 14
+        } else floodCue(f)
+      }
+      resume()
+    }
   const testKind = el('testKind') as HTMLSelectElement
   const testStatus = el('testStatus')
   const testRange = el('testRange') as HTMLSelectElement
@@ -1189,6 +1286,17 @@ async function init() {
       intro: !intro.active,
       rareUsed,
       cover: cover.origin,
+      water: {
+        floods: world.water.floods.map((f) => ({ ...f })),
+        y: swim.y ?? null,
+        air: air.air,
+        vx: swim.vx,
+        vy: swim.vy,
+        vz: swim.vz,
+        passage: swim.passage,
+        elapsed: floods.elapsed,
+        due: floods.due,
+      },
       changes: world.changes.snapshot(),
       book,
       task,
@@ -1209,6 +1317,21 @@ async function init() {
     reset(r.seed, false, false, true)
     level = r.level
     world.reset(r.seed, level, r.storey)
+    waterReset(r.water?.floods)
+    if (r.water) {
+      const { y, vx, vy, vz, passage, elapsed, due } = r.water
+      Object.assign(floods, { elapsed, due })
+      air.air = r.water.air
+      if (y !== null) {
+        const column = world.water.sample(r.x, r.z, y, 0.24)
+        if (
+          column.depth > 0.91 &&
+          y >= column.floor + 0.16 &&
+          y <= Math.min(column.ceiling, column.top + 1.7)
+        )
+          Object.assign(swim, { y, vx, vy, vz, passage, active: true, diving: y < column.top })
+      }
+    }
     world.changes = standby.changes = new Deltas(r.changes)
     const {
       x,
@@ -1312,6 +1435,7 @@ async function init() {
         for (let i = 0; i < 5; i++) for (const b of walls) if (!b.supportOnly) resolve(player, b)
     }
     pose = eye(player, r.seed, level, r.storey)
+    if (swim.y !== undefined) pose.y = swim.y
     if (motion && inMotion) pose.y = player.eye + motion.ascent.height(player.x, player.z)
     canvas.style.opacity = ''
     canvas.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 520 })
@@ -1399,13 +1523,19 @@ async function init() {
       j = Math.floor(player.z / 12)
     const tile = world.tiles.get(i + ',' + j)
     const area = !level && !world.storey ? wing(world.seed, i, j) : 'classic'
-    const room = glimpse
-      ? ''
-      : inMotion
-        ? motion?.ascent.mounted
-          ? 'Floating Castle'
-          : ''
-        : (tile?.scene ?? (hallAt(world.seed, i, j) ? 'Vast hall' : area === 'classic' ? '' : area))
+    const room =
+      !glimpse && !inMotion && swim.active
+        ? level === 1
+          ? 'Deep basin'
+          : 'Flooded section'
+        : glimpse
+          ? ''
+          : inMotion
+            ? motion?.ascent.mounted
+              ? 'Floating Castle'
+              : ''
+            : (tile?.scene ??
+              (hallAt(world.seed, i, j) ? 'Vast hall' : area === 'classic' ? '' : area))
     if (id !== floorId) {
       entry(book.places, id, () => picture(canvas)).count++
       floorId = id
@@ -1428,6 +1558,20 @@ async function init() {
     if (audio?.phone.active) once(book.events, events[0])
     if (encounters.visits.active?.phase === 'wait') once(book.events, events[6])
     if (glimpse) return
+    if (!inMotion)
+      for (const e of tide.list) {
+        if (
+          e.preview ||
+          (!swim.diving && world.water.at(player.x, player.z) !== e.home) ||
+          Math.hypot(e.x - pose.x, e.y - pose.y, e.z - pose.z) > 13 ||
+          toward({ ...pose, swimming: swim.active, moving: false, torch: player.torch }, e) <
+            0.77 ||
+          !encounters.nav.sight(pose, e, e.y)
+        )
+          continue
+        observe(book, e.kind, () => portrait(e.x, e.y, e.z), !e.seen, e.age > 2, e.state)
+        e.seen = true
+      }
     for (const e of [...encounters.list, ...family.list]) {
       if (
         e.test ||
@@ -1998,6 +2142,15 @@ async function init() {
         player.finishPassage(false)
         travel = new Traversal()
         arrive(target, undefined, dest.area || player.developer ? 'debug' : undefined)
+        if (previewFish) {
+          const well = world.water.at(player.x, player.z)
+          if (well) {
+            tide.preview(previewFish, well)
+            swim.y = tide.list[0].y + (previewFish === 'undertow' ? 0.9 : 0.24)
+            swim.active = swim.diving = true
+          }
+          previewFish = undefined
+        }
         if (dest.castle && player.developer) {
           // Use the normal return layer, without consuming the rare door.
           removeExterior()
@@ -2162,21 +2315,56 @@ async function init() {
             ? 1
             : Math.min(1, player.stamina + dt / (cover.locker ? 18 : 11))
         }
-        const next = cover.active
-          ? undefined
-          : travel.update(
-              player,
-              dt,
-              world.seed,
-              level,
-              world.solids.filter((b) => !b.fatal && !b.plunge),
-              world.loaded,
-              menu.bob,
-              pending,
-              standby.ready,
-              world.storey,
-            )
+        const occupied = world.tiles.get(at(px, pz))
+        const headroom =
+          occupied?.overhead.reduce(
+            (h, b) => (b.bottom < 1.76 || b.w < 0.09 || b.d < 0.09 ? h : Math.min(h, b.bottom)),
+            occupied.h,
+          ) ?? 2.56
+        const eventFlood = floods.tick(dt, px, pz, headroom, waterMenu.events, {
+          chase: chasing(),
+          scene: !!(
+            travel.active ||
+            jumps.active ||
+            chapters.pending ||
+            intro.dip ||
+            audio?.phone.active
+          ),
+          hidden: cover.active,
+        })
+        if (eventFlood) floodCue(eventFlood)
+        if (cover.active && world.water.sample(px, pz).top > 0.76) cover.forceExit()
+        const walkable = world.solids.filter((b) => !b.fatal && !b.plunge)
+        const swimming =
+          !travel.active &&
+          !cover.active &&
+          swim.update(dt, player, world.water, walkable, world.loaded)
+        if (swimming) {
+          travel.step = false
+          travel.sound = undefined
+          travel.hint = ''
+        }
+        const next =
+          cover.active || swimming
+            ? undefined
+            : travel.update(
+                player,
+                dt,
+                world.seed,
+                level,
+                walkable,
+                world.loaded,
+                menu.bob,
+                pending,
+                standby.ready,
+                world.storey,
+                world.water.sample(px, pz).top,
+              )
         player.keys.delete('Space')
+        world.setSwimming(swim.y, (x, z, n) => {
+          bodyWake(x, z, clock, n)
+          if (Math.hypot(player.x - x, player.z - z) < 10) audio?.slosh(n * 0.43)
+        })
         if (next === undefined)
           world.simulate(
             dt,
@@ -2201,7 +2389,7 @@ async function init() {
             if (pending.kind === 'ladder' && hint) hint += ' to ' + nextSection.name
           }
         }
-        if (level === 1 && !travel.active) {
+        if ((level === 1 || swimming || player.immersion > 0) && !travel.active) {
           if (travel.step && player.wakeStrength > 0.01)
             leaveWake(player.x, player.z, clock, player.wakeStrength, player.yaw)
           if (player.displacement > 0) {
@@ -2227,6 +2415,46 @@ async function init() {
         audio?.update(dt, player, world.lamps, travel.step, clock, world.solids, surface, world)
         if (next !== undefined) arrive(next, pending)
         pose = travel.pose(player, world.seed, level, pending, world.storey)
+        if (swim.y !== undefined && !travel.active && !cover.active) {
+          pose.y = swim.y
+          pose.x = player.x
+          pose.z = player.z
+        }
+        const column = world.water.sample(player.x, player.z, pose.y)
+        const pool = column.w
+        if (pool?.pool && !swim.active && swim.y === undefined && !cover.active)
+          pose.y = player.eye + column.floor
+        if (swimming && pool && Math.abs(player.x - pool.x + 3) < 0.85 && player.z - pool.z < -3.5)
+          hint = 'Space / Climb the ladder'
+        if (swimming && pool?.tube) {
+          if (column.air && !swim.diving) {
+            hint = 'Air pocket'
+            once(book.events, events[12])
+          } else if (Math.abs(player.x - pool.x) < 1.22 && player.z > pool.z + 2.2)
+            hint = 'Dive below the hood / Follow the green lights'
+          if (
+            swim.passage &&
+            player.z < pool.z - 2.69 &&
+            Math.abs(player.x - pool.x) < 1.14 &&
+            !chasing()
+          ) {
+            const floor = world.storey === -1 ? 1 : -1
+            const out = waterSite(world.seed, 1, floor, true)
+            const dest = {
+              level: 1 as const,
+              storey: floor,
+              x: out.x,
+              z: out.z + 3.31,
+              swimRoute: 'swim' as const,
+            }
+            visited.set(floorName(1, floor), dest)
+            once(book.events, events[11])
+            clear()
+            standby.reset(world.seed, 1, floor)
+            jump = { ...dest, pitch: -0.36, yaw: 0 }
+            player.releaseInput()
+          }
+        }
         pose.yaw += player.rearAngle
         const hole =
           !travel.active && next === undefined
@@ -2278,6 +2506,7 @@ async function init() {
             (held('ShiftLeft') || held('ShiftRight'))
           )
           if (
+            !swimming &&
             !cover.active &&
             !travel.low &&
             !hint &&
@@ -2288,12 +2517,12 @@ async function init() {
               once(book.events, events[7])
             }
             hint = tap ? '' : 'Space  /  Answer telephone'
-          } else if (!travel.low && !hint)
+          } else if (!swimming && !travel.low && !hint && (cover.active || column.top <= 0.76))
             hint = cover.update(
               player,
               pose,
               world.solids,
-              dt,
+              dt / (1 + column.depth * 0.84),
               tap,
               crouch,
               swing,
@@ -2303,6 +2532,7 @@ async function init() {
               },
             )
           const corner =
+            !swimming &&
             !cover.active &&
             still &&
             !hint &&
@@ -2315,8 +2545,65 @@ async function init() {
               : player.torch
                 ? 'Turn off flashlight to hide'
                 : 'Hold C to hide'
-          if (encounters.mode !== 'off') {
+          const opt = options()
+          const catchWater = tide.tick(
+            dt,
+            world.water,
+            {
+              ...pose,
+              moving: !still || (!!swim.vy && Math.abs(swim.vy) > 0.34),
+              torch: player.torch,
+              swimming,
+            },
+            waterMenu.creatures.checked ? opt.mode : 'off',
+            !!(
+              loadMercy > 0 ||
+              encounters.time < encounters.grace ||
+              jump ||
+              cover.active ||
+              travel.active
+            ),
+            opt.hostile,
+            (k) => {
+              audio?.pressure.tone(98, 368, 1.18, 0.24)
+              audio?.slosh(0.78)
+              caption(
+                k === 'undertow' ? 'The drain rattles. Swim away.' : 'Fast strokes in the water',
+              )
+            },
+          )
+          swim.pull = tide.pull
+          const danger =
+            swim.diving &&
+            [...tide.list, ...family.list, ...encounters.list].some(
+              (e) => e.enemy && Math.hypot(e.x - player.x, e.z - player.z) < 7,
+            )
+          const drowned = air.update(dt, waterMenu.air, swim.diving, player.running, danger)
+          if (swim.diving && air.air < 0.19)
+            hint =
+              column.ceiling === Infinity
+                ? 'LOW AIR / Swim up'
+                : 'LOW AIR / Clear the hood or find the centre pocket'
+          if (tide.chasing && Math.hypot(tide.pull.x, tide.pull.z) > 0.01)
+            hint = 'Swim away from the drain'
+          if (drowned) {
+            const target = refuge(
+              world,
+              player,
+              [...tide.list, ...encounters.list, ...family.list, ...world.water.floods],
+              ++catches,
+            )
+            el('catches').textContent = String(catches)
+            recovery = { time: 1.44, target, swapped: false }
+            clear()
+            standby.reset(world.seed, level, world.storey)
+            player.releaseInput()
+            cover.reset(swing)
+            audio?.resetBreathing(world.seed)
+            grade.value.w = 0
+          } else if (encounters.mode !== 'off') {
             const caught =
+              catchWater ||
               encounters.update(
                 {
                   x: player.x,
@@ -2417,7 +2704,7 @@ async function init() {
               const target = refuge(
                 world,
                 player,
-                [...encounters.list, ...family.list].filter((e) => e.enemy),
+                [...encounters.list, ...family.list, ...tide.list].filter((e) => e.enemy),
                 catches,
               )
               recovery = { time: 0, target, swapped: false, smile: capture(caught) }
@@ -2633,6 +2920,48 @@ async function init() {
         effects.reduced.checked,
       )
     }
+    const submerged = swim.diving && !inMotion && !glimpse && !recovery && !jump
+    view.submerged = player.submerged = submerged
+    const waterTime = menu.opened ? 0 : dt
+    surfaceWater.group.visible = !inMotion && !glimpse
+    view.basin = surfaceWater.group.visible && !!world.water.at(point.x, point.z)
+    if (surfaceWater.group.visible)
+      surfaceWater.update(
+        world.water,
+        point.x,
+        point.y,
+        point.z,
+        clock,
+        view.quality >= 4,
+        submerged,
+      )
+    fauna.draw(
+      waterMenu.creatures.checked &&
+        encounters.mode !== 'off' &&
+        surfaceWater.group.visible &&
+        !recovery
+        ? tide.list
+        : [],
+      point.x,
+      point.y,
+      point.z,
+    )
+    lens.update(
+      waterTime,
+      clock,
+      world.seed,
+      submerged,
+      world.water.sample(point.x, point.z, point.y).top - point.y,
+      air.air,
+      view.quality,
+      world.storey === -1 && !player.torch,
+      prefs.steady,
+    )
+    waterMenu.show(submerged && !player.photo, air.air)
+    if (!menu.opened)
+      audio?.pressure.update(world.seed, dt, submerged, air.air, () => {
+        if (!recovery) audio?.splash()
+      })
     audio?.simplify(view.quality === 5)
     view.draw(clock, player)
     if (!menu.opened && !document.hidden) {

@@ -19,7 +19,7 @@ export const passive = [
 ] as const
 export type Kind = (typeof hostile)[number] | (typeof passive)[number]
 export type Mode = 'off' | 'rare' | 'normal' | 'relentless'
-type State =
+export type State =
   | 'idle'
   | 'patrol'
   | 'investigate'
@@ -194,7 +194,12 @@ export function place(nav: Navigation, p: Observer, k: Kind, seed: number, near 
       if (!lamp) continue
       q = { x: lamp.x, z: lamp.z }
     }
-    if (sees(nav, p, q, k, true) || !nav.clear(q, q, radius(k)) || Math.abs(nav.ground(q)) > 0.51)
+    if (
+      nav.flooded(q) ||
+      sees(nav, p, q, k, true) ||
+      !nav.clear(q, q, radius(k)) ||
+      Math.abs(nav.ground(q)) > 0.51
+    )
       continue
     if (k === 'dark' && nav.light(q) > 0.087) continue
     if (hard && p.camera && distance(q, p.camera) < 25) continue
@@ -438,6 +443,7 @@ export class Encounters {
             ? e.form.clearance + Math.max(0, n.ground(next))
             : 0,
       ) ||
+      (!e.roof && n.flooded(next)) ||
       (!e.roof && Math.abs(n.ground(next) - n.ground(e)) > 0.16) ||
       (e.kind === 'dark' && n.light(next) > 0.13)
     ) {
@@ -640,6 +646,7 @@ export class Encounters {
       e.state === 'chase' &&
       ((!wick && !bell) || triggered) &&
       !e.roof &&
+      !n.flooded(p) &&
       d < 0.96 &&
       !scared &&
       !e.blocked &&
@@ -664,6 +671,10 @@ export class Encounters {
       const e = this.list[i]
       if (e.kind === 'listener' && this.space.level === 1 && !e.age && !e.climb && !e.roof)
         attach(this.nav, e)
+      if (!e.roof && !e.climb && this.nav.flooded(e) && !e.test) {
+        this.list.splice(i, 1)
+        continue
+      }
       if (this.list.length > 1) separate(this.nav, e, this.list)
       const focus = e.climb ? surfacePoint(e, 0, e.form.height * 0.45) : e
       const d = distance(focus, p)

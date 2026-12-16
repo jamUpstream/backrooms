@@ -414,7 +414,7 @@ export class Menu {
     seed: number,
     level: Level,
     p: Player,
-    visited: ReadonlyMap<string, { level: Level; storey: number }>,
+    visited: ReadonlyMap<string, { level: Level; storey: number; swimRoute?: string }>,
     storey = 0,
   ) {
     this.level = level
@@ -443,7 +443,7 @@ export class Menu {
     log.replaceChildren()
     for (const [label, loc] of visited) {
       const button = document.createElement('button')
-      button.textContent = label
+      button.textContent = label + (loc.swimRoute === 'swim' ? ' / Swim-through' : '')
       button.disabled = loc.level === level && loc.storey === storey
       button.onclick = () => this.jump(loc.level, undefined, undefined, loc.storey)
       log.append(button)

@@ -12,7 +12,13 @@ export type Cell = Point & {
   cuts: Cut[]
   h: number
 }
-export type Space = { seed: number; level: Level; storey: number; tiles: ReadonlyMap<string, Cell> }
+export type Space = {
+  water?: import('../water/volumes').Waters
+  seed: number
+  level: Level
+  storey: number
+  tiles: ReadonlyMap<string, Cell>
+}
 export const distance = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.z - b.z)
 export const point = (a: Point, yaw: number, d: number) => ({
   x: a.x - Math.sin(yaw) * d,
@@ -82,7 +88,11 @@ export class Navigation {
   tile(a: Point) {
     return this.space.tiles.get(at(a.x, a.z))
   }
+  flooded(p: Point) {
+    return (this.space.water?.sample(p.x, p.z).depth ?? 0) > 0.93
+  }
   ground(p: Point) {
+    if (this.space.water?.at(p.x, p.z)) return this.space.water.sample(p.x, p.z).floor
     const { seed, level, storey } = this.space
     return (
       terrain(seed, level, p.x, p.z, storey) - (level === 1 ? poolDepth(seed, p.x, p.z, storey) : 0)

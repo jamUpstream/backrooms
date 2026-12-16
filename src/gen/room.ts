@@ -7,6 +7,8 @@ import { overhead } from './services'
 import { builder } from './build'
 import { sublevel } from './sublevels'
 import { sectionRoom } from './sections'
+import { well } from '../water/volumes'
+import { excavate } from '../water/build'
 import { basin } from './pool'
 import { annex } from './annex'
 import { misplaced } from './misplaced'
@@ -359,6 +361,15 @@ export function room(root: number, cx = 0, cz = 0, level: Level = 0, storey = 0)
         r.solids.length = obstacles
       }
     }
+  }
+  const sump = well(root, level, storey, cx, cz)
+  if (sump) {
+    excavate(r, sump)
+    for (const b of new Set([...r.boxes, ...r.solids, ...r.lamps])) {
+      b.x += cx * SIZE
+      b.z += cz * SIZE
+    }
+    return r
   }
   const layout = ((cx + cz) & 1) * 3 + Math.floor(rng() * 3)
   if (bay) passage(r, bay, wallMap, wallColor)

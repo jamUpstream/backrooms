@@ -82,7 +82,12 @@ export function poolMovement(
     // Release only over a clear landing zone. Keep contact disabled until
     // the body has turned upright and reached the bottom of the bath.
     const floor = n.ground(e)
-    if (floor <= 0 && floor >= -0.501 && n.clear(e, e, e.form.radius, 0, e.roof - 0.12)) {
+    if (
+      !n.flooded(e) &&
+      floor <= 0 &&
+      floor >= -0.501 &&
+      n.clear(e, e, e.form.radius, 0, e.roof - 0.12)
+    ) {
       e.drop = { start: e.roof, time: 0, duration: Math.sqrt((2 * (e.roof - floor)) / 9.81) }
       e.roof = undefined
       e.path = []

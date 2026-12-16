@@ -9,6 +9,8 @@ import {
   type ContactEquation,
 } from 'cannon-es'
 import { SIZE, type Level, type Cut, type Rect } from '../gen/types'
+import { Waters, wetLevels } from '../water/volumes'
+import { buoyancy } from '../water/buoyancy'
 import { shelf, WATER_DEPTH } from '../gen/pool'
 import type { Loose, LooseKind } from '../gen/loose'
 import { RADIUS, type Point } from '../player/player'
@@ -32,13 +34,14 @@ export class Physics {
     private seed: number,
     private level: Level,
     private storey = 0,
+    public water?: Waters,
   ) {
     this.carpet = [0, 2, 7, 8, 9].includes(level)
     this.floor = level === 1 ? -WATER_DEPTH : level === 10 ? 0.019 : level === 5 ? 0.012 : 0.002
     const plane = new Body({ shape: new Plane(), material: this.surface })
     plane.position.y = this.floor
     plane.quaternion.setFromEuler(-Math.PI / 2, 0, 0)
-    this.sim.addBody(plane)
+    if (!water || !wetLevels.includes(level)) this.sim.addBody(plane)
     this.sim.broadphase = new SAPBroadphase(this.sim)
     this.sim.defaultContactMaterial.friction = 0.48
   }
@@ -86,8 +89,16 @@ export class Physics {
     if (cell.fixed) return
     const fixed: Body[] = (cell.fixed = [])
     this.active.add(cell)
-    const box = (x: number, z: number, w: number, d: number, top: number, a: number) => {
-      const h = top - this.floor + 0.12
+    const box = (
+      x: number,
+      z: number,
+      w: number,
+      d: number,
+      top: number,
+      a: number,
+      bottom = this.floor - 0.12,
+    ) => {
+      const h = top - bottom
       if (w <= 0 || d <= 0 || h <= 0) return
       const b = new Body({
         shape: new Box(new Vec3(w / 2, h / 2, d / 2)),
@@ -99,6 +110,24 @@ export class Physics {
       fixed.push(b)
     }
     for (const b of cell.walls) box(b.x, b.z, b.w, b.d, b.h ?? 3, b.a)
+    if (this.water && wetLevels.includes(this.level)) {
+      const x = i * 12 + 6,
+        z = j * 12 + 6,
+        w = this.water.at(x, z)
+      if (!w) box(x, z, 12, 12, this.floor, 0)
+      else {
+        box(x, z, 12, 12, -w.depth, 0, -w.depth - 0.24)
+        for (const s of [-1, 1]) {
+          box(x + 5.4 * s, z, 1.2, 12, this.floor, 0, -w.depth)
+          box(x, z + 5.4 * s, 9.6, 1.2, this.floor, 0, -w.depth)
+        }
+        for (let n = 0; n < 3; n++)
+          box(x, z + 4.61 - 0.38 * n, 3.1, 0.38, this.floor - 0.32 * (n + 1), 0, -w.depth)
+        if (w.tube) box(x, z, 2.72, 5.8, -w.depth + 2.37, 0, -w.depth + 2.12)
+        if (!w.pool) box(x - 2.8, z - 1, 0.81, 1.68, -w.depth + 0.71, 0, -w.depth)
+        return
+      }
+    }
     if (this.level === 1) {
       const b = shelf(this.seed, i, j, this.storey)
       if (b)
@@ -151,6 +180,8 @@ export class Physics {
     }
   }
 
+  swimmerY: number | undefined
+  splash?: (x: number, z: number, force: number) => void
   step(dt: number, from: Point, to: Point, onImpact?: Impact) {
     if (dt <= 0) return
     const vx = (to.x - from.x) / dt,
@@ -160,6 +191,23 @@ export class Physics {
     for (const { props } of this.cells.values())
       for (const p of props) {
         const b = p.body
+        if (
+          this.water &&
+          (this.level === 1 ||
+            this.water.floods.length ||
+            this.water.at(b.position.x, b.position.z))
+        ) {
+          const s = this.water.sample(b.position.x, b.position.z, b.position.y)
+          if (
+            s.depth > 0.01 &&
+            (b.aabb.lowerBound.y < s.top || (s.deep && !p.wet)) &&
+            Math.hypot(b.position.x - to.x, b.position.z - to.z) < 20 &&
+            (!p.wet ||
+              (p.soak < 108 && ['carton', 'case'].includes(p.spec.kind)) ||
+              (b.position.y > s.floor + 1 && s.top > b.position.y - 0.6))
+          )
+            b.wakeUp()
+        }
         const moving = b.sleepState !== Body.SLEEPING
         if (moving) awake = true
         if (moving || (Math.abs(b.position.x - to.x) < 2.5 && Math.abs(b.position.z - to.z) < 2.5))
@@ -191,7 +239,11 @@ export class Physics {
       for (const p of nearby) {
         const { body: b } = p
         if (b.aabbNeedsUpdate) b.updateAABB()
-        this.bump(p, to.x - vx * this.carry, to.z - vz * this.carry, vx, vz)
+        if (
+          this.swimmerY === undefined ||
+          (b.aabb.upperBound.y > this.swimmerY - 1.1 && b.aabb.lowerBound.y < this.swimmerY + 0.3)
+        )
+          this.bump(p, to.x - vx * this.carry, to.z - vz * this.carry, vx, vz)
         if (b.sleepState === Body.SLEEPING) continue
         // A sleeping upper box (or a ball on a seat) has no contact impulse
         // to wake it when its support slides sideways out from under it.
@@ -212,7 +264,36 @@ export class Physics {
           }
         }
         p.dirty = true
-        if (this.level === 1 && b.position.y < 0) {
+        if (
+          this.water &&
+          (this.level === 1 ||
+            this.water.floods.length ||
+            this.water.at(b.position.x, b.position.z))
+        ) {
+          const { x, y, z } = b.position,
+            s = this.water.sample(x, z, y)
+          const { wet, lift } = buoyancy(
+            p.spec.kind,
+            p.soak,
+            b.aabb.lowerBound.y,
+            b.aabb.upperBound.y,
+            s.top,
+            b.velocity.y,
+          )
+          if (wet && s.depth > 0.01) {
+            b.sleepSpeedLimit = 0.024
+            if (!p.wet && b.velocity.y < -0.28) this.splash?.(x, z, Math.min(2, -b.velocity.y))
+            p.soak = Math.min(110, p.soak + tick)
+            p.wet = true
+            b.velocity.y += tick * lift
+            b.velocity.x += (s.dx - b.velocity.x) * tick * wet * 2.2
+            b.velocity.z += (s.dz - b.velocity.z) * tick * wet * 2.2
+            b.angularVelocity.scale(1 - 0.024 * wet, b.angularVelocity)
+          } else {
+            b.sleepSpeedLimit = 0.14
+            p.wet = false
+          }
+        } else if (this.level === 1 && b.position.y < 0) {
           b.velocity.scale(0.978, b.velocity)
           b.angularVelocity.scale(0.976, b.angularVelocity)
         }
@@ -226,7 +307,12 @@ export class Physics {
     for (const { body: b } of nearby) {
       if (b.aabbNeedsUpdate) b.updateAABB()
       const { lowerBound: lo, upperBound: hi } = b.aabb
-      if (hi.y - this.floor < 0.54) continue
+      if (
+        this.swimmerY !== undefined
+          ? hi.y < this.swimmerY - 0.42 || lo.y > this.swimmerY + 0.25
+          : hi.y - this.floor < 0.54
+      )
+        continue
       const clearance = ({ x, z }: Point) =>
         Math.hypot(Math.max(lo.x - x, 0, x - hi.x), Math.max(lo.z - z, 0, z - hi.z))
       const gap = clearance(to)

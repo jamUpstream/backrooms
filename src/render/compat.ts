@@ -38,6 +38,11 @@ export const surfaceGL =
  vec3 diffuse=pow(max(dye.rgb*paint.rgb,vec3(.001)),vec3(2.2));
  vec3 rgb=diffuse*(L*(bake.x+bake.y-bake.z*fail)+beam)*(.84+.16*n.y);
  if(m==7.&&dye.a>0.)rgb=L*dye.rgb*paint.rgb*dye.a*(1.-fail);
+ if(p.y<-.05){
+  vec2 pos=p.xz+p.y*vec2(.54,-.31);
+  float net=sin(pos.x*5.2+time*.82)+cos(pos.y*6.4+sin(pos.x*4.+time));
+  rgb+=vec3(.032,.078,.081)*exp(-abs(net)*10.);
+ }
  if(m==8.){
    vec2 q=p.xz;
    float r=length(q-wake.xy);
