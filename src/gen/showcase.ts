@@ -11,6 +11,7 @@ export const exhibits = {
   battery: ['9V battery', 0],
   almond: ['Almond water', 0],
   chair: ['Little chair', 0],
+  crates: ['Shipping crates', 4],
   parcels: ['Stacked boxes', 0, 'lounge'],
   play: ['Play towers', 0, 'play'],
   bridge: ['Tunnel bridge', 0, 'play'],
@@ -22,6 +23,7 @@ export const exhibits = {
   lounge: ['TV lounge', 0, 'lounge'],
   lamp: ['Floor lamp', 0, 'lounge'],
   storage: ['Storage locker', 0, 'storage'],
+  lockerAisle: ['Opposite lockers', 0, 'storage'],
   truck: ['Hand truck', 0, 'storage'],
   waiting: ['Waiting room', 2, 'waiting'],
   cooler: ['Water cooler', 2, 'waiting'],
@@ -73,6 +75,12 @@ function view(r: Room, key: Exhibit, seed: number, taken?: ReadonlySet<string>) 
         ? face(prop.x, prop.z, 0.29, 0.87, 1.26)
         : face(prop.x, prop.z, 0.12, 2.75, 0.36)
     }
+    case 'crates': {
+      // Flood debris can include a single, smaller crate.
+      const row = r.loose?.filter((o) => o.kind === 'crate' && o.dimensions?.[0] === 1.37)
+      if (row?.length !== 3) return
+      return face(row[2].x, row[2].z, -1.06, 2.42, 0.54)
+    }
     case 'parcels':
       return at(8.35, 8.56, -0.15, -0.46)
     case 'play':
@@ -83,7 +91,12 @@ function view(r: Room, key: Exhibit, seed: number, taken?: ReadonlySet<string>) 
     case 'lamp':
       return at(3.01, 4.86, 0.506, -0.36)
     case 'storage':
-      return at(6.96, 6.4, -Math.PI / 2, -0.34)
+    case 'lockerAisle': {
+      const b = r.solids.find((q) => q.bank?.double && q.a === 0)
+      if (!b) return
+      const side = key === 'storage' ? -1 : 1
+      return face(b.x + (side * b.w) / 2, b.z + b.d / 4, (side * Math.PI) / 2, 1.06, 1.26)
+    }
     case 'truck':
       if (!r.loose?.some((p) => p.kind === 'carton' && p.y > 0.3)) return
       return at(7.93, 10.45, -0.452, -0.527)

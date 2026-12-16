@@ -520,18 +520,30 @@ const plantTint = wgslFn(`fn bladeColor(base:vec4f,st:vec2f,dist:f32)->vec4f{
 }`)
 export function materials(seed: number, mirror: T.Texture, bed: T.Texture) {
   const [base, bump] = maps(seed)
-  return [0, 1, 2, 3].map((index) => {
-    const detail = index === 1
+  return [0, 1, 2, 3, 4].map((index) => {
+    const furnishing = index === 4
+    const detail = index === 1 || furnishing
     const mat = new T.MeshBasicNodeMaterial()
-    const data = attribute('surface', 'vec3'),
+    // The Blender meshes pack a surface layer and a per-part paint mask.
+    // Keep the room layer, baked illumination and key direction per instance.
+    const surface = attribute('surface', 'vec3'),
+      finish = attribute('finish', 'vec2'),
+      data = furnishing ? vec3(surface.x.add(finish.x.mul(255).round()), surface.yz) : surface,
       plain = attribute('dye', 'vec4'),
       print = attribute('printUV', 'vec3'),
-      dye = detail
-        ? plain
-        : vec4(
-            plain.rgb.mul(texture(wallInk(), print.xy).depth(int(print.z.add(0.5))).rgb),
+      dye = furnishing
+        ? vec4(
+            attribute('paint', 'vec3')
+              .sqrt()
+              .mul(vec3(1).add(plain.rgb.sub(1).mul(finish.y))),
             plain.w,
           )
+        : detail
+          ? plain
+          : vec4(
+              plain.rgb.mul(texture(wallInk(), print.xy).depth(int(print.z.add(0.5))).rgb),
+              plain.w,
+            )
     if (index === 3) {
       mat.transparent = true
       mat.depthWrite = false
@@ -581,8 +593,10 @@ export function materials(seed: number, mirror: T.Texture, bed: T.Texture) {
           .select(vec3(dx.mul(shift).sub(dz.mul(sin)), 0, dx.mul(sin).add(dz.mul(shift))), vec3(0)),
       )
     }
+    const detailCoords = (p: T.Node<'vec3'>) =>
+      vec3(furnishing ? attribute('uv', 'vec2') : p.xz.add(p.yy), data.x)
     if (webgl) {
-      const q = detail ? vec3(positionWorld.xz.add(positionWorld.yy), data.x) : data
+      const q = detail ? detailCoords(positionWorld) : data
       const layer = int(q.z.add(0.5).mod(32))
       mat.colorNode = surfaceGL({
         p: positionWorld,
@@ -615,7 +629,7 @@ export function materials(seed: number, mirror: T.Texture, bed: T.Texture) {
       key: detail ? data.x : data.z,
       span: windowSize,
     }) as T.Node<'vec3'>
-    const coords = detail ? vec3(local.xz.add(local.yy), data.x) : data
+    const coords = detail ? detailCoords(local) : data
     const st = scale({ q: coords })
     const layer = int(coords.z.add(0.5).mod(32))
 
@@ -687,13 +701,14 @@ export function materials(seed: number, mirror: T.Texture, bed: T.Texture) {
       n: normalWorld,
       eye: cameraPosition,
       uvm: coords,
-      dye: detail
-        ? plantTint({
-            base: dye,
-            st: attribute('uv', 'vec2'),
-            dist: positionWorld.sub(cameraPosition).length(),
-          })
-        : dye,
+      dye:
+        index === 1
+          ? plantTint({
+              base: dye,
+              st: attribute('uv', 'vec2'),
+              dist: positionWorld.sub(cameraPosition).length(),
+            })
+          : dye,
       bake: detail ? vec4(data.y, float(0), 0, 0) : attribute('irradiance', 'vec4'),
       dir: detail ? vec4(0, 1, 0, 1) : attribute('directionAO', 'vec4'),
       paint: texture(base, uv).depth(layer),

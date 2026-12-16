@@ -133,6 +133,7 @@ export function modelCover(r: Room, n: number) {
     for (let i = 0; i < count; i++) {
       for (const sign of sides) {
         const { center, width, hingeX, hingeZ, wear, ajar } = lockerBay(b, i, sign)
+        let baked = false
         const door = (
           x: number,
           y: number,
@@ -153,6 +154,7 @@ export function modelCover(r: Room, n: number) {
             d,
             color,
           )
+          if (baked) leaf.panel = 'proxy'
           leaf.a += ajar
           leaf.swing = {
             dx: c * hingeX + s * hingeZ + b.x - leaf.x,
@@ -210,10 +212,12 @@ export function modelCover(r: Room, n: number) {
         }
         const face = paint - (wear % 4) * 0x040403
         const vent = width - 0.154
+        baked = true
         door(0.009, 0.166, 0, 0.016, 0.097, width, face)
         const bottom = ventHeight - 0.151,
           top = ventHeight + 0.151
-        door(0.009, (bottom + 0.516) / 2, 0, 0.016, bottom - 0.516, width, face)
+        door(0.009, (bottom + 0.516) / 2, 0, 0.016, bottom - 0.516, width, face).panel =
+          sign === 1 ? 'lockerRight' : 'lockerLeft'
         for (const end of [-1, 1])
           door(0.009, 0.365, end * (width / 2 - 0.0385), 0.016, 0.302, 0.077, face)
         door(0.009, (H - 0.075 + top) / 2, 0, 0.016, H - 0.075 - top, width, face)
@@ -255,6 +259,7 @@ export function modelCover(r: Room, n: number) {
               lip.pitch = 0.39
             }
           }
+          baked = false
           for (let j = 0; j < 14; j++) {
             const wear = hash(id + i, j, sign)
             const x = ((wear >>> 8) % 100) * 0.009 - 0.45
@@ -286,6 +291,7 @@ export function modelCover(r: Room, n: number) {
             ).pitch = -0.38
           door(0.017, 0.673, 0.062, 0.007, 0.073, 0.084, face - 0x121211).profile = 'bead'
         }
+        baked = true
         for (const y of [0.258, 0.985, H - 0.217]) {
           const pin = piece(hingeX, y, hingeZ, 0.02, 0.02, 0.103, bright)
           pin.profile = 'rod'
@@ -306,13 +312,12 @@ export function modelCover(r: Room, n: number) {
         door(0.043, 0.924, latch, 0.003, 0.016, 0.005, seam)
         door(-0.012, 1.016, latch, 0.028, 0.165, 0.059, iron)
         door(-0.019, 1.016, latch + 0.045, 0.012, 0.022, 0.087, bright)
+        baked = false
         if (wear % 3 === 1) {
           door(0.047, 0.884, latch, 0.059, 0.022, 0.007, iron)
           door(0.064, 0.884, latch, 0.012, 0.011, 0.009, seam)
         }
         // Number plate reads left-to-right from either aisle.
-        door(0.021, ventHeight - 0.263, 0, 0.009, 0.084, 0.162, iron)
-        door(0.026, ventHeight - 0.263, 0, 0.004, 0.064, 0.144, 0xa49677)
         const number = 10 + ((id + i + (sign === 1 ? count : 0)) % 90)
         for (const side of [-1, 1]) {
           const mask = digits[side === 1 ? number % 10 : Math.floor(number / 10)]

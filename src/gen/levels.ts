@@ -36,8 +36,10 @@ export function environment(
           part(j + 0.5, h - 0.45, z, 0.076, 0.66, 0.083, black)
         }
       }
+      let cratePillar = false
       if (!bay && rng() < 0.8) {
         const x = rng() < 0.5 ? 2.45 : 9.55
+        cratePillar = x === 9.55
         wall(x, 7, 0.67, 0.66)
         part(x, 0.24, 7, 0.84, 0.48, 0.84, 0x626767, M.Concrete)
         for (const y of [0.69, 1.06]) part(x, y, 7, 0.68, 0.19, 0.67, brass, M.Plastic)
@@ -56,7 +58,8 @@ export function environment(
       if (rng() < 0.37)
         for (let j = 0; j < 3; j++) {
           const x = 9.4,
-            z = 3.3 + j * 1.44
+            // Leave clearance for the 84 cm footing and the exposed conduit.
+            z = cratePillar ? 3.24 + j * 1.31 : 3.3 + j * 1.44
           const first = r.boxes.length
           part(x, 0.43, z, 1.37, 0.86, 1.18, 0xc39b6a, M.Wood, true)
           for (const v of sides)

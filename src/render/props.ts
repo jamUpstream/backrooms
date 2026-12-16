@@ -1,4 +1,5 @@
-﻿import { furniture } from './furniture'
+import { furnishings } from './furnishings'
+import { furniture } from './furniture'
 import * as T from 'three/webgpu'
 import { slideBed, slideThickness } from '../gen/playground'
 
@@ -222,6 +223,7 @@ function shade() {
 }
 export const forms = {
   ...furniture,
+  ...furnishings,
   slide: chute,
   net: netting,
   barrel,

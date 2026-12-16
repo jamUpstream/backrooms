@@ -5,7 +5,7 @@ import struct
 from pathlib import Path
 
 
-def bake(code, model, root, receiver, cord):
+def bake(code, model, root, receiver, cord, *, furnishing=False):
     bpy.context.view_layer.update()
     graph = bpy.context.evaluated_depsgraph_get()
     vertices = {}
@@ -26,6 +26,11 @@ def bake(code, model, root, receiver, cord):
         # Finish channel two drives the TL-12 rig. Static pickups use the
         # same byte for metallic response without increasing vertex stride.
         fixed = mat.metallic if code in {"BT-09", "AW-01", "CF-32"} else 0
+        if furnishing:
+            # World props use a surface layer and a seeded paint blend.
+            finish = mat["layer"]
+            fixed = mat["tint"]
+            paint = [round(c**0.5 * 255) for c in mat["swatch"]]
         on_receiver = bool(receiver and part.name in receiver.objects)
         if cord and part.name in cord.objects:
             # All vertices around a wire cross-section need the same blend.
@@ -45,7 +50,7 @@ def bake(code, model, root, receiver, cord):
                 weight = min(1, max(0, (center.z - 0.041) / 0.103))
             key = struct.pack(
                 "<3h3b5B",
-                *(round(a * 100000) for a in (v.x, v.z, -v.y)),
+                *(round(a * (10000 if furnishing else 100000)) for a in (v.x, v.z, -v.y)),
                 *(round(a * 127) for a in (n.x, n.z, -n.y)),
                 *paint,
                 finish,

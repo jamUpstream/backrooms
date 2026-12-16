@@ -100,6 +100,57 @@ const custom = {
 }
 export const stride = 21
 // position, normal, texture coordinates and layer, tint + emission, indirect/direct/flicker, light vector + AO
+// Keep the authored primitives for layout, navigation and shelter tests. Emit
+// one render instance per rigid body or leaf, plus the seeded door accessories.
+function furniturePart(b: Box, room: Room, emitted: Set<number>): Box | undefined {
+  if (b.panel === 'proxy') return
+  if (b.panel) {
+    return {
+      ...b,
+      w: b.d,
+      h: 1,
+      d: 0.1,
+      a: b.a + ((b.panel === 'lockerRight' ? 1 : -1) * Math.PI) / 2,
+      m: M.Paper,
+      profile: b.panel,
+    }
+  }
+  const id = b.mobile
+  if (id === undefined) return b
+  const spec = room.loose![id]
+  const { kind } = spec
+  if (kind !== 'visitor' && kind !== 'chair' && kind !== 'carton' && kind !== 'crate') return b
+  if (emitted.has(id) || (kind === 'visitor' && b.profile !== 'upholstery')) return
+  emitted.add(id)
+  const profile =
+    kind === 'visitor'
+      ? 'visitorSeat'
+      : kind === 'chair'
+        ? 'nurseryChair'
+        : kind === 'carton'
+          ? 'packingBox'
+          : 'shippingCrate'
+  const [w, h, d] =
+    kind === 'visitor'
+      ? [0.492, 0.904, 0.5]
+      : kind === 'chair'
+        ? [0.3, 0.591, 0.288]
+        : (spec.dimensions ?? (spec.size === 2 ? [0.682, 0.76, 0.76] : [0.518, 0.347, 0.423]))
+  return {
+    x: spec.x,
+    y: spec.y + h / 2,
+    z: spec.z,
+    w,
+    h,
+    d,
+    a: spec.yaw ?? 0,
+    m: M.Paper,
+    color: b.color,
+    detail: true,
+    profile,
+    mobile: id,
+  }
+}
 export function meshRoom(room: Room, near: Room[]): Batch {
   const lamps = near.flatMap((r) => r.lamps),
     walls = blocks(near)
@@ -113,7 +164,11 @@ export function meshRoom(room: Room, near: Room[]): Batch {
   const prints = room.boxes.some((b) => b.print) ? ([] as number[]) : undefined
   const bodies: Record<number, number> = {}
   const doors: Batch['doors'] = {}
-  for (const b of slabs(room)) {
+  const emitted = new Set<number>()
+  for (const part of slabs(room)) {
+    const selected = furniturePart(part, room, emitted)
+    if (!selected) continue
+    const b = selected
     const triangles = b.m === M.Water ? water : idx
     const { x, y, z, w, h, d, a, color, m } = b,
       c = Math.cos(a),

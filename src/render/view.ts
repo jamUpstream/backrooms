@@ -24,7 +24,7 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 import * as T from 'three/webgpu'
 import { pass, screenUV, wgslFn, uniform } from 'three/tsl'
 import { bloom } from 'three/addons/tsl/display/BloomNode.js'
-import { type Lamp, type Rect, propNames, hash } from '../gen/types'
+import { type Lamp, type Rect, propNames, furnishingNames, hash } from '../gen/types'
 import {
   deckPair,
   poolPass,
@@ -637,7 +637,11 @@ export class View {
                             ? new RoundedBoxGeometry(1, 1, 1, 3, 0.059)
                             : new T.BoxGeometry()
       const count = selected.length,
-        props = new T.InstancedMesh(box, this.mats[1], count)
+        props = new T.InstancedMesh(
+          box,
+          this.mats[profile && (furnishingNames as readonly string[]).includes(profile) ? 4 : 1],
+          count,
+        )
       const surface = new T.InstancedBufferAttribute(new Float32Array(3 * count), 3)
       const dye = new T.InstancedBufferAttribute(new Float32Array(4 * count), 4)
       box.setAttribute('surface', surface)

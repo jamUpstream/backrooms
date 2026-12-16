@@ -30,7 +30,7 @@ async function dev(first = false) {
   if (mobile) {
     await p.waitForSelector('#touchHud[data-mode=play]')
     await key('Escape')
-    if (first && !(await p.locator('#worldTab').isVisible())) {
+    if (!(await p.locator('#worldTab').isVisible())) {
       await p.waitForTimeout(850)
       if (!(await p.locator('#worldTab').isVisible())) await key('Escape')
     }
@@ -65,36 +65,65 @@ try {
   await p.waitForSelector(mobile ? '#touchHud[data-mode=play]' : '#hud:visible')
   await p.waitForFunction(() => !document.querySelector('canvas[aria-busy=true]'))
   await p.waitForTimeout(2600)
-  for (const [i, name] of ['battery', 'almond'].entries()) {
-    await dev(i === 0)
-    await act('[data-exhibit="' + name + '"]')
-    await p.waitForSelector('#find:has-text("Pick up ' + name + '")')
-    await shot(name)
+  if (process.argv.includes('--furniture')) {
+    for (const [i, name] of [
+      'chair',
+      'parcels',
+      'truck',
+      'chairs',
+      'crates',
+      'storage',
+      'lockerAisle',
+    ].entries()) {
+      await dev(i === 0)
+      await act('[data-exhibit="' + name + '"]')
+      await p.waitForSelector('#developer', { state: 'hidden' })
+      await p.waitForFunction(() => !document.querySelector('canvas[aria-busy=true]'))
+      await shot(name)
+      if (name !== 'storage' && name !== 'lockerAisle') continue
+      const hint = (text) => p.waitForSelector('#hint:has-text("' + text + '")')
+      await hint('Enter locker')
+      await key('Space')
+      await shot(name + '-open')
+      await hint('Hidden')
+      await shot(name + '-inside')
+      await key('Space')
+      await hint('Leaving cover')
+      await p.waitForSelector('#hint:has-text("Leaving cover")', { state: 'hidden' })
+      await shot(name + '-exit')
+    }
+  } else {
+    for (const [i, name] of ['battery', 'almond'].entries()) {
+      await dev(i === 0)
+      await act('[data-exhibit="' + name + '"]')
+      await p.waitForSelector('#find:has-text("Pick up ' + name + '")')
+      await shot(name)
+      await key('KeyF')
+      await shot(name + '-lit')
+      await key('KeyF')
+      await key('Space')
+      await p.waitForSelector('#find:has-text("collected")')
+      await key('KeyI')
+      const slot = '[data-slot="' + (i + 1) + '"]'
+      await act(slot)
+      assert.match(await p.getAttribute(slot, 'aria-label'), /1$/)
+      await p.waitForFunction(() => document.querySelector('#packArt').naturalWidth === 512)
+      await shot(name + '-bag')
+      await act('#packClose')
+      await p.waitForTimeout(450)
+    }
+    await dev()
+    await p.selectOption('#forceKind', 'Fuse chain')
+    await act('#force')
+    await act('#nextItem')
+    await p.waitForSelector('#hint:has-text("Take Fuse")')
+    await shot('fuse')
     await key('KeyF')
-    await shot(name + '-lit')
-    await key('KeyF')
+    await shot('fuse-lit')
     await key('Space')
-    await p.waitForSelector('#find:has-text("collected")')
-    await key('KeyI')
-    const slot = '[data-slot="' + (i + 1) + '"]'
-    await act(slot)
-    assert.match(await p.getAttribute(slot, 'aria-label'), /1$/)
-    await p.waitForFunction(() => document.querySelector('#packArt').naturalWidth === 512)
-    await shot(name + '-bag')
-    await act('#packClose')
-    await p.waitForTimeout(450)
+    await p.waitForSelector('#runNotice:has-text("secured")')
+    await shot('fuse-collected')
   }
-  await dev()
-  await p.selectOption('#forceKind', 'Fuse chain')
-  await act('#force')
-  await act('#nextItem')
-  await p.waitForSelector('#hint:has-text("Take Fuse")')
-  await shot('fuse')
-  await key('KeyF')
-  await shot('fuse-lit')
-  await key('Space')
-  await p.waitForSelector('#runNotice:has-text("secured")')
-  await shot('fuse-collected')
   assert.deepEqual(errors, [])
 } catch (e) {
   console.log(errors)

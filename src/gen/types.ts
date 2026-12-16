@@ -43,6 +43,14 @@ export interface Rect {
   plunge?: Landing
   fatal?: boolean
 }
+export const furnishingNames = [
+  'nurseryChair',
+  'visitorSeat',
+  'packingBox',
+  'shippingCrate',
+  'lockerRight',
+  'lockerLeft',
+] as const
 export const propNames = [
   'slide',
   'net',
@@ -67,6 +75,7 @@ export const propNames = [
   'lead',
   'bell',
   'poolRail',
+  ...furnishingNames,
 ] as const
 export type PropName = (typeof propNames)[number]
 export interface Box extends Rect {
@@ -78,6 +87,8 @@ export interface Box extends Rect {
   print?: { layer: number; width: number; y: number; shift?: number }
   stairSide?: 1 | -1
   arch?: number
+  // The solid sheet and slats remain collision references for the hiding camera.
+  panel?: 'proxy' | 'lockerRight' | 'lockerLeft'
   swing?: { dx: number; dz: number }
   hinge?: number
   pitch?: number
