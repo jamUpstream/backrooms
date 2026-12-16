@@ -35,6 +35,14 @@ import rim from './models/HW-34.bin?url&inline'
 import dial from './models/PG-16.bin?url&inline'
 import pointer from './models/PN-05.bin?url&inline'
 import callBox from './models/IC-48.bin?url&inline'
+import cabinetBank from './models/EC-20.bin?url&inline'
+import ammeter from './models/AM-43.bin?url&inline'
+import breakerTrip from './models/CB-16.bin?url&inline'
+import breakers from './models/CB-06.bin?url&inline'
+import transformer from './models/TX-17.bin?url&inline'
+import bushing from './models/PB-19.bin?url&inline'
+import toggle from './models/WS-13.bin?url&inline'
+import outlet from './models/SO-12.bin?url&inline'
 import door from './models/LK-02.bin?url&inline'
 
 // Project each face in metres before normalization. Grain then travels
@@ -93,6 +101,15 @@ for (let i = 0; i < triangles.length; i += 3) {
 // references the wooden case so the aerials extend above its physics body.
 const card = model(drawer).scale(1 / 0.744, 1 / 0.305, 1 / 0.039)
 export const furnishings = {
+  switchboard: template(cabinetBank, 1.61, 2.04, 0.67),
+  transformer: template(transformer, 1.33, 1.67, 2.11),
+  bushing: template(bushing, 0.218, 0.444, 0.218),
+  // Front-mounted details share the attachment plane of the wall or cabinet door.
+  ammeter: template(ammeter, 0.438, 0.365, 0.09, 0),
+  breakerTrip: template(breakerTrip, 0.487, 0.326, 0.099, 0),
+  breakers: template(breakers, 0.487, 0.326, 0.099, 0),
+  wallSwitch: template(toggle, 0.086, 0.135, 0.047, 0),
+  outlet: template(outlet, 0.082, 0.127, 0.022, 0),
   // Pipe fittings are anchored at their ports, not at a bounding box centre.
   pipeFoot: template(foot, 0.342, 0.342, 0.077, 0),
   pipeBand: template(band, 0.345, 0.316, 0.096, 0),

@@ -43,6 +43,12 @@ export const exhibits = {
   headers: ['Supply pipes', 5, 'plant'],
   steam: ['Steam valve', 5],
   tanks: ['Tank gauges', 5],
+  cabinet: ['Switchboard', 6],
+  meter: ['Analog meter', 6],
+  breakers: ['Circuit breakers', 6],
+  transformer: ['Transformer', 6],
+  wallSwitch: ['Wall switch', 0],
+  outlet: ['Wall outlet', 0],
   terminal: ['CRT desks', 7],
   chairs: ['Visitor chairs', 7],
   records: ['Filing cabinets', 7],
@@ -144,6 +150,44 @@ function view(r: Room, key: Exhibit, seed: number, taken?: ReadonlySet<string>) 
     }
     case 'cooler':
       return at(7.53, 6.005, 0.357, -0.635)
+    case 'cabinet':
+    case 'meter':
+    case 'breakers': {
+      const panel = r.boxes.find((b) => b.profile === 'switchboard')
+      if (!panel) return
+      if (key === 'cabinet') return face(panel.x, panel.z, panel.a + 0.23, 2.49, 1.07)
+      const instrument = r.boxes.find(
+        (b) =>
+          b.z > panel.z &&
+          b.z - panel.z < 0.8 &&
+          b.a === panel.a &&
+          (key === 'meter'
+            ? b.profile === 'ammeter'
+            : b.profile === 'breakers' || b.profile === 'breakerTrip'),
+      )
+      return (
+        instrument &&
+        face(
+          instrument.x,
+          instrument.z,
+          panel.a + 0.32,
+          key === 'meter' ? 0.86 : 0.87,
+          instrument.y,
+        )
+      )
+    }
+    case 'transformer': {
+      const unit = r.boxes.find((b) => b.profile === 'transformer' && b.z - baseZ < 6)
+      return unit && face(unit.x + 0.714, unit.z, 0.31, 3.58, 1.39)
+    }
+    case 'wallSwitch':
+    case 'outlet': {
+      const plate = r.boxes.find((b) => b.profile === key && b.z - baseZ < 0.3)
+      if (!plate) return
+      return key === 'outlet'
+        ? face(plate.x, plate.z, -0.16, 0.86, plate.y)
+        : face(plate.x - 0.188, plate.z, 0.31, 0.55, plate.y + 0.124)
+    }
     case 'tanks': {
       const dial = r.boxes.find((b) => b.profile === 'gaugeCase' && b.w === 0.274)
       return dial && face(dial.x, dial.z, 0.25, 1.63, 1.32)

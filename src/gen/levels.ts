@@ -1,7 +1,7 @@
 import { handwheel, overhead, returnPipe } from './services'
 import { parcel } from './loose'
 import { keys } from './dressing'
-import { M, type Room, type Level } from './types'
+import { M, hash, type Room, type Level } from './types'
 import { builder } from './build'
 type Wall = (x: number, z: number, w: number, d: number, a?: number, high?: number) => void
 export function environment(
@@ -112,31 +112,39 @@ export function environment(
           const z = 3.18 + i * 1.84,
             a = x - side * 0.98
           if (rng() < 0.17) continue
-          part(a, 1.02, z, 0.67, 2.04, 1.61, 0x728178, M.Metal, true)
+          const yaw = (-side * Math.PI) / 2
+          // Keep a single axis-aligned body for the whole double cabinet.
+          r.solids.push({ x: a, z, w: 0.67, d: 1.61, h: 2.04, a: 0 })
+          part(a, 1.02, z, 1.61, 2.04, 0.67, 0x849489, M.Metal, false, true, yaw).profile =
+            'switchboard'
+          const front = a - side * 0.367
           for (const v of sides) {
             const b = z + 0.395 * v
-            part(a - side * 0.35, 1.05, b, 0.035, 1.87, 0.747, 0x849489)
-            for (let j = 0; j < 7; j++)
-              part(a - side * 0.372, 0.35 + j * 0.05, b, 0.021, 0.022, 0.52, black)
-            part(a - side * 0.39, 1.35, b, 0.075, 0.36, 0.43, black)
-            part(a - side * 0.433, 1.43, b, 0.016, 0.13, 0.29, 0xdbcb99, M.Plastic)
-            for (let j = -3; j <= 3; j++)
-              part(a - side * 0.446, 1.467, b + 0.033 * j, 0.009, 0.033, 0.006, black)
-            tube(a - side * 0.453, 1.409, b, 0.012, 0.093, 0x983b21).pitch = 0.94
-            tube(a - side * 0.388, 0.89, b + 0.267, 0.028, 0.19, steel, 'y')
+            // Reuse the seeded row offset without consuming another layout draw.
+            const code = hash(Math.floor(x * 1e6), i, v)
+            const angle = ((code & 255) / 255 - 0.5) * 1.56
+            const dx = side * 0.155 * Math.sin(angle),
+              dy = 0.155 * Math.cos(angle) - 0.055
+            const needle = part(
+              front - side * 0.076,
+              1.35 + dy / 2,
+              b + dx / 2,
+              0.003,
+              0.004,
+              Math.hypot(dx, dy),
+              0xa31f11,
+              M.Plastic,
+            )
+            needle.pitch = Math.atan2(-dy, dx)
+            part(front, 1.35, b, 0.438, 0.365, 0.09, black, M.Metal, false, true, yaw).profile =
+              'ammeter'
+            part(front, 0.924, b, 0.487, 0.326, 0.099, black, M.Metal, false, true, yaw).profile =
+              code & 256 ? 'breakerTrip' : 'breakers'
             if (v === 1 && i % 2 === 0)
-              glow(a - side * 0.46, 1.256, b, 0.026, 0.03, 0.04, 0.19, 0xff5323, 4 + i)
-            for (let j = 0; j < 3; j++)
-              tube(
-                a - side * 0.437,
-                1.256,
-                b + (j - 1) * 0.103,
-                0.052,
-                0.028,
-                [0xb24a29, brass, 0x729457][j],
-                'x',
-              )
-            tube(a, (2.03 + h) / 2, b, 0.082, h - 2.03, black, 'y')
+              glow(a - side * 0.46, 1.256, b, 0.006, 0.024, 0.024, 0.19, 0xff5323, 4 + i)
+            // Align the glands with the nearest overhead trunk.
+            const top = h - 0.23
+            tube(x - side, (2.07 + top) / 2, b, 0.082, top - 2.07, black, 'y')
           }
         }
         for (let i = 0; i < 4; i++)

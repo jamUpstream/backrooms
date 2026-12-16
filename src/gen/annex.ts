@@ -103,13 +103,13 @@ export function annex(r: Room, seed: number) {
           const reading = ((code >>> (d > 0 ? 12 : 4)) & 255) / 255
           pressureGauge(r, u + d, 1.41, z + 0.643, 0.274, (reading - 0.5) * 3.9)
         } else {
-          part(u + d, 1.084, z, 1.33, 1.67, 1.85, 0x586864, M.Metal, false, false)
-          for (let i = 0; i < 11; i++)
-            part(u + d - 0.56 + i * 0.112, 1.056, z, 0.061, 1.36, 2.11, iron)
+          const base = 0.248,
+            lid = base + 1.67
+          part(u + d, base + 1.67 / 2, z, 1.33, 1.67, 2.11, 0x586864).profile = 'transformer'
           for (const dz of [-0.54, 0, 0.54]) {
-            for (let k = 0; k < 6; k++)
-              tube(u + d, 1.96 + k * 0.069, z + dz, 0.194, 0.051, 0x684936, 'y')
-            tube(u + d, (h + 2.22) / 2, z + dz, 0.06, h - 2.22, iron, 'y')
+            part(u + d, lid + 0.444 / 2, z + dz, 0.218, 0.444, 0.218, 0x684936).profile = 'bushing'
+            const start = lid + 0.431
+            tube(u + d, (h + start) / 2, z + dz, 0.06, h - start, iron, 'y')
           }
         }
       }

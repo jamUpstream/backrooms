@@ -81,6 +81,14 @@ export const furnishingNames = [
   'gaugeCase',
   'gaugePointer',
   'intercom',
+  'switchboard',
+  'ammeter',
+  'breakers',
+  'breakerTrip',
+  'transformer',
+  'bushing',
+  'wallSwitch',
+  'outlet',
 ] as const
 export const propNames = [
   'slide',

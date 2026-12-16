@@ -195,15 +195,7 @@ export function room(root: number, cx = 0, cz = 0, level: Level = 0, storey = 0)
     part(x, 0.112, z, w + 0.035, 0.009, d + 0.035, office ? 0x55565a : 0x886f42, M.Plastic, a)
     part(x, high - 0.021, z, w + 0.024, 0.04, d + 0.024, 0xb5ad87, M.Metal, a)
     if (w > 2.3 && !a && rng() < 0.54) {
-      const ox = x + w * 0.24,
-        oz = z + d / 2 + 0.007
-      part(ox, 0.33, oz, 0.082, 0.127, 0.014, 0xffedc5)
-      for (const shift of [-0.025, 0.025]) {
-        part(ox, 0.33 + shift, oz + 0.008, 0.04, 0.033, 0.006, 0xbeb493)
-        for (const side of [-0.008, 0.008])
-          part(ox + side, 0.332 + shift, oz + 0.012, 0.004, 0.013, 0.003, 0x211d12)
-        part(ox, 0.32 + shift, oz + 0.012, 0.006, 0.005, 0.003, 0x211d12)
-      }
+      part(x + w * 0.24, 0.33, z + d / 2, 0.082, 0.127, 0.022, 0xffedc5).profile = 'outlet'
     }
   }
   const sump = well(root, level, storey, cx, cz)

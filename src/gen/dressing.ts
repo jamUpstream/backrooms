@@ -92,10 +92,8 @@ export function dress(r: Room, seed: number, reserved: boolean) {
   const x = wall.x
   if (l === 0 || l === 2 || l === 7 || l === 9) {
     const sx = wall.x + wall.w * 0.5 - 0.19
-    part(sx, 1.13, 0.113, 0.086, 0.135, 0.018, 0x897b5e)
-    part(sx, 1.13, 0.124, 0.081, 0.13, 0.01, 0xe8dbb4, M.Plastic)
-    part(sx, 1.13, 0.138, 0.018, 0.042, 0.026, 0xe1c899, M.Plastic).pitch = 0.24
-    for (const s of [-1, 1]) tube(sx, 1.13 + s * 0.049, 0.13, 0.007, 0.004, 0x797368)
+    part(sx, 1.13, wall.z + wall.d / 2, 0.086, 0.135, 0.047, 0xe8dbb4, M.Plastic).profile =
+      'wallSwitch'
   }
   if (l === 1 && rnd() < 0.29) {
     for (const s of [-1, 1]) {

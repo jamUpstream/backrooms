@@ -205,6 +205,7 @@ export function meshRoom(room: Room, near: Room[]): Batch {
       // Desk and cabinet centres are inside their own shadow volumes.
       // Sample the light just above the casing or worktop.
       const enclosed =
+        b.profile === 'switchboard' ||
         b.profile === 'hotelDesk' ||
         b.profile === 'typingDesk' ||
         b.profile === 'cubicleTop' ||
@@ -216,7 +217,7 @@ export function meshRoom(room: Room, near: Room[]): Batch {
       const light = bake(
         x,
         lightY,
-        z,
+        b.profile === 'wallSwitch' || b.profile === 'outlet' ? z + 0.025 : z,
         0,
         1,
         0,

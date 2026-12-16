@@ -323,6 +323,19 @@ npm run build
 node qa/collectibles.mjs industrial --industrial
 ```
 
+### Electrical Station and wall fittings
+
+Open **Dev > Rooms & props** and choose **Switchboard**, **Analog meter**, **Circuit breakers**, **Transformer**, **Wall switch** or **Wall outlet**. Electrical Station keeps its original cabinet aisles, pilot lights and transformer platforms. Each cabinet door has a meter and a bank of six breakers. The room seed sets the needle readings and which banks have a tripped breaker. The wall switches and outlets also appear in other levels. These controls are decorative.
+
+The first command writes the studio scene and render to `output/models/Electrical.blend` and `output/models/Electrical.png`. The second regenerates the eight shared game meshes. After building, the Chrome check visits all six views with the flashlight off and on.
+
+```sh
+blender --background --factory-startup --python-exit-code 1 --python scripts/models/electrical.py
+blender --background --factory-startup --python-exit-code 1 --python scripts/models/electrical.py -- game
+npm run build
+node qa/collectibles.mjs electrical --electrical
+```
+
 ## Inside the project
 
 Built with strict TypeScript, Three.js, TSL, cannon-es, Web Audio and Vite. Geometry, materials, animation and sound are generated in code. The captures and audio samples in `docs/` are documentation only.

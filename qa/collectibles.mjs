@@ -66,6 +66,7 @@ try {
   await p.waitForFunction(() => !document.querySelector('canvas[aria-busy=true]'))
   await p.waitForTimeout(2600)
   const galleries = {
+    electrical: ['cabinet', 'meter', 'breakers', 'transformer', 'wallSwitch', 'outlet'],
     industrial: ['valve', 'dial', 'headers', 'steam', 'tanks', 'intercom'],
     hotel: ['hotel', 'luggage', 'case', 'reception', 'serviceBell'],
     lounge: ['sofa', 'lamp', 'loveseat', 'till', 'register'],
