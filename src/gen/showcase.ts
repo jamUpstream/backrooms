@@ -7,6 +7,10 @@ import { hash, SIZE, type Room, type Level } from './types'
 import { resolve } from '../player/player'
 
 export const exhibits = {
+  television: ['Portable CRT', 0],
+  consoleTV: ['Console TV', 0, 'lounge'],
+  cubicle: ['Cubicle desk', 2],
+  typing: ['Typing desk', 7],
   telephone: ['Desk phone', 0],
   battery: ['9V battery', 0],
   almond: ['Almond water', 0],
@@ -41,7 +45,12 @@ export const exhibits = {
   print: ['Wall stains', 0],
 } as const
 export type Exhibit = keyof typeof exhibits
-const plans = { terminal: 'typing', chairs: 'waiting', records: 'records' } as const
+const plans = {
+  typing: 'typing',
+  terminal: 'typing',
+  chairs: 'waiting',
+  records: 'records',
+} as const
 
 function view(r: Room, key: Exhibit, seed: number, taken?: ReadonlySet<string>) {
   const baseX = r.x * SIZE,
@@ -67,10 +76,16 @@ function view(r: Room, key: Exhibit, seed: number, taken?: ReadonlySet<string>) 
       if (!item || item.kind !== (key === 'battery' ? 0 : 1) || taken?.has(item.id)) return
       return face(item.x, item.z, ((item.z * 17) % (2 * Math.PI)) + 0.24, 0.78, item.y + 0.09)
     }
+    case 'consoleTV': {
+      const b = r.boxes.find((o) => o.profile === 'tubeTV' && o.mobile === undefined)
+      return b && face(b.x, b.z, b.a + 0.25, 2.04, 1.13)
+    }
+    case 'television':
     case 'telephone':
     case 'chair': {
       const prop = r.loose?.find((p) => p.kind === key)
       if (!prop) return
+      if (key === 'television') return face(prop.x, prop.z, 0.27, 1.47, 0.45)
       return key === 'telephone'
         ? face(prop.x, prop.z, 0.29, 0.87, 1.26)
         : face(prop.x, prop.z, 0.12, 2.75, 0.36)
@@ -133,8 +148,16 @@ function view(r: Room, key: Exhibit, seed: number, taken?: ReadonlySet<string>) 
       const bell = r.boxes.find((o) => o.profile === 'bell')
       return bell && face(bell.x, bell.z, -b.a, 2.17, 1.3)
     }
+    case 'typing':
+    case 'cubicle': {
+      const b = r.solids.find(
+        (o) => o.shelter === 'desk' && (key === 'cubicle' ? o.deskFront : o.framedDesk && !o.prop),
+      )
+      if (!b) return
+      return face(b.x, b.z, b.a + (b.deskFront === -1 ? Math.PI : 0), b.d / 2 + 1.12, 0.81)
+    }
     case 'terminal': {
-      const b = r.boxes.find((o) => o.profile === 'monitorShell')
+      const b = r.boxes.find((o) => o.profile === 'desktopCRT')
       return b && face(b.x, b.z, b.a + 0.43, 1.36, 1.058)
     }
     case 'chairs': {
@@ -144,12 +167,7 @@ function view(r: Room, key: Exhibit, seed: number, taken?: ReadonlySet<string>) 
     case 'records': {
       const b = r.boxes.find((o) => o.openFile)
       if (!b) return
-      const direction =
-        b.a +
-        ((Math.abs(b.x - baseX - 6) > 1 ? Math.sign(baseX + 6 - b.x) : Math.sign(b.z - baseZ - 6)) *
-          Math.PI) /
-          2
-      return face(b.x, b.z, direction + 0.43, 1.64, 0.91)
+      return face(b.x, b.z, b.a + 0.31, 1.49, 0.94)
     }
     default:
       return at(6, 10.9)
@@ -169,7 +187,7 @@ export function locateExhibit(
     for (let i = -ring; i <= ring; i++)
       for (let j = -ring; j <= ring; j++) {
         if (Math.max(Math.abs(i), Math.abs(j)) !== ring || skip === i + ',' + j) continue
-        if (key === 'telephone' || key === 'chair') {
+        if (key === 'telephone' || key === 'chair' || key === 'television') {
           const n = oddityRoll(seed, level, i, j)
           if (n % 100 >= 19 || objects[(n >>> 9) % objects.length] !== key) continue
         }

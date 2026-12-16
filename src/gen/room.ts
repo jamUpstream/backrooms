@@ -525,8 +525,12 @@ export function room(root: number, cx = 0, cz = 0, level: Level = 0, storey = 0)
           deskFront: 1,
         }
         r.solids.push(opening)
-        for (const dx of [-0.96, 0.96])
-          part(x + dx, 0.363, z - 0.8, 0.32, 0.726, 0.73, 0x878884, M.Metal)
+        desk.profile = 'cubicleTop'
+        desk.detail = true
+        const pedestals = [-0.96, 0.96].map((dx) =>
+          part(x + dx, 0.3625, z - 0.8, 0.32, 0.725, 0.73, 0x878884, M.Metal),
+        )
+        for (const b of pedestals) b.profile = 'pedestal'
         part(x, 0.798, z - 0.96, 0.32, 0.031, 0.23, 0x282727)
         part(x, 0.896, z - 0.99, 0.064, 0.2, 0.072, 0x1e1e21)
         part(x, 1.154, z - 0.936, 0.64, 0.38, 0.064, 0x1e2020)
@@ -545,6 +549,8 @@ export function room(root: number, cx = 0, cz = 0, level: Level = 0, storey = 0)
         keys(r, x, 0.833, z - 0.509, 0.42, 0.146, 0x555554)
         if (hash(seed ^ 933, cx * 10 + Math.floor(x), cz * 10 + Math.floor(z)) & 1) {
           opening.deskFront = -1
+          desk.a = Math.PI
+          for (const b of pedestals) b.a = Math.PI
           for (const b of new Set([...r.boxes.slice(first), ...r.solids.slice(firstSolid)]))
             b.z = 2 * z - b.z
         }

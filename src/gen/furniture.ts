@@ -39,33 +39,11 @@ export function visitorChair(r: Room, x: number, z: number, side: number, color:
 }
 
 export function terminal(r: Room, x: number, z: number, white: number) {
-  const { part, tube } = builder(r)
+  const { part } = builder(r)
   const put = (y: number, v: number, w: number, h: number, d: number, c = white) =>
     part(x, y, z + v, w, h, d, c, M.Plastic)
   const shell = 0xc0b89f
-  // Desktop case, faceplate, floppy slot, power switch and vents.
-  put(0.792, -0.035, 0.408, 0.035, 0.41, trim)
-  put(0.856, -0.035, 0.448, 0.107, 0.453, shell).profile = 'padded'
-  put(0.857, 0.192, 0.438, 0.102, 0.019)
-  part(x + 0.067, 0.87, z + 0.202, 0.153, 0.036, 0.01, 0xa59f8d)
-  part(x + 0.067, 0.874, z + 0.208, 0.138, 0.007, 0.006, dark)
-  part(x + 0.123, 0.851, z + 0.21, 0.031, 0.012, 0.008, white)
-  part(x + 0.182, 0.864, z + 0.206, 0.032, 0.032, 0.017, 0xa39b88)
-  for (let i = 0; i < 6; i++)
-    part(x - 0.148, 0.823 + i * 0.011, z + 0.203, 0.103, 0.005, 0.004, trim)
-  tube(x, 0.92, z - 0.033, 0.296, 0.031, shell, 'y', M.Plastic)
-  tube(x, 0.949, z - 0.033, 0.201, 0.044, trim, 'y')
-  put(1.148, -0.067, 0.431, 0.382, 0.37, shell).profile = 'monitorShell'
-  put(1.148, 0.121, 0.429, 0.377, 0.015, trim).profile = 'monitorFace'
-  put(1.148, 0.151, 0.44, 0.39, 0.065).profile = 'monitorFace'
-  put(1.168, 0.18, 0.382, 0.302, 0.022, 0x665f51).profile = 'monitorFace'
-  put(1.168, 0.188, 0.365, 0.284, 0.042, 0x17201d).profile = 'crt'
-  for (const side of [-1, 1])
-    for (const base of [1.064, 1.224])
-      for (let j = 0; j < 6; j++)
-        part(x + side * 0.215, base + 0.009 * j, z + 0.055, 0.005, 0.004, 0.084, trim)
-  for (let i = 0; i < 4; i++) tube(x + 0.06 + i * 0.024, 0.983, z + 0.186, 0.014, 0.012, trim)
-  part(x + 0.168, 0.984, z + 0.185, 0.029, 0.021, 0.014, shell)
+  put(1.059, 0, 0.448, 0.569, 0.453, shell).profile = 'desktopCRT'
   put(0.79, 0.392, 0.467, 0.031, 0.177, shell).profile = 'padded'
   keys(r, x, 0.811, z + 0.392, 0.448, 0.159, white)
   put(0.779, 0.251, 0.007, 0.009, 0.135, trim)
@@ -75,7 +53,7 @@ export function terminal(r: Room, x: number, z: number, white: number) {
 }
 
 export function files(r: Room, x: number, z: number, face: number, open: boolean) {
-  const { part, tube } = builder(r)
+  const { part } = builder(r)
   const finish = 0x898e82
   const front = (
     u: number,
@@ -87,10 +65,10 @@ export function files(r: Room, x: number, z: number, face: number, open: boolean
     c: number,
     m = M.Metal,
   ) => part(x + u * face, y, z + v, w, h, d, c, m)
-  part(x, 0.837, z, 0.72, 1.674, 0.79, 0x525850, M.Metal, true, false)
-  front(0, 1.679, 0, 0.744, 0.026, 0.796, finish)
-  front(0.36, 0.049, 0, 0.021, 0.098, 0.776, trim)
-  for (const s of [-1, 1]) front(0.011, 0.867, s * 0.387, 0.739, 1.609, 0.017, finish)
+  // Keep the original cabinet footprint as the navigation obstacle.
+  r.solids.push({ x, z, w: 0.72, h: 1.674, d: 0.79, a: 0 })
+  const yaw = (face * Math.PI) / 2
+  part(x, 0.846, z, 0.79, 1.692, 0.72, finish, M.Metal, false, true, yaw).profile = 'fileCase'
   for (let j = 0; j < 5; j++) {
     const y = 0.251 + 0.313 * j
     const extension = open && j === 2 ? 0.209 : 0
@@ -105,17 +83,9 @@ export function files(r: Room, x: number, z: number, face: number, open: boolean
         front(v, y + 0.156, -0.225 + (k % 4) * 0.15, 0.014, 0.032, 0.127, 0xe6d4a0)
       }
     }
-    const drawer = front(u, y, 0, 0.039, 0.305, 0.744, finish)
+    const drawer = part(x + u * face, y, z, 0.744, 0.305, 0.039, finish, M.Metal, false, true, yaw)
+    drawer.profile = 'fileDrawer'
     if (extension) drawer.openFile = true
-    front(u + 0.022, y + 0.054, 0, 0.014, 0.087, 0.201, trim)
-    front(u + 0.03, y + 0.054, 0, 0.004, 0.068, 0.177, 0xdfd5b9, M.Plastic)
-    front(u + 0.033, y + 0.054, -0.022, 0.003, 0.007, 0.087, 0x92866b)
-    tube(x + face * (u + 0.069), y - 0.056, z, 0.022, 0.232, steel)
-    for (const t of [-1, 1]) {
-      tube(x + face * (u + 0.045), y - 0.056, z + t * 0.105, 0.019, 0.065, steel, 'x')
-      tube(x + face * (u + 0.022), y - 0.056, z + t * 0.105, 0.034, 0.014, trim, 'x')
-    }
-    tube(x + face * (u + 0.021), y - 0.057, z - 0.194, 0.022, 0.016, steel, 'x')
   }
 }
 

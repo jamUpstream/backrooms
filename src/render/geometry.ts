@@ -103,6 +103,11 @@ export const stride = 21
 // Keep the authored primitives for layout, navigation and shelter tests. Emit
 // one render instance per rigid body or leaf, plus the seeded door accessories.
 function furniturePart(b: Box, room: Room, emitted: Set<number>): Box | undefined {
+  // The generator retains the worktop slab for desk and item placement.
+  if (b.profile === 'typingDesk') {
+    const h = b.y + b.h / 2
+    return { ...b, y: h / 2, h }
+  }
   if (b.panel === 'proxy') return
   if (b.panel) {
     return {
@@ -197,11 +202,19 @@ export function meshRoom(room: Room, near: Room[]): Batch {
         Math.abs(o.z - z) < 7 + (w + d + o.w + o.d) / 2,
     )
     if (b.detail) {
-      // A loose item's collision envelope encloses its fittings. Let the key
-      // reach their surfaces while keeping its shadow on the surrounding floor.
+      // Desk and cabinet centres are inside their own shadow volumes.
+      // Sample the light just above the casing or worktop.
+      const enclosed =
+        b.profile === 'typingDesk' ||
+        b.profile === 'cubicleTop' ||
+        b.profile === 'fileCase' ||
+        b.profile === 'tubeTV'
+      const sampleHeight = y + h / 2
+      const lightY =
+        b.profile === 'pedestal' ? sampleHeight + 0.1 : enclosed ? sampleHeight + 0.04 : y
       const light = bake(
         x,
-        y,
+        lightY,
         z,
         0,
         1,

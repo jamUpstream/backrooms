@@ -1,9 +1,17 @@
 ﻿import { BufferAttribute } from 'three/webgpu'
+import { M } from '../gen/types'
 import { decode } from './decode'
 import chair from './models/CH-01.bin?url&inline'
 import visitor from './models/CH-02.bin?url&inline'
 import carton from './models/BX-01.bin?url&inline'
 import crate from './models/BX-02.bin?url&inline'
+import counter from './models/DS-23.bin?url&inline'
+import tv from './models/TV-21.bin?url&inline'
+import terminal from './models/VD-14.bin?url&inline'
+import desk from './models/DS-26.bin?url&inline'
+import pedestal from './models/PD-03.bin?url&inline'
+import cabinet from './models/FC-05.bin?url&inline'
+import drawer from './models/FD-01.bin?url&inline'
 import door from './models/LK-02.bin?url&inline'
 
 // Project each face in metres before normalization. Grain then travels
@@ -16,6 +24,12 @@ function model(url: string) {
     const x = Math.abs(n.getX(i)),
       y = Math.abs(n.getY(i)),
       z = Math.abs(n.getZ(i))
+    // Glazing includes a window mullion at U=0. Keep the entire tube
+    // inside one clear pane, even on the curved edge of the crown.
+    if (Math.round(g.attributes.finish.getX(i) * 255) === M.Glazing) {
+      uv.setXY(i, p.getX(i) + 0.65, p.getY(i))
+      continue
+    }
     uv.setXY(i, x > y && x > z ? p.getZ(i) : p.getX(i), y > x && y > z ? p.getZ(i) : p.getY(i))
   }
   return g.setAttribute('uv', uv)
@@ -43,7 +57,17 @@ for (let i = 0; i < triangles.length; i += 3) {
   triangles[i] = triangles[i + 1]
   triangles[i + 1] = swap
 }
+// The drawer's origin is the centre of its front panel. The TV's height
+// references the wooden case so the aerials extend above its physics body.
+const card = model(drawer).scale(1 / 0.744, 1 / 0.305, 1 / 0.039)
 export const furnishings = {
+  tubeTV: template(tv, 0.652, 0.495, 0.425),
+  desktopCRT: template(terminal, 0.448, 0.569, 0.453),
+  cubicleTop: template(counter, 2.36, 0.058, 0.88),
+  typingDesk: template(desk, 2.65, 0.7745, 1.13),
+  pedestal: template(pedestal, 0.32, 0.725, 0.73),
+  fileCase: template(cabinet, 0.79, 1.692, 0.72),
+  fileDrawer: () => card.clone(),
   nurseryChair: template(chair, 0.3, 0.591, 0.288),
   visitorSeat: template(visitor, 0.492, 0.904, 0.5),
   packingBox: template(carton, 0.518, 0.347, 0.423),

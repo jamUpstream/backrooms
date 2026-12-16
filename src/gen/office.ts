@@ -40,8 +40,13 @@ export function officeHall(r: Room, seed: number) {
     if (H < h) part(x, H + 0.022, z, w + 0.057, 0.044, d + 0.057, wood, M.Wood, false, true, angle)
   }
   function table(x: number, z: number, w: number, d: number, top = wood) {
-    r.solids.push({ x, z, w, d, h: 0.78, a: 0, shelter: 'desk' })
-    part(x, 0.743, z, w, 0.063, d, top, M.Wood, false, false)
+    const framedDesk = plan !== 'boardroom'
+    r.solids.push({ x, z, w, d, h: 0.78, a: 0, shelter: 'desk', framedDesk })
+    const surface = part(x, 0.743, z, w, 0.063, d, top, M.Wood, false, framedDesk)
+    if (framedDesk) {
+      surface.profile = 'typingDesk'
+      return
+    }
     part(x, 0.697, z, w - 0.045, 0.035, d - 0.045, ink)
     for (const dx of [-1, 1])
       for (const dz of [-1, 1])

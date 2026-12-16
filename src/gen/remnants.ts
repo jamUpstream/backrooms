@@ -459,20 +459,7 @@ export function remnants(r: Room, seed: number) {
           part(x + dx, 0.39, z + 0.362, 0.145, 0.029, 0.029, 0xc3a665)
           for (const s of [-1, 1]) tube(x + dx + s * 0.054, 0.39, z + 0.346, 0.018, 0.041, 0xc3a665)
         }
-        part(x, 1.003, z, 0.995, 0.837, 0.62, 0x302820, M.Plastic, true)
-        part(x - 0.072, 1.007, z + 0.295, 0.806, 0.692, 0.081, 0x875737, M.Wood).profile = 'padded'
-        part(x - 0.072, 1.007, z + 0.321, 0.764, 0.657, 0.099, 0x182220, M.Plastic).profile = 'crt'
-        for (const side of [-1, 1]) {
-          const aerial = tube(x + side * 0.084, 1.576, z, 0.008, 0.352, 0xc7bda7)
-          aerial.a = (side * Math.PI) / 2
-          aerial.pitch = -1.076
-        }
-        part(x, 1.422, z, 0.218, 0.048, 0.122, iron).profile = 'padded'
-        for (const dy of [-0.19, 0.105]) {
-          tube(x + 0.391, 1.043 + dy, z + 0.338, 0.123, 0.066, iron).profile = 'dial'
-        }
-        for (let i = 0; i < 10; i++)
-          part(x + 0.39, 1.258 + i * 0.012, z + 0.317, 0.137, 0.005, 0.01, 0x121212)
+        part(x, 1.0035, z, 0.995, 0.835, 0.62, 0x302820, M.Plastic, true).profile = 'tubeTV'
       }
     }
   } else {

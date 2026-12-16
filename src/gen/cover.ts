@@ -5,7 +5,7 @@ import { bays, lockerBay, twoRows, placeBanks, ventHeight } from '../props/locke
 export { bays, lockerBay }
 const digits = [0x3f, 0x06, 0x5b, 0x4f, 0x66, 0x6d, 0x7d, 0x07, 0x7f, 0x6f]
 export function fitCover(r: Room, seed: number, extra = false) {
-  const { part, tube } = builder(r)
+  const { part } = builder(r)
   const n = hash(seed ^ 0x55439, r.x, r.z)
   // Keep paths, threshold tiles, established set pieces and the central runway clear.
   if (extra && !r.oddity && r.x && r.z && ![1, 10].includes(r.level!) && n % 10 < 3) {
@@ -44,15 +44,10 @@ export function fitCover(r: Room, seed: number, extra = false) {
           a: 0,
           h: 0.78,
           shelter: 'desk',
+          framedDesk: true,
           prop: true,
         })
-        part(x, 0.746, z, 1.83, 0.068, 0.91, 0x936640, M.Wood)
-        part(x, 0.723, z, 1.84, 0.023, 0.92, 0x473929, M.Plastic)
-        for (const dx of [-0.79, 0.79])
-          for (const dz of [-0.355, 0.355]) {
-            tube(x + dx, 0.36, z + dz, 0.054, 0.71, 0x686663, 'y')
-            tube(x + dx, 0.027, z + dz, 0.07, 0.054, 0x242322, 'y')
-          }
+        part(x, 0.746, z, 1.83, 0.068, 0.91, 0x936640, M.Wood).profile = 'typingDesk'
       }
       break
     }
@@ -77,6 +72,7 @@ export function modelCover(r: Room, n: number) {
       m = M.Metal,
     ) => part(b.x + c * x + s * z, y, b.z - s * x + c * z, w, h, d, color, m, false, true, b.a)
     if (b.shelter === 'desk') {
+      if (b.framedDesk) continue
       for (const sign of [-1, 1]) {
         piece(0, 0.656, sign * (b.d / 2 - 0.105), b.w - 0.21, 0.067, 0.032, 0x4b4234)
         piece(sign * (b.w / 2 - 0.105), 0.65, 0, 0.032, 0.09, b.d - 0.193, 0x403932)

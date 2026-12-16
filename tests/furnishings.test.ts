@@ -2,7 +2,7 @@ import { it, expect } from 'vitest'
 import { Mesh, MeshBasicMaterial, Raycaster, Vector3, DoubleSide } from 'three/webgpu'
 import { locateExhibit, type Exhibit } from '../src/gen/showcase'
 import { room } from '../src/gen/room'
-import { propNames } from '../src/gen/types'
+import { M, propNames } from '../src/gen/types'
 import { entrance } from '../src/player/hiding'
 import { meshRoom, shapeTag, propOffset } from '../src/render/geometry'
 import { furnishings } from '../src/render/furnishings'
@@ -110,4 +110,106 @@ it('leaves the garage footing clear without removing any shipping crates', () =>
     }
   }
   expect(pillars).toBeGreaterThan(0)
+})
+
+it('uses the original TV rigid body and seats the larger set on the lounge console', () => {
+  const g = furnishings.tubeTV()
+  g.computeBoundingBox()
+  for (const key of ['television', 'consoleTV'] as const) {
+    const { r, batch, shape } = preview(2417, key)
+    const a = batch.details
+    const entries = []
+    for (let j = 0; j < a.length; j += 13) if (shape(j) === 'tubeTV') entries.push(j)
+    expect(entries).toHaveLength(1)
+    const [j] = entries
+    const bottom = a[j + 1] + g.boundingBox!.min.y * a[j + 4]
+    if (key === 'television') {
+      const id = batch.bodies![j]
+      const body = r.loose![id]
+      expect(body.kind).toBe('television')
+      expect(bottom).toBeCloseTo(body.y, 5)
+      expect(a[j]).toBeCloseTo(body.x, 4)
+      expect(a[j + 2]).toBeCloseTo(body.z, 4)
+    } else {
+      expect(batch.bodies![j]).toBeUndefined()
+      expect(bottom).toBeCloseTo(0.586, 5)
+    }
+    expect(a[j + 1] + g.boundingBox!.max.y * a[j + 4]).toBeLessThan(r.h)
+  }
+})
+
+it('keeps the desk entrances clear and monitor feet on the surface after suite rotation', () => {
+  const rotations = new Set<number>()
+  const fronts = new Set<number>()
+  for (let seed = 0; seed < 8; seed++) {
+    for (const key of ['typing', 'cubicle'] as const) {
+      const { p, batch, shape, r } = preview(seed, key)
+      const spot = entrance(p, r.solids)!
+      expect(spot.kind).toBe('desk')
+      const a = batch.details
+      const desks = r.solids.filter(
+        (b) => b.shelter === 'desk' && (key === 'typing' ? b.framedDesk && !b.prop : b.deskFront),
+      )
+      for (const desk of desks) {
+        if (key === 'typing') rotations.add(desk.a)
+        else fronts.add(desk.deskFront!)
+      }
+      let devices = 0
+      for (let j = 0; j < a.length; j += 13) {
+        if (shape(j) === 'typingDesk') expect(a[j + 1] - a[j + 4] / 2).toBeCloseTo(0, 5)
+        if (key === 'typing' && shape(j) === 'desktopCRT') {
+          expect(a[j + 1] - a[j + 4] / 2).toBeCloseTo(0.7745, 5)
+          devices++
+        }
+        if (key === 'cubicle' && shape(j) === 'pedestal') {
+          const desk = desks.find((d) => Math.hypot(d.x - a[j], d.z - a[j + 2]) < 1.1)!
+          expect(Math.cos(a[j + 6])).toBeCloseTo(desk.deskFront!, 5)
+          expect(a[j + 1] + a[j + 4] / 2).toBeCloseTo(0.725, 5)
+          devices++
+        }
+      }
+      expect(devices).toBe(desks.length * 2)
+    }
+  }
+  expect(rotations.size).toBe(2)
+  expect(fronts.size).toBe(2)
+})
+
+it('aligns the extended file drawer with the tray and the collision footprint in every aisle', () => {
+  for (let seed = 0; seed < 10; seed++) {
+    const { r } = preview(seed, 'records')
+    const cases = r.boxes.filter((b) => b.profile === 'fileCase')
+    const drawers = r.boxes.filter((b) => b.profile === 'fileDrawer')
+    expect(drawers.length).toBe(cases.length * 5)
+    expect(drawers.filter((b) => b.openFile)).toHaveLength(2)
+    for (const d of drawers) {
+      const at = (distance: number) => ({
+        x: d.x - Math.sin(d.a) * distance,
+        z: d.z - Math.cos(d.a) * distance,
+      })
+      const origin = at(d.openFile ? 0.591 : 0.382)
+      expect(
+        cases.some((b) => Math.hypot(b.x - origin.x, b.z - origin.z) < 0.0001 && b.a === d.a),
+      ).toBe(true)
+      if (d.openFile) {
+        const stop = at(0.087)
+        expect(
+          r.solids.some((b) => b.w === 0.298 && Math.hypot(b.x - stop.x, b.z - stop.z) < 0.0001),
+        ).toBe(true)
+      }
+    }
+  }
+})
+
+it('keeps the phosphor screens inside a single clear pane on both renderers', () => {
+  for (const make of [furnishings.desktopCRT, furnishings.tubeTV]) {
+    const { uv, finish } = make().attributes
+    const glass = []
+    for (let i = 0; i < uv.count; i++) {
+      if (Math.round(finish.getX(i) * 255) === M.Glazing) glass.push(uv.getX(i) / 1.2)
+    }
+    expect(glass.length).toBeGreaterThan(100)
+    expect(Math.min(...glass)).toBeGreaterThan(0.053)
+    expect(Math.max(...glass)).toBeLessThan(1)
+  }
 })

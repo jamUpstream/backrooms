@@ -24,6 +24,7 @@ import {
   screenUV,
 } from 'three/tsl'
 import { patina, reliefUV } from './patina'
+import { M } from '../gen/types'
 import { maps } from '../materials/maps'
 
 export const glimmers = [uniform(new T.Vector4()), uniform(new T.Vector4())]
@@ -536,7 +537,8 @@ export function materials(seed: number, mirror: T.Texture, bed: T.Texture) {
             attribute('paint', 'vec3')
               .sqrt()
               .mul(vec3(1).add(plain.rgb.sub(1).mul(finish.y))),
-            plain.w,
+            // The curved CRT uses the same reflection response as the original screen.
+            finish.x.mul(255).round().equal(M.Glazing).select(float(-4), plain.w),
           )
         : detail
           ? plain

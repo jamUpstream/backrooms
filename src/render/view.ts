@@ -636,12 +636,9 @@ export class View {
                           : kind === 2
                             ? new RoundedBoxGeometry(1, 1, 1, 3, 0.059)
                             : new T.BoxGeometry()
+      const baked = profile && (furnishingNames as readonly string[]).includes(profile)
       const count = selected.length,
-        props = new T.InstancedMesh(
-          box,
-          this.mats[profile && (furnishingNames as readonly string[]).includes(profile) ? 4 : 1],
-          count,
-        )
+        props = new T.InstancedMesh(box, this.mats[baked ? 4 : 1], count)
       const surface = new T.InstancedBufferAttribute(new Float32Array(3 * count), 3)
       const dye = new T.InstancedBufferAttribute(new Float32Array(4 * count), 4)
       box.setAttribute('surface', surface)
@@ -681,7 +678,8 @@ export class View {
         }
         surface.setXYZ(
           i,
-          details[j + 7] % shapeTag,
+          // Per-face materials replace the generator material, preserving room and stair bits.
+          (details[j + 7] % shapeTag) - (baked ? details[j + 7] % 32 : 0),
           details[j + 11],
           details[j + 12] >= hingeTag ? details[j + 12] - hingeTag : 0,
         )

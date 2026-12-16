@@ -182,13 +182,8 @@ export function gallery(r: Room, a: Hall, neighbors: number[]) {
   }
   if (office && key % 7 === 1) {
     solid(3, 8, 1.35, 0.74, 0.693, 0x654b34, M.Wood)
-    part(3, 1, 8, 0.628, 0.526, 0.567, 0xc1bb9d, M.Plastic)
-    part(3, 1, 8.286, 0.54, 0.41, 0.067, 0x191d1f, M.Glazing).profile = 'crt'
+    part(3, 0.978, 8, 0.628, 0.57, 0.567, 0xc1bb9d, M.Plastic).profile = 'desktopCRT'
     part(3, 0.723, 8.31, 0.56, 0.057, 0.185, 0xc0b99d)
-    for (const s of [-1, 1])
-      for (let k = 0; k < 7; k++)
-        part(3 + s * 0.316, 1.09, 8.11 - k * 0.043, 0.008, 0.138, 0.018, 0x51493a)
-    part(3, 0.729, 8, 0.38, 0.078, 0.31, 0x756951)
     for (let k = 0; k < 4; k++) part(3, 0.757, 8.23 + k * 0.04, 0.535, 0.016, 0.032, 0x81745d)
   }
   if (l === 6 && key % 3 === 0) {

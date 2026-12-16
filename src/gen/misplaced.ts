@@ -106,48 +106,7 @@ export function misplaced(r: Room, seed: number, root = seed) {
         break
       }
       case 'television': {
-        box(0, 0.26, 0, 0.652, 0.469, 0.425, 0x744a2d, M.Wood)
-        for (let slot = -8; slot <= 8; slot++)
-          box(slot * 0.028, 0.366, -0.214, 0.011, 0.14, 0.005, ink)
-        for (const edge of [-1, 1]) {
-          box(0.309 * edge, 0.26, -0.214, 0.012, 0.436, 0.011, ink)
-          for (const h of [0.073, 0.442]) axle(0.309 * edge, h, -0.221, 0.011, 0.006, brass)
-        }
-        box(0, 0.258, 0.215, 0.625, 0.433, 0.035, 0x49453c)
-        box(-0.051, 0.263, 0.239, 0.469, 0.368, 0.038, ink)
-        box(-0.051, 0.263, 0.256, 0.455, 0.355, 0.012, 0xb89b69).profile = 'padded'
-        box(-0.051, 0.263, 0.262, 0.442, 0.342, 0.063, 0x243234).profile = 'crt'
-        box(0.245, 0.264, 0.239, 0.093, 0.013, 0.009, brass)
-        for (const s of [-1, 1]) {
-          box(s * 0.321, 0.258, 0, 0.012, 0.434, 0.383, 0x623b26, M.Wood)
-          for (const y of [0.05, 0.466]) axle(s * 0.298, y, 0.234, 0.009, 0.005, brass)
-        }
-        post(0, 0.499, -0.101, 0.068, 0.039, ink)
-        for (let j = 0; j < 6; j++) box(0.21 + 0.014 * j, 0.069, 0.246, 0.006, 0.009, 0.007, brass)
-        for (const y of [0.31, 0.404]) {
-          axle(0.245, y, 0.251, 0.077, 0.047, ink).profile = 'dial'
-          for (let i = 0; i < 11; i++) {
-            const angle = i * 0.47 - 0.78
-            axle(
-              0.245 + 0.044 * Math.sin(angle),
-              y + 0.044 * Math.cos(angle),
-              0.235,
-              0.004,
-              0.005,
-              bone,
-            )
-          }
-          axle(0.245, y, 0.274, 0.063, 0.008, 0xadaca0)
-          box(0.245, y, 0.28, 0.006, 0.052, 0.008, ink)
-        }
-        for (let j = 0; j < 13; j++) box(0.242, 0.078 + 0.014 * j, 0.239, 0.088, 0.007, 0.013, ink)
-        for (const s of [-1, 1]) {
-          box(s * 0.234, 0.019, 0, 0.082, 0.038, 0.35, ink)
-          const rod = post(s * 0.135, 0.722, -0.101, 0.009, 0.524, 0x99988c)
-          rod.a = Math.PI / 2
-          rod.pitch = Math.PI / 2 + s * 0.53
-          orb(s * 0.268, 0.948, -0.101, 0.023, ink)
-        }
+        box(0, 0.2475, 0, 0.652, 0.495, 0.425, 0x744a2d, M.Wood).profile = 'tubeTV'
         width = 0.656
         depth = 0.51
         height = 0.95

@@ -65,24 +65,26 @@ try {
   await p.waitForSelector(mobile ? '#touchHud[data-mode=play]' : '#hud:visible')
   await p.waitForFunction(() => !document.querySelector('canvas[aria-busy=true]'))
   await p.waitForTimeout(2600)
-  if (process.argv.includes('--furniture')) {
-    for (const [i, name] of [
-      'chair',
-      'parcels',
-      'truck',
-      'chairs',
-      'crates',
-      'storage',
-      'lockerAisle',
-    ].entries()) {
+  const office = process.argv.includes('--office')
+  if (office || process.argv.includes('--furniture')) {
+    const exhibits = office
+      ? ['television', 'consoleTV', 'records', 'terminal', 'typing', 'cubicle']
+      : ['chair', 'parcels', 'truck', 'chairs', 'crates', 'storage', 'lockerAisle']
+    for (const [i, name] of exhibits.entries()) {
       await dev(i === 0)
       await act('[data-exhibit="' + name + '"]')
       await p.waitForSelector('#developer', { state: 'hidden' })
       await p.waitForFunction(() => !document.querySelector('canvas[aria-busy=true]'))
       await shot(name)
-      if (name !== 'storage' && name !== 'lockerAisle') continue
+      if (office && name !== 'typing' && name !== 'cubicle') {
+        await key('KeyF')
+        await shot(name + '-lit')
+        await key('KeyF')
+        continue
+      }
+      if (!office && name !== 'storage' && name !== 'lockerAisle') continue
       const hint = (text) => p.waitForSelector('#hint:has-text("' + text + '")')
-      await hint('Enter locker')
+      await hint(office ? 'Hide under table' : 'Enter locker')
       await key('Space')
       await shot(name + '-open')
       await hint('Hidden')

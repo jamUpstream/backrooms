@@ -32,6 +32,7 @@ export interface Rect {
   a: number
   h?: number
   shelter?: 'desk' | 'locker'
+  framedDesk?: boolean
   bank?: { count: number; double: boolean; seed: number }
   deskFront?: 1 | -1
   guard?: boolean
@@ -50,6 +51,13 @@ export const furnishingNames = [
   'shippingCrate',
   'lockerRight',
   'lockerLeft',
+  'tubeTV',
+  'desktopCRT',
+  'typingDesk',
+  'cubicleTop',
+  'pedestal',
+  'fileCase',
+  'fileDrawer',
 ] as const
 export const propNames = [
   'slide',

@@ -250,6 +250,21 @@ npm run build
 node qa/collectibles.mjs furniture --furniture
 ```
 
+### CRTs and office furniture
+
+**Dev > Rooms & props** has six inspection views. **Portable CRT** finds a loose TV-21 with one physics body including its aerials. **Console TV** shows the larger set on a lounge cabinet. **CRT desks** focuses on a VD-14 terminal. **Typing desk** and **Cubicle desk** face the hiding entrances. **Filing cabinets** shows an extended drawer in the records room. The drawers keep their seeded positions during play.
+
+The DS-26 desk fits the original worktop sizes in typing and training rooms and freestanding hiding spots. The DS-23 counter rests on two PD-03 pedestals in cubicles. Cabinet rows share the FC-05 case and FD-01 drawer meshes. Each drawer uses its own placement, with the open tray and file tabs generated in the room. The keyboard and mouse in the studio illustrate their placement. In-game keyboards, mice and cables still use the game's procedural models.
+
+The studio command creates `output/models/Office.blend` and `Office.png`. The optional DS-23 counter is hidden in the studio lineup. Enable its collection in Blender to inspect it separately.
+
+```sh
+blender --background --factory-startup --python-exit-code 1 --python scripts/models/office.py
+blender --background --factory-startup --python-exit-code 1 --python scripts/models/office.py -- game
+npm run build
+node qa/collectibles.mjs office --office
+```
+
 ## Inside the project
 
 Built with strict TypeScript, Three.js, TSL, cannon-es, Web Audio and Vite. Geometry, materials, animation and sound are generated in code. The captures and audio samples in `docs/` are documentation only.
