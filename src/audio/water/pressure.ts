@@ -27,6 +27,9 @@ export class Pressure {
     source.connect(gain).connect(stereo).connect(this.bus)
     source.start(this.ctx.currentTime + delay)
   }
+  drip(seed: number, distance: number, pan: number) {
+    if (distance < 13) this.clip(seed, 'drip', 0.54 / (1 + distance * distance * 0.13), pan)
+  }
   private beat = 0
   private bubbles = 0
   private boom = 0

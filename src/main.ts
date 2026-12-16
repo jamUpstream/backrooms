@@ -738,11 +738,14 @@ async function init() {
     resume()
   }
   function floodCue(f: Flood) {
-    caption('Water is seeping through the ceiling')
+    caption(
+      world.tiles.get(at(f.x, f.z))?.leak
+        ? 'Water is seeping through the ceiling'
+        : 'Water is rising',
+    )
     once(book.events, events[10])
     audio?.pressure.tone(62, 29, 6, 0.32)
     if ([3, 5, 6].includes(level)) audio?.pressure.tone(257, 520, 3, 0.085, 1)
-    for (let i = 0; i < 16; i++) audio?.pressure.tone(440, 995, 0.19, 0.048, i * 0.56)
     f.time = 0
   }
   for (const id of ['spawnWater', 'surge'])
@@ -2385,6 +2388,7 @@ async function init() {
           ) ?? 2.56
         const eventFlood = floods.tick(dt, px, pz, headroom, waterMenu.events, {
           chase: chasing(),
+          noSource: !occupied?.leak,
           scene: !!(
             travel.active ||
             jumps.active ||
@@ -3005,6 +3009,9 @@ async function init() {
         clock,
         view.quality >= 4,
         submerged,
+        world.tiles,
+        point.yaw,
+        audio?.pressure,
       )
     fauna.draw(
       waterMenu.creatures.checked &&

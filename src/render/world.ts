@@ -13,6 +13,7 @@ import { SIZE } from '../gen/types'
 import type { View } from './view'
 import type { Batch } from './geometry'
 interface Data {
+  leak?: import('../water/leak').LeakSite
   epoch: number
   x: number
   z: number
@@ -142,6 +143,7 @@ export class World {
           overhead,
           surfaces,
           scene: data.scene,
+          leak: data.leak,
           phone: data.phone,
           supply: data.supply,
           lamps,

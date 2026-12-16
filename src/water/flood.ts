@@ -2,7 +2,7 @@ import { hash, type Level } from '../gen/types'
 import { openPit, passageAt, pit, floorSeed, ceiling } from '../gen/routes'
 import { type Flood, Waters } from './volumes'
 export type Frequency = 'off' | 'rare' | 'normal'
-export type Safety = { chase: boolean; scene: boolean; hidden: boolean }
+export type Safety = { noSource?: boolean; chase: boolean; scene: boolean; hidden: boolean }
 import { safeTime } from './safety'
 export { safeTime, solvable } from './safety'
 export function forecast(
@@ -73,6 +73,7 @@ export class Floods {
         f.time = Math.min(f.time + dt, f.rise + 244)
     if (
       mode === 'off' ||
+      blocked.noSource ||
       blocked.chase ||
       blocked.hidden ||
       blocked.scene ||

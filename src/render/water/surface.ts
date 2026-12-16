@@ -1,3 +1,8 @@
+import { at } from '../../ai/navigation'
+import { CeilingLeak } from './leak'
+import type { LeakSite } from '../../water/leak'
+import type { Pressure } from '../../audio/water/pressure'
+import { tint } from '../shade'
 import * as T from 'three/webgpu'
 import { basinRadius } from '../../water/layout'
 import { inside, rise, type Waters } from '../../water/volumes'
@@ -29,18 +34,26 @@ export class Surface {
     new T.MeshBasicMaterial({ color: 0xaca583 }),
     24,
   )
-  private drip = new T.InstancedMesh(
-    new T.BoxGeometry(0.012, 0.34, 0.012),
-    new T.MeshBasicMaterial({ color: 0x93c6c6, transparent: true, opacity: 0.57 }),
-    38,
-  )
+  private leak = new CeilingLeak()
+  private reflected = new T.Color()
   constructor() {
     this.underside.rotation.x = this.sheet.rotation.x = -Math.PI / 2
     this.sheet.geometry.setAttribute('color', new T.BufferAttribute(new Float32Array(1089 * 3), 3))
-    this.group.add(this.sheet, this.underside, this.flecks, this.drip)
-    this.flecks.frustumCulled = this.drip.frustumCulled = false
+    this.group.add(this.sheet, this.underside, this.flecks, this.leak.group)
+    this.flecks.frustumCulled = false
   }
-  update(w: Waters, x: number, y: number, z: number, t: number, low: boolean, under: boolean) {
+  update(
+    w: Waters,
+    x: number,
+    y: number,
+    z: number,
+    t: number,
+    low: boolean,
+    under: boolean,
+    tiles: ReadonlyMap<string, { leak?: LeakSite }>,
+    yaw: number,
+    audio?: Pressure,
+  ) {
     const s = w.sample(x, z, y),
       a = this.underside,
       b = this.sheet
@@ -49,7 +62,7 @@ export class Surface {
         f.level === w.level &&
         f.storey === w.storey &&
         inside(f, x, z) < (near ? inside(near, x, z) : 25) &&
-        (f.time < 14 || rise(f) > 0.002)
+        (f.time <= 14 + f.rise || rise(f) > 0.002)
           ? f
           : near,
       undefined,
@@ -69,9 +82,20 @@ export class Surface {
       p.needsUpdate = true
     }
     b.visible = !!f && f.time >= 14
-    this.drip.visible = !!f && f.time < 14 + f.rise
-    if (f) {
-      const height = rise(f)
+    const site = f && tiles.get(at(f.x, f.z))?.leak
+    const light = tint.value
+    this.reflected.setRGB(light.x, light.y, light.z)
+    this.leak.update(f, site, low, this.reflected, () => {
+      if (!site || !audio) return
+      const dx = site.x - x,
+        dz = site.z - z
+      const distance = Math.hypot(dx, dz)
+      audio.drip(site.code, distance, (dx * Math.cos(yaw) - dz * Math.sin(yaw)) / (1 + distance))
+    })
+    const height = f ? rise(f) : 0
+    if (f && b.visible) {
+      b.material.opacity = Math.min(1, height / 0.06) * (0.32 + 0.33 * Math.min(1, height / 0.55))
+      b.material.color.setHex(0x506e70).multiply(this.reflected)
       b.position.set(f.x, height + 0.006, f.z)
       const { position: p, color: c } = b.geometry.attributes
       for (let i = 0; i < p.count; i++) {
@@ -81,7 +105,10 @@ export class Surface {
           d = Math.hypot(f.x + u - x, f.z - v - z)
         const wave =
           Math.sin(u * 2 + t) * Math.cos(v * 3 + t * 0.8) + Math.cos(d * 10 - t * 5) / (d + 1)
-        p.setZ(i, edge >= 6 ? -height : low ? 0 : wave * 0.025)
+        const swell = site
+          ? T.MathUtils.smoothstep(Math.hypot(f.x + u - site.x, f.z - v - site.z), 0.65, 1.5)
+          : 1
+        p.setZ(i, edge >= 6 ? -height : low ? 0 : wave * Math.min(height * 0.4, 0.025) * swell)
         const l = edge > 5.5 ? 1.72 : 1 + wave * 0.14 + (low ? (i % 2) * 0.08 : 0)
         c.setXYZ(i, l, l, l)
       }
@@ -89,26 +116,15 @@ export class Surface {
     }
     const basin = s.w && !s.w.pool ? s.w : undefined
     const source = f ?? basin
-    this.flecks.visible = !!source && (!f || f.time > 14)
-    if (!source) return
+    this.flecks.count = f ? Math.min(24, Math.floor(height * 42)) : 24
+    this.flecks.visible = !!source && this.flecks.count > 0
+    if (!source || !this.flecks.visible) return
     const rng = random(w.seed ^ source.x ^ source.z),
-      rain = random(w.seed ^ source.x ^ 0xa041),
       o = new T.Object3D()
-    if (f && this.drip.visible)
-      for (let i = 0; i < 38; i++) {
-        o.position.set(
-          f.x + 2 + rain() * 0.4,
-          2.7 - ((t * 3 + rain() * 3) % 2.7),
-          f.z + rain() * 0.57,
-        )
-        o.updateMatrix()
-        this.drip.setMatrixAt(i, o.matrix)
-      }
-    this.drip.instanceMatrix.needsUpdate = true
-    for (let i = 0; i < 24; i++) {
+    for (let i = 0; i < this.flecks.count; i++) {
       o.position.set(
         source.x + rng() * 8 - 4 + 0.16 * Math.sin(t * 0.38 + i),
-        (f ? rise(f) : 0) + 0.016 + 0.01 * Math.sin(t + i),
+        height + 0.016 + 0.01 * Math.sin(t + i),
         source.z + rng() * 8 - 4 + 0.2 * Math.cos(t * 0.28 + i),
       )
       o.rotation.set(0.06 * Math.sin(t + i), rng() * 6 + t * 0.025, 0.04)

@@ -1,4 +1,5 @@
-﻿import { supply } from '../player/supplies'
+﻿import { leakSite } from '../water/leak'
+import { supply } from '../player/supplies'
 import { footSurfaces } from '../audio/foley'
 import { overhangs } from '../ai/headroom'
 import { room } from '../gen/room'
@@ -39,6 +40,7 @@ self.onmessage = ({ data }: MessageEvent<Job>) => {
       lamps: center.lamps,
       cuts: center.cuts,
       h: center.h,
+      leak: leakSite(seed, center),
     },
     {
       transfer: [
