@@ -377,6 +377,22 @@ npm run build
 node qa/collectibles.mjs pools --pools
 ```
 
+### Passenger elevator
+
+Open **Dev > Rooms & props** for **Elevator doors**, **Call button**, **Elevator cabin** and **Destination panel**. To ride, choose **Dev > Passages > Elevator**, face the closed doors and press **Space**. Wait for the doors to part, walk inside and press **Space** again. The outside readout shows the current level number and the inside one shows the destination. Each shaft still serves its seeded pair of landings.
+
+The two steel leaves share one mesh with different wear on opposite faces. Each travels one metre into the existing wall pocket. The lining, curved rail and button station are instanced separately. The station has one light source regardless of the number of active display segments.
+
+The first command saves a cutaway view to `output/models/Elevator.blend` and `output/models/Elevator.png`. The second regenerates the four game meshes. The browser checks capture both flashlight states and test a complete ride.
+
+```sh
+blender --background --factory-startup --python-exit-code 1 --python scripts/models/elevator.py
+blender --background --factory-startup --python-exit-code 1 --python scripts/models/elevator.py -- game
+npm run build
+node qa/collectibles.mjs elevator --elevator
+node qa/landing.mjs elevator-trip
+```
+
 ## Inside the project
 
 Built with strict TypeScript, Three.js, TSL, cannon-es, Web Audio and Vite. Geometry, materials, animation and sound are generated in code. The captures and audio samples in `docs/` are documentation only.

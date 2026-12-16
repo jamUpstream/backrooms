@@ -559,24 +559,12 @@ export function materials(seed: number, mirror: T.Texture, bed: T.Texture) {
         .mul(plain.w.smoothstep(0.55, 2))
       mat.opacityNode = grazing.mul(0.33).add(pool.mul(0.24)).add(0.38).min(0.92)
     }
-    if (!detail)
-      mat.positionNode = positionLocal.add(
-        vec3(
-          plain.w
-            .lessThan(-1)
-            .select(
-              plain.w
-                .add(3)
-                .mul(
-                  positionLocal.xz.sub(shutter.xy).length().lessThan(4).select(shutter.z, float(1)),
-                ),
-              float(0),
-            ),
-          0,
-          0,
-        ),
-      )
-    else {
+    if (furnishing) {
+      // Leaves rest at the centre seam. Only the active landing opens.
+      const here = positionLocal.xz.sub(shutter.xy).length().lessThan(4)
+      const travel = here.select(shutter.z.oneMinus().mul(surface.z), float(0))
+      mat.positionNode = positionLocal.add(vec3(travel, 0, 0))
+    } else if (detail) {
       const phase = clock
         .mul(0.041)
         .add(positionLocal.x.div(12).floor().mul(9.71))

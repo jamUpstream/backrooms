@@ -64,6 +64,11 @@ try {
   await p.keyboard.up('w')
   await hint('Call elevator')
   await shot('threshold')
+  // Back off the sill so both sliding leaves are visible during the call.
+  await p.keyboard.down('s')
+  await wait(515)
+  await p.keyboard.up('s')
+  await hint('Call elevator')
   await p.keyboard.press('Space')
   await wait(430)
   await shot('opening')

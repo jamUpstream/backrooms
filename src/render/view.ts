@@ -681,7 +681,11 @@ export class View {
           // Per-face materials replace the generator material, preserving room and stair bits.
           (details[j + 7] % shapeTag) - (baked ? details[j + 7] % 32 : 0),
           details[j + 11],
-          details[j + 12] >= hingeTag ? details[j + 12] - hingeTag : 0,
+          profile === 'liftLeaf'
+            ? Math.cos(details[j + 6])
+            : details[j + 12] >= hingeTag
+              ? details[j + 12] - hingeTag
+              : 0,
         )
         dye.setXYZW(
           i,
@@ -739,6 +743,7 @@ export class View {
       }
       if (kind === 3) props.userData.fine = true
       props.computeBoundingSphere()
+      if (profile === 'liftLeaf') props.boundingSphere!.radius += 1
       parent.add(props)
       groups.push(props)
     }

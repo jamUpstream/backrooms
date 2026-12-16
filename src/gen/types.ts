@@ -106,6 +106,10 @@ export const furnishingNames = [
   'bathBottle',
   'soapCase',
   'poolKeys',
+  'liftLeaf',
+  'liftPanel',
+  'liftLining',
+  'liftRail',
 ] as const
 export const propNames = [
   'slide',

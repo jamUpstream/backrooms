@@ -1,5 +1,6 @@
 import { well } from '../water/layout'
 import { supply } from '../player/supplies'
+import { passageAt } from './routes'
 import { room } from './room'
 import { objects, oddityRoll } from './misplaced'
 import { roomSet, setCode } from './remnants'
@@ -8,6 +9,10 @@ import { hash, SIZE, type Room, type Level } from './types'
 import { resolve } from '../player/player'
 
 export const exhibits = {
+  elevator: ['Elevator doors', 0],
+  callButton: ['Call button', 0],
+  cabin: ['Elevator cabin', 0],
+  destinationPanel: ['Destination panel', 0],
   television: ['Portable CRT', 0],
   consoleTV: ['Console TV', 0, 'lounge'],
   deckRail: ['Pool ladder', 1],
@@ -111,6 +116,18 @@ function view(
     }
   }
   switch (key) {
+    case 'elevator':
+      return at(3, 10.92, 0, -0.21)
+    case 'cabin':
+      return at(3, 7.97, 0, -0.19)
+    case 'callButton':
+    case 'destinationPanel': {
+      const outside = key === 'callButton'
+      const panel = r.boxes.find((b) => b.profile === 'liftPanel' && b.z > baseZ + 8 === outside)
+      if (panel)
+        return face(panel.x, panel.z, outside ? -0.23 : -0.4, outside ? 0.87 : 1.03, panel.y)
+      return
+    }
     case 'deckRail': {
       // Stand on the shallow ledge beside the ladder.
       return at(4.48, 0.69, 1.85, -0.62)
@@ -361,11 +378,14 @@ export function locateExhibit(
   const [, level, scene] = exhibits[key] as readonly [string, Level, Room['scene']?]
   const storey = key === 'barrier' ? -1 : 0
   const oddity = key === 'clockFace' ? 'clock' : key
+  const lift =
+    key === 'elevator' || key === 'callButton' || key === 'cabin' || key === 'destinationPanel'
   const isOddity = objects.some((type) => type === oddity)
   for (let ring = 1; ring <= 64; ring++)
     for (let i = -ring; i <= ring; i++)
       for (let j = -ring; j <= ring; j++) {
         if (Math.max(Math.abs(i), Math.abs(j)) !== ring || skip === i + ',' + j) continue
+        if (lift && passageAt(seed, i, j, level, storey)?.kind !== 'lift') continue
         if (level === 1) {
           // Still water keeps the camera clear of the current during a close-up.
           const basin = well(seed, level, storey, i, j)
@@ -380,6 +400,7 @@ export function locateExhibit(
         if (level === 8 && hash(seed ^ (level * 761), i, j) % 10 > 3) continue
         const r = room(seed, i, j, level, storey)
         if ((scene && r.scene !== scene) || r.hall || r.cuts.length) continue
+        if (lift && !r.boxes.some((b) => b.profile === 'liftLeaf')) continue
         const p = view(r, key, seed, taken)
         if (!p || Math.abs(p.x - i * SIZE - 6) > 5.6 || Math.abs(p.z - j * SIZE - 6) > 5.6) continue
         if (!r.solids.some((s) => resolve({ ...p }, s, 0.34)))

@@ -59,12 +59,16 @@ import poolLight from './models/PL-69.bin?url&inline'
 import poolGrate from './models/PG-10.bin?url&inline'
 import bathBottle from './models/PB-24.bin?url&inline'
 import soapCase from './models/SC-16.bin?url&inline'
+import liftLeaf from './models/EL-94.bin?url&inline'
+import liftPanel from './models/EL-20.bin?url&inline'
+import liftLining from './models/EL-78.bin?url&inline'
+import liftRail from './models/EL-19.bin?url&inline'
 import poolKeys from './models/KR-12.bin?url&inline'
 import door from './models/LK-02.bin?url&inline'
 
 // Project each face in metres before normalization. Grain then travels
 // with a tipped chair or a swinging door instead of sliding across it.
-function model(url: string) {
+function model(url: string, twoSkins = false) {
   const g = decode(url, 10000)
   const { position: p, normal: n } = g.attributes
   const uv = new BufferAttribute(new Float32Array(2 * p.count), 2)
@@ -72,6 +76,12 @@ function model(url: string) {
     const x = Math.abs(n.getX(i)),
       y = Math.abs(n.getY(i)),
       z = Math.abs(n.getZ(i))
+    // Use different cuts of the metal sheet on the two skins. Rotating
+    // a cassette then exposes a different wear pattern on its neighbour.
+    if (twoSkins && z > 0.9) {
+      uv.setXY(i, p.getX(i) * 0.53 + (n.getZ(i) > 0 ? 0.32 : 0.87), p.getY(i) * 0.41 + 0.13)
+      continue
+    }
     // Glazing includes a window mullion at U=0. Keep the entire tube
     // inside one clear pane, even on the curved edge of the crown.
     if (Math.round(g.attributes.finish.getX(i) * 255) === M.Glazing) {
@@ -85,8 +95,14 @@ function model(url: string) {
 
 // Normalise about each collider centre before applying the seeded dimensions.
 // Per-chunk instance attributes and disposal belong to the copy.
-function template(url: string, w: number, h: number, d: number, anchorY = h / 2) {
-  const geometry = model(url)
+function template(
+  source: string | ReturnType<typeof model>,
+  w: number,
+  h: number,
+  d: number,
+  anchorY = h / 2,
+) {
+  const geometry = (typeof source === 'string' ? model(source) : source)
     .translate(0, -anchorY, 0)
     .scale(1 / w, 1 / h, 1 / d)
   return () => geometry.clone()
@@ -118,6 +134,11 @@ for (let i = 0; i < triangles.length; i += 3) {
 // references the wooden case so the aerials extend above its physics body.
 const card = model(drawer).scale(1 / 0.744, 1 / 0.305, 1 / 0.039)
 export const furnishings = {
+  // Fittings start at the mounting surface. The sliding leaf straddles the track.
+  liftLeaf: template(model(liftLeaf, true), 0.94, 2.23, 0.05),
+  liftPanel: template(liftPanel, 0.207, 0.54, 0.068, 0),
+  liftLining: template(liftLining, 0.78, 2.19, 0.065),
+  liftRail: template(liftRail, 1.93, 0.11, 0.131, 0),
   // Socket and tread origins sit on the tubing axes. Light depth starts at the wall.
   poolSocket: template(poolSocket, 0.154, 0.154, 0.026, 0),
   poolTread: template(poolTread, 0.708, 0.052, 0.078, 0),
