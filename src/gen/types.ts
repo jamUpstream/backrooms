@@ -128,6 +128,13 @@ export const furnishingNames = [
   'ladderGrip',
   'ladderShoe',
   'hatchGuard',
+  'stairStep',
+  'stairLanding',
+  'handrail',
+  'railBracket',
+  'guardPost',
+  'stepLamp',
+  'stairLamp',
 ] as const
 export const propNames = [
   'slide',

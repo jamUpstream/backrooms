@@ -9,6 +9,8 @@ export function overhangs(boxes: readonly Box[]) {
   for (const b of boxes) {
     // Runtime collision follows the entire moving door assembly.
     if (b.timber) continue
+    // The route defines walkable elevation, including the raised lower half.
+    if (b.profile === 'stairStep' || b.profile === 'stairLanding') continue
     // The chase wall and crawl gate already define these hollow openings.
     if (b.profile === 'ventFrame' || b.profile === 'ductJoint') continue
     // A single frame mesh surrounds empty space. Project the two jambs

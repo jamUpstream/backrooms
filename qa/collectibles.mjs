@@ -66,6 +66,7 @@ try {
   await p.waitForFunction(() => !document.querySelector('canvas[aria-busy=true]'))
   await p.waitForTimeout(2600)
   const galleries = {
+    stairs: ['upstairs', 'downstairs', 'winding', 'stairwell', 'pit'],
     access: ['vent', 'descend', 'longLadder', 'longVent'],
     doors: ['door', 'doorHandle', 'blindDoor', 'doorHinge', 'passageDoor'],
     stockroom: ['truck', 'truckWheel', 'market', 'shelving', 'priceRail'],
@@ -97,12 +98,13 @@ try {
     for (const [i, name] of exhibits.entries()) {
       await dev(i === 0)
       await act(
-        gallery === 'access'
+        gallery === 'access' || gallery === 'stairs'
           ? '#passages [data-kind="' + name + '"]'
           : '[data-exhibit="' + name + '"]',
       )
       await p.waitForSelector('#developer', { state: 'hidden' })
       await p.waitForFunction(() => !document.querySelector('canvas[aria-busy=true]'))
+      if (gallery === 'stairs') await p.waitForTimeout(1650)
       if (scenery) await p.waitForSelector('#runNotice', { state: 'hidden' })
       await shot(name)
       if (scenery || (office && name !== 'typing' && name !== 'cubicle')) {

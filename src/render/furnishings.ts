@@ -59,6 +59,13 @@ import poolLight from './models/PL-69.bin?url&inline'
 import poolGrate from './models/PG-10.bin?url&inline'
 import bathBottle from './models/PB-24.bin?url&inline'
 import soapCase from './models/SC-16.bin?url&inline'
+import stairStep from './models/ST-34.bin?url&inline'
+import stairLanding from './models/ST-30.bin?url&inline'
+import handrail from './models/ST-52.bin?url&inline'
+import railBracket from './models/ST-10.bin?url&inline'
+import guardPost from './models/ST-90.bin?url&inline'
+import stepLamp from './models/ST-31.bin?url&inline'
+import stairLamp from './models/ST-72.bin?url&inline'
 import ventFrame from './models/AF-92.bin?url&inline'
 import ductJoint from './models/AF-13.bin?url&inline'
 import ductDeck from './models/AF-60.bin?url&inline'
@@ -152,6 +159,15 @@ for (let i = 0; i < triangles.length; i += 3) {
 // references the wooden case so the aerials extend above its physics body.
 const card = model(drawer).scale(1 / 0.744, 1 / 0.305, 1 / 0.039)
 export const furnishings = {
+  // Treads and landing reference the walking plane. The support origin is
+  // on the grip centreline. Lamp housings start at the mounting surface.
+  stairStep: template(stairStep, 1.4, 0.206, 0.34, 0),
+  stairLanding: template(stairLanding, 3, 0.204, 1.64, 0),
+  handrail: template(handrail, 0.052, 0.052, 1, 0),
+  railBracket: template(railBracket, 0.09, 0.15, 0.1, 0),
+  guardPost: template(guardPost, 0.152, 0.9, 0.126, 0),
+  stepLamp: template(stepLamp, 0.31, 0.142, 0.054, 0),
+  stairLamp: template(stairLamp, 0.72, 0.176, 0.098, 0),
   // The skin sits on the air side of the sheet. Cuffs and shoes follow the
   // existing cylindrical grip axis and the centre of the deck plate.
   ventFrame: template(ventFrame, 1.08, 1.066, 0.22, 0),

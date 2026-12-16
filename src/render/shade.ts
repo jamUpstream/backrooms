@@ -568,8 +568,8 @@ export function materials(seed: number, mirror: T.Texture, bed: T.Texture) {
         .select(shutter.z.oneMinus().mul(surface.z), float(0))
       mat.positionNode = positionLocal.add(vec3(travel, 0, 0))
     }
-    // Lift travel occupies [-1,1]. Duct panels use [2,3) to stagger the
-    // cut of galvanised sheet, so adjacent bays never repeat one rust mark.
+    // Lift travel occupies [-1,1]. Duct and stair panels use [2,3)
+    // to vary the cut of the surface finish between neighbouring pieces.
     const detailCoords = (p: T.Node<'vec3'>) => {
       if (!furnishing) return vec3(p.xz.add(p.yy), data.x)
       const cut = surface.z.sub(2).max(0)

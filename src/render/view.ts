@@ -683,7 +683,10 @@ export class View {
           details[j + 11],
           profile === 'liftLeaf'
             ? Math.cos(details[j + 6])
-            : profile === 'ductLiner' || profile === 'ductDeck'
+            : profile === 'ductLiner' ||
+                profile === 'ductDeck' ||
+                profile === 'stairStep' ||
+                profile === 'stairLanding'
               ? 2 +
                 hash(0xafd1, Math.round(details[j] * 100), Math.round(details[j + 2] * 100)) /
                   4294967296

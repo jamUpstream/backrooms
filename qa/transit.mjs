@@ -85,6 +85,7 @@ try {
         process.argv.includes('--sections') ||
         process.argv.includes('--flights') ||
         process.argv.includes('--models') ||
+        process.argv.includes('--stairs') ||
         process.argv.includes('--routes')
           ? 1120
           : 1920,
@@ -96,6 +97,7 @@ try {
         process.argv.includes('--sections') ||
         process.argv.includes('--flights') ||
         process.argv.includes('--models') ||
+        process.argv.includes('--stairs') ||
         process.argv.includes('--routes')
           ? 630
           : 1080,
@@ -216,6 +218,80 @@ try {
     await p.keyboard.press('Backquote')
     await visit(p.locator('[data-section="electro"]'), 'electro')
     assert.equal(await p.evaluate(() => window.probe.chain()), null)
+  } else if (process.argv.includes('--stairs')) {
+    await p.keyboard.press('Backquote')
+    await p.fill('#phrase', 'i am here')
+    await p.click('#unlock')
+    await p.click('#passages [data-kind="upstairs"]')
+    await p.waitForSelector('canvas:not([aria-busy])')
+    await wait(() => window.probe.state().ready && window.probe.state().kind === 'stairs')
+    const link = await p.evaluate(() => window.probe.route())
+    assert.equal(link.storey, 1)
+    const walk = async (key, distance) => {
+      await p.keyboard.down(key)
+      try {
+        await wait(
+          ([z, sign, distance]) => (window.probe.state().z - z) * sign > distance,
+          [link.z, key === 'w' ? -link.side : link.side, distance],
+        )
+      } finally {
+        await p.keyboard.up(key)
+      }
+    }
+    await snap('stair-bottom')
+    await walk('w', -0.84)
+    await p.evaluate((s) => window.probe.face(-0.7, -s, -0.29), link.side)
+    await p.waitForTimeout(320)
+    await snap('stair-handrail')
+    await p.evaluate((s) => window.probe.face(0, -s, 0.27), link.side)
+    await walk('w', 5.18)
+    assert.equal((await state()).floor, 1)
+    await p.evaluate((s) => window.probe.face(0, s, -0.48), link.side)
+    await p.waitForTimeout(420)
+    await snap('stair-top')
+    await p.keyboard.down('w')
+    await wait(([z, side]) => (window.probe.state().z - z) * side > 5.14, [link.z, link.side])
+    await p.keyboard.up('w')
+    assert.equal((await state()).floor, 0)
+    console.log('Straight stairs, both directions')
+    await p.keyboard.press('Backquote')
+    await p.click('#passages [data-kind="winding"]')
+    await p.waitForSelector('canvas:not([aria-busy])')
+    await wait(() => window.probe.state().ready && window.probe.state().kind === 'stairs')
+    const turn = await p.evaluate(() => window.probe.route())
+    assert.ok(turn.returns)
+    const path = [
+      [1.6, 0.35],
+      [1.6, 4.18],
+      [0, 4.18],
+      [0, -4.18],
+      [1.6, -4.18],
+      [1.6, -0.35],
+    ]
+    for (const [i, [dx, dz]] of path.entries()) {
+      const x = turn.x + dx,
+        z = turn.z + dz * turn.side
+      const pos = await state()
+      await p.evaluate(([a, b]) => window.probe.face(a, b, -0.26), [x - pos.x, z - pos.z])
+      await p.keyboard.down('w')
+      await wait(
+        ([x, z]) => {
+          const p = window.probe.state()
+          return Math.hypot(p.x - x, p.z - z) < 0.14
+        },
+        [x, z],
+      )
+      await p.keyboard.up('w')
+      if (i === 1 || i === 3) {
+        await p.evaluate((d) => window.probe.face(d, 0, -0.45), i === 1 ? -1 : 1)
+        await p.waitForTimeout(240)
+        await snap('landing-' + i)
+      }
+    }
+    assert.equal((await state()).level, turn.to)
+    assert.equal((await state()).floor, turn.storey ?? 0)
+    console.log('Both switchback landings passed')
+    assert.deepEqual(errors, [])
   } else if (process.argv.includes('--routes')) {
     await p.keyboard.press('Backquote')
     await p.fill('#phrase', 'i am here')

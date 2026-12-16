@@ -449,6 +449,22 @@ node qa/transit.mjs --routes
 node qa/transit.mjs --bends
 ```
 
+### Staircases and landings
+
+Open **Dev > Passages** and choose **Level stairwell**, **Stairs up**, **Stairs down**, **Switchback stairs** or **Stair pit**. Walk with the usual movement controls. The step spacing, collision slopes, floor connections and seed layout stay the same.
+
+The precast steps have brass edging and two dark grip strips at the downhill edge. Expansion joints divide the terrazzo landings. Bent brackets tie the handrails into the walls or the bolted guard posts above exposed flights. Hooded step lights and caged lamps illuminate the routes.
+
+The first command writes `output/models/Stairs.blend` and `output/models/Stairs.png`. The second bakes seven shared meshes. The browser checks capture all five views and walk both directions on the straight stairs and across the switchback landings.
+
+```sh
+blender --background --factory-startup --python-exit-code 1 --python scripts/models/stairs.py
+blender --background --factory-startup --python-exit-code 1 --python scripts/models/stairs.py -- game
+npm run build
+node qa/collectibles.mjs stairs --stairs
+node qa/transit.mjs --stairs
+```
+
 ## Inside the project
 
 Built with strict TypeScript, Three.js, TSL, cannon-es, Web Audio and Vite. Geometry, materials, animation and sound are generated in code. The captures and audio samples in `docs/` are documentation only.

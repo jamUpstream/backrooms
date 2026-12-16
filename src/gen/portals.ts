@@ -1,5 +1,6 @@
 import { attachLeaf, doorFrame, hinges, lockset } from './joinery'
 import { elevator } from './elevator'
+import { stairwork } from './stairwork'
 import { switchback } from './switchback'
 import { builder } from './build'
 import { duct, ladderFace, ladderShift, type Link } from './routes'
@@ -310,76 +311,23 @@ export function passage(r: Room, l: Link, material: M, color: number) {
     r.cuts.push({ x, z: z + s * 2.38, w: 2.35, d: 4.76, ceiling: s < 0 })
     for (const v of [-1, 1]) {
       wall(x + v * 1.275, (top + base) / 2, z + s * 2.38, 0.2, top - base, 4.76, linerColor, lining)
-      if (exposed) {
-        const u = x + v * 1.273
-        for (let j = 0; j < 5; j++) {
-          const q = z + 0.015 + j * 1.18
-          tube(u, 0.56, q, 0.051, 0.94, brass, 'y')
-          part(u, 0.135, q, 0.143, 0.03, 0.143, dark)
-          for (const d of [-1, 1]) tube(u + d * 0.05, 0.152, q, 0.016, 0.016, steel, 'y')
-        }
-        for (const y of [0.554, 1.02]) tube(u, y, z + 2.38, 0.057, 4.79, brass)
-      }
-      const rail = part(
-        x + v * 1.07,
-        0.92 - s * 1.19,
-        z + s * 2.38,
-        0.061,
-        0.061,
-        // Keep the angled cylinder caps beyond the portal clipping plane.
-        Math.hypot(4.76, 2.38) + 0.075,
-        brass,
-      )
-      rail.pitch = -Math.atan(0.5)
-      rail.round = true
-      for (let j = 1; j <= 13; j += 3)
-        part(
-          x + v * 1.123,
-          0.92 - s * j * 0.17,
-          z + s * (4.76 - j * 0.34),
-          0.144,
-          0.045,
-          0.059,
-          steel,
-        )
     }
+    const stairs = stairwork(r)
+    const front = z + s * 4.76
+    if (exposed) stairs.guard(x, front, z, top)
+    stairs.threshold(x, front, 2.35, -s, s === 1 ? 0.085 : 0)
+    stairs.straight(x, front, s, exposed)
     for (let j = 0; j < 14; j++) {
-      const y = -s * (j + 0.5) * 0.17,
-        b = z + s * (4.76 - (j + 0.5) * 0.34)
-      // Keep the centre riser's face on the visible side of the cut.
-      // The lower tread extends underneath so the back plate cannot show.
-      const join = j === 13
-      part(
-        x,
-        y - 0.105,
-        b + (join && s === 1 ? 0.004 : 0),
-        2.35,
-        0.21,
-        join && s === -1 ? 0.353 : 0.341,
-        0xbbbbad,
-        M.Concrete,
-      )
-      part(x, y + 0.003, b + 0.14, 2.35, 0.008, 0.035, dark)
+      const y = -s * (j + 0.5) * 0.17
+      const b = front - s * (j + 0.5) * 0.34
+      stairs.step(x, y, b, 2.35, -1, 0xbbbaab, j === 13 ? s : 0)
     }
     if (s < 0) {
       part(x, top, z - 2.38, 2.35, 0.14, 4.76, steel)
       part(x, h + 1.19, z - 4.7, 2.35, 2.38, 0.12, color, material)
     }
     back(2.75, (top + base) / 2, top - base)
-    if (exposed) {
-      for (const y of [0.554, 1.02]) tube(x, y, z, 0.057, 2.55, brass, 'x')
-      for (const side of [-1, 1]) {
-        for (const j of [4, 10]) {
-          const b = z + 4.76 - j * 0.34
-          part(x + side * 1.167, 0.33 - j * 0.17, b, 0.03, 0.14, 0.296, dark)
-          glow(x + side * 1.145, 0.33 - j * 0.17, b, 0.019, 0.057, 0.237, 0.145, 0xffd792)
-        }
-      }
-    } else {
-      const mount = s < 0 ? top - 0.12 : h - 0.08
-      part(x, mount + 0.042, z + s * 2.4, 0.73, 0.079, 0.18, dark)
-      glow(x, mount, z + s * 2.4, 0.64, 0.046, 0.12, 0.84)
-    }
+    if (!exposed) stairs.lamp(x, s < 0 ? top - 0.07 : h, z + s * 2.4, 0)
     // Align both halves with the lower landing for texture mapping.
     for (let i = first; i < r.boxes.length; i++) r.boxes[i].stairSide = s === 1 ? 1 : -1
     return
