@@ -681,7 +681,13 @@ export class View {
           // Per-face materials replace the generator material, preserving room and stair bits.
           (details[j + 7] % shapeTag) - (baked ? details[j + 7] % 32 : 0),
           details[j + 11],
-          profile === 'liftLeaf' ? Math.cos(details[j + 6]) : 0,
+          profile === 'liftLeaf'
+            ? Math.cos(details[j + 6])
+            : profile === 'ductLiner' || profile === 'ductDeck'
+              ? 2 +
+                hash(0xafd1, Math.round(details[j] * 100), Math.round(details[j + 2] * 100)) /
+                  4294967296
+              : 0,
         )
         dye.setXYZW(
           i,

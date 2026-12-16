@@ -59,6 +59,15 @@ import poolLight from './models/PL-69.bin?url&inline'
 import poolGrate from './models/PG-10.bin?url&inline'
 import bathBottle from './models/PB-24.bin?url&inline'
 import soapCase from './models/SC-16.bin?url&inline'
+import ventFrame from './models/AF-92.bin?url&inline'
+import ductJoint from './models/AF-13.bin?url&inline'
+import ductDeck from './models/AF-60.bin?url&inline'
+import ductLiner from './models/AF-12.bin?url&inline'
+import ladderTread from './models/LD-77.bin?url&inline'
+import ladderAnchor from './models/LD-28.bin?url&inline'
+import ladderGrip from './models/LD-40.bin?url&inline'
+import hatchGuard from './models/LD-83.bin?url&inline'
+import ladderShoe from './models/LD-19.bin?url&inline'
 import woodLeaf from './models/WD-11.bin?url&inline'
 import doorFrame from './models/WD-13.bin?url&inline'
 import mortise from './models/WD-07.bin?url&inline'
@@ -143,6 +152,17 @@ for (let i = 0; i < triangles.length; i += 3) {
 // references the wooden case so the aerials extend above its physics body.
 const card = model(drawer).scale(1 / 0.744, 1 / 0.305, 1 / 0.039)
 export const furnishings = {
+  // The skin sits on the air side of the sheet. Cuffs and shoes follow the
+  // existing cylindrical grip axis and the centre of the deck plate.
+  ventFrame: template(ventFrame, 1.08, 1.066, 0.22, 0),
+  ductJoint: template(ductJoint, 1.328, 1.228, 0.066, 0),
+  ductDeck: template(ductDeck, 1.224, 0.015, 1.224, 0),
+  ductLiner: template(ductLiner, 1.22, 1.19, 0.028, 0),
+  ladderTread: template(ladderTread, 0.766, 0.064, 0.064, 0),
+  ladderAnchor: template(ladderAnchor, 0.172, 0.177, 0.334, 0),
+  ladderGrip: template(model(ladderGrip).rotateX(-Math.PI / 2), 0.085, 0.085, 0.401, 0),
+  hatchGuard: template(hatchGuard, 1.74, 0.962, 1.81, 0),
+  ladderShoe: template(ladderShoe, 0.194, 0.046, 0.235, 0),
   woodLeaf: template(woodLeaf, 1.133, 2.037, 0.048),
   doorFrame: template(doorFrame, 1.33, 2.1525, 0.266),
   mortise: template(mortise, 0.067, 0.067, 0.067, 0),

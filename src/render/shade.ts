@@ -19,6 +19,7 @@ import {
   cameraPosition,
   vec4,
   vec3,
+  vec2,
   float,
   int,
   screenUV,
@@ -562,11 +563,18 @@ export function materials(seed: number, mirror: T.Texture, bed: T.Texture) {
     if (furnishing) {
       // Leaves rest at the centre seam. Only the active landing opens.
       const here = positionLocal.xz.sub(shutter.xy).length().lessThan(4)
-      const travel = here.select(shutter.z.oneMinus().mul(surface.z), float(0))
+      const travel = here
+        .and(surface.z.lessThan(2))
+        .select(shutter.z.oneMinus().mul(surface.z), float(0))
       mat.positionNode = positionLocal.add(vec3(travel, 0, 0))
     }
-    const detailCoords = (p: T.Node<'vec3'>) =>
-      vec3(furnishing ? attribute('uv', 'vec2') : p.xz.add(p.yy), data.x)
+    // Lift travel occupies [-1,1]. Duct panels use [2,3) to stagger the
+    // cut of galvanised sheet, so adjacent bays never repeat one rust mark.
+    const detailCoords = (p: T.Node<'vec3'>) => {
+      if (!furnishing) return vec3(p.xz.add(p.yy), data.x)
+      const cut = surface.z.sub(2).max(0)
+      return vec3(attribute('uv', 'vec2').add(vec2(cut, cut.mul(3.71))), data.x)
+    }
     if (webgl) {
       const q = detail ? detailCoords(positionWorld) : data
       const layer = int(q.z.add(0.5).mod(32))

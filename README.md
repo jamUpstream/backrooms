@@ -432,6 +432,23 @@ node qa/collectibles.mjs doors --doors
 node qa/transit.mjs --doors
 ```
 
+### Ventilation and industrial ladders
+
+Use **Dev > Passages** to visit **Wall vent**, **Long vent**, **Ladder up**, **Ladder down** or **Long ladder**. Hold **C** and walk into the opening to crawl. On a ladder, **W** moves forward, releasing it holds your position and **S** reverses the climb.
+
+The vent frame has a pressed surround and three remaining blades above the opening. The folded duct walls and ribbed floor pans use different cuts of the metal finish. Each joint between cells has one flange. Ladder brackets follow the shaft offsets, and the grip sockets extend over the opening from the deck. The three-sided guard leaves the approach clear. These meshes follow the original passage locations and controls.
+
+The first command generates `output/models/Access.blend` and `output/models/Access.png`. The second bakes the nine reusable game meshes. The browser checks cover the developer views, ladder reversals and duct bends.
+
+```sh
+blender --background --factory-startup --python-exit-code 1 --python scripts/models/access.py
+blender --background --factory-startup --python-exit-code 1 --python scripts/models/access.py -- game
+npm run build
+node qa/collectibles.mjs access --access
+node qa/transit.mjs --routes
+node qa/transit.mjs --bends
+```
+
 ## Inside the project
 
 Built with strict TypeScript, Three.js, TSL, cannon-es, Web Audio and Vite. Geometry, materials, animation and sound are generated in code. The captures and audio samples in `docs/` are documentation only.

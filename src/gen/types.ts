@@ -119,6 +119,15 @@ export const furnishingNames = [
   'doorFrame',
   'mortise',
   'doorHinge',
+  'ventFrame',
+  'ductJoint',
+  'ductLiner',
+  'ductDeck',
+  'ladderTread',
+  'ladderAnchor',
+  'ladderGrip',
+  'ladderShoe',
+  'hatchGuard',
 ] as const
 export const propNames = [
   'slide',

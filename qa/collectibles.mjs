@@ -66,6 +66,7 @@ try {
   await p.waitForFunction(() => !document.querySelector('canvas[aria-busy=true]'))
   await p.waitForTimeout(2600)
   const galleries = {
+    access: ['vent', 'descend', 'longLadder', 'longVent'],
     doors: ['door', 'doorHandle', 'blindDoor', 'doorHinge', 'passageDoor'],
     stockroom: ['truck', 'truckWheel', 'market', 'shelving', 'priceRail'],
     elevator: ['elevator', 'callButton', 'cabin', 'destinationPanel'],
@@ -95,7 +96,11 @@ try {
     const scenery = !office && gallery !== 'furniture'
     for (const [i, name] of exhibits.entries()) {
       await dev(i === 0)
-      await act('[data-exhibit="' + name + '"]')
+      await act(
+        gallery === 'access'
+          ? '#passages [data-kind="' + name + '"]'
+          : '[data-exhibit="' + name + '"]',
+      )
       await p.waitForSelector('#developer', { state: 'hidden' })
       await p.waitForFunction(() => !document.querySelector('canvas[aria-busy=true]'))
       if (scenery) await p.waitForSelector('#runNotice', { state: 'hidden' })
@@ -104,6 +109,29 @@ try {
         await key('KeyF')
         await shot(name + '-lit')
         await key('KeyF')
+        if (gallery === 'access' && !mobile) {
+          if (name === 'descend') {
+            const climbing = p.locator('#hint:visible:has-text("to reverse")')
+            await p.keyboard.down('w')
+            await climbing.waitFor()
+            await p.waitForTimeout(1200)
+            await p.keyboard.up('w')
+            await shot('descent-hold')
+            await p.keyboard.down('s')
+            await climbing.waitFor({ state: 'hidden' })
+            await p.keyboard.up('s')
+            await p.waitForSelector('#hint:visible:has-text("Climb down")')
+          } else if (name === 'longVent') {
+            await p.keyboard.down('c')
+            await p.keyboard.down('w')
+            await p.waitForSelector('#hint:visible:has-text("to crawl")')
+            await p.waitForTimeout(1030)
+            await p.keyboard.up('w')
+            await key('KeyF')
+            await shot('inside-vent')
+            await p.keyboard.up('c')
+          }
+        }
         if (['door', 'blindDoor', 'passageDoor'].includes(name)) {
           const use = async (open) => {
             const prompt = (action) =>

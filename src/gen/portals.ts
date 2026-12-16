@@ -33,6 +33,20 @@ export function passage(r: Room, l: Link, material: M, color: number) {
     for (const [i, c] of cells.entries()) {
       const { x: a, z: b } = c
       for (const y of [0.058, 1.37]) part(a, y, b, 1.32, 0.106, 1.32, steel, M.Metal, false, false)
+      const across = (cells[i + 1] ?? cells[i - 1]).x !== a
+      part(
+        a,
+        0.112,
+        b,
+        1.224,
+        0.015,
+        1.224,
+        steel,
+        M.Metal,
+        false,
+        true,
+        across ? Math.PI / 2 : 0,
+      ).profile = 'ductDeck'
       for (const [dx, dz] of [
         [0, 1],
         [0, -1],
@@ -45,40 +59,52 @@ export function passage(r: Room, l: Link, material: M, color: number) {
         const exit = (i === 0 && dz === -s) || (i === cells.length - 1 && dz === s)
         if (!open && !exit) {
           wall(px, 0.715, pz, dx ? 0.085 : 1.4, 1.43, dz ? 0.085 : 1.4, 0x929a99, M.Metal)
-          for (const y of [0.16, 1.26])
-            part(px - dx * 0.053, y, pz, dx ? 0.034 : 1.3, 0.048, dz ? 0.034 : 1.3, dark)
-          for (const f of [-0.42, 0, 0.42])
-            for (const y of [0.23, 1.17])
-              part(
-                px - dx * 0.05 + dz * f,
-                y,
-                pz - dz * 0.05 + dx * f,
-                0.024,
-                0.024,
-                0.024,
-                0xcfc8b6,
-              )
-        } else if (!open || dx + dz > 0) {
-          const rim = exit ? 0x41464a : 0x767c7e
-          for (const y of [0.138, 1.29])
-            part(px, y, pz, dx ? 0.073 : 1.32, 0.044, dz ? 0.073 : 1.32, rim)
-          for (const v of [-1, 1])
-            part(px + dz * 0.609 * v, 0.716, pz + dx * 0.609 * v, 0.061, 1.21, 0.061, rim)
+          // Face the pressed sheet into the air space on both axes.
+          part(
+            px - dx * 0.044,
+            0.714,
+            pz - dz * 0.044,
+            1.22,
+            1.19,
+            0.028,
+            steel,
+            M.Metal,
+            false,
+            true,
+            Math.atan2(-dx, -dz),
+          ).profile = 'ductLiner'
+        } else if (open ? dx + dz > 0 : i === 0 && s === 1) {
+          // One flange per shared boundary, including the inter-floor seam.
+          part(
+            px,
+            0.714,
+            pz,
+            1.328,
+            1.228,
+            0.066,
+            steel,
+            M.Metal,
+            false,
+            true,
+            dx ? Math.PI / 2 : 0,
+          ).profile = 'ductJoint'
         }
       }
-      // seam clips, raised bands, inspection strip
-      for (const j of [-1, 1]) part(a + j * 0.59, 1.437, b, 0.043, 0.034, 1.31, steel)
-      if (i === 1) glow(a, 1.29, b, 0.38, 0.014, 0.05, 0.18)
+      // Seat the fixture against the ceiling instead of suspending a strip.
+      if (i === 1) {
+        part(a, 1.306, b, 0.41, 0.027, 0.081, dark)
+        glow(a, 1.29, b, 0.38, 0.014, 0.05, 0.18)
+      }
       if (i === cells.length - 1 && cells[i - 1].x !== a) {
         // A shielded work light spills onto the metal floor at the blind elbow.
         const dir = Math.sign(cells[i - 1].x - a)
         const u = a + dir * 0.48
         part(u, 1.266, b, 0.36, 0.097, 0.19, dark)
         glow(u, 1.204, b, 0.291, 0.036, 0.14, 0.48, 0xffdfa4)
-        for (const edge of [-1, 1]) {
-          part(a + dir * 0.35, 0.254, b + edge * 0.591, 0.5, 0.049, 0.019, 0xba832c)
-          part(a + dir * 0.54, 0.254, b + edge * 0.574, 0.064, 0.052, 0.022, steel)
-        }
+        // Keep the paint on the solid end panel, clear of the mouth.
+        const stop = a - dir * 0.601
+        for (const side of [-1, 1])
+          part(stop, 0.28, b + side * 0.365, 0.027, 0.042, 0.326, 0xba832c)
       }
     }
     back(1.34, 0.714, 1.43)
@@ -120,18 +146,19 @@ export function passage(r: Room, l: Link, material: M, color: number) {
       [top, h],
     ])
       part(end.x, (low + high) / 2, front, width, high - low, 0.152, color, coat, false, false)
-    for (const d of [-1, 1]) {
-      const a = end.x + d * 0.46
-      part(a, 0.594, front, 0.052, 0.956, 0.192, 0x606157)
-      part(a, 0.594, front + s * 0.104, 0.043, 0.976, 0.017, steel)
-      for (const y of [0.166, 0.596, 1.02]) tube(a, y, front + s * 0.118, 0.014, 0.013, dark)
-    }
-    for (const y of [sill, top]) {
-      part(end.x, y, front, 0.95, 0.048, 0.192, 0x55584f)
-      part(end.x, y, front + s * 0.103, 0.958, 0.032, 0.017, steel)
-    }
-    for (let j = 0; j < 3; j++)
-      part(end.x, 1.012 - 0.032 * j, front - 0.02 * s, 0.876, 0.012, 0.067, 0x464942)
+    part(
+      end.x,
+      0.594,
+      front,
+      1.08,
+      1.066,
+      0.22,
+      steel,
+      M.Metal,
+      false,
+      true,
+      s === 1 ? 0 : Math.PI,
+    ).profile = 'ventFrame'
     if (l.level === 10)
       part((left + right) / 2, h, center, right - left + 0.08, 0.1, length + 0.36, steel)
     r.solids.push({ x: end.x, z: front, w: width, d: 0.152, h: 0.01, a: 0, duct: true })
@@ -171,7 +198,19 @@ export function passage(r: Room, l: Link, material: M, color: number) {
       else {
         // Guard the far rim. The hand grips and open approach share the near edge.
         wall(x, 0.11, z - face * 0.99, 1.84, 0.22, 0.18, steel, M.Metal)
-        for (const y of [0.48, 0.93]) tube(x, y, z - face * 0.81, 0.056, 1.66, brass, 'x')
+        part(
+          x,
+          0,
+          z,
+          1.74,
+          0.962,
+          1.81,
+          brass,
+          M.Metal,
+          false,
+          true,
+          face === 1 ? 0 : Math.PI,
+        ).profile = 'hatchGuard'
       }
       for (const d of [-1, 1]) {
         const a = x + d * 0.366
@@ -195,40 +234,47 @@ export function passage(r: Room, l: Link, material: M, color: number) {
         }
         for (let y = 0.19; lower && y < top; y += 0.85) {
           const mount = a + ladderShift(l, y)
-          part(mount, y, z + rungSide * 0.77, 0.07, 0.064, 0.3, dark)
-          part(mount, y, z + rungSide * 0.884, 0.17, 0.18, 0.038, steel)
-          for (const side of [-1, 1])
-            tube(mount + side * 0.057, y, z + rungSide * 0.85, 0.026, 0.036, brass)
-          tube(mount, y, z + rungSide * 0.62, 0.091, 0.09, steel, 'y')
+          part(
+            mount,
+            y,
+            z + rungSide * 0.76,
+            0.172,
+            0.177,
+            0.334,
+            steel,
+            M.Metal,
+            false,
+            true,
+            rungSide === 1 ? Math.PI : 0,
+          ).profile = 'ladderAnchor'
         }
         if (!lower) {
-          // The hatch has no wall above the rim. Bolt a cantilever shoe to the deck.
+          // The cantilever spans from the solid deck to the rising rail.
           const foot = z + rungSide * 1.035
-          part(a, 0.022, foot, 0.194, 0.046, 0.235, steel)
-          part(a, 0.071, z + rungSide * 0.84, 0.086, 0.071, 0.476, dark)
-          const brace = part(a, 0.159, z + rungSide * 0.796, 0.052, 0.047, 0.398, steel)
-          brace.pitch = rungSide * 0.42
-          tube(a, 0.17, z + rungSide * 0.62, 0.103, 0.269, brass, 'y')
+          part(
+            a,
+            0.022,
+            foot,
+            0.194,
+            0.046,
+            0.235,
+            steel,
+            M.Metal,
+            false,
+            true,
+            rungSide === 1 ? Math.PI : 0,
+          ).profile = 'ladderShoe'
           for (const dx of [-0.067, 0.067])
             for (const dz of [-0.078, 0.078]) {
               tube(a + dx, 0.048, foot + dz, 0.039, 0.008, dark, 'y')
               tube(a + dx, 0.058, foot + dz, 0.025, 0.016, brass, 'y')
             }
-          tube(a, top - 0.207, z + rungSide * 0.62, 0.085, 0.401, dark, 'y')
-          for (let j = 0; j < 9; j++)
-            tube(a, top - 0.041 - j * 0.043, z + rungSide * 0.62, 0.092, 0.011, steel, 'y')
-          tube(a, top, z + rungSide * 0.62, 0.097, 0.04, dark, 'y')
-          for (const b of [-0.81, 0.79]) tube(x + d * 0.83, 0.47, z + b, 0.058, 0.94, brass, 'y')
-          for (const y of [0.48, 0.93]) tube(x + d * 0.83, y, z, 0.055, 1.65, brass)
+          tube(a, top - 0.207, z + rungSide * 0.62, 0.085, 0.401, dark, 'y').profile = 'ladderGrip'
         }
       }
       for (let y = 0.24; lower && y < top - 0.05; y += 0.292) {
-        const rung = x + ladderShift(l, y)
-        tube(rung, y, z + rungSide * 0.611, 0.045, 0.772, steel, 'x')
-        for (const d of [-1, 1])
-          tube(rung + d * 0.312, y, z + rungSide * 0.611, 0.063, 0.037, dark, 'x')
-        for (let j = -6; j <= 6; j++)
-          tube(rung + j * 0.039, y, z + rungSide * 0.611, 0.047, 0.004, 0x515654, 'x')
+        part(x + ladderShift(l, y), y, z + rungSide * 0.611, 0.766, 0.064, 0.064, steel).profile =
+          'ladderTread'
       }
       if (lower) {
         part(x, h - 0.19, z + rungSide * 0.88, 0.59, 0.081, 0.094, dark)
@@ -238,8 +284,12 @@ export function passage(r: Room, l: Link, material: M, color: number) {
     for (const d of [-1, 1]) {
       const y = lower ? h - 0.024 : 0.024
       part(x + d * 0.825, y, z, 0.09, 0.048, 1.95, steel)
-      part(x, y, z + d * 0.934, 1.56, 0.048, 0.068, steel)
-      if (!lower)
+      if (ladder && !lower && d === ladderFace(l)) {
+        // Bed the shoes directly on the slab. Break the nosing at each plate.
+        for (const off of [-0.622, 0, 0.622])
+          part(x + off, y, z + d * 0.934, off ? 0.316 : 0.538, 0.048, 0.068, steel)
+      } else part(x, y, z + d * 0.934, 1.56, 0.048, 0.068, steel)
+      if (!ladder && !lower)
         for (let j = -5; j <= 5; j++)
           part(x + d * 0.824, 0.05, z + j * 0.158, 0.078, 0.007, 0.079, j % 2 ? brass : dark)
     }
