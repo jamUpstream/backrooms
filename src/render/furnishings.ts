@@ -59,6 +59,11 @@ import poolLight from './models/PL-69.bin?url&inline'
 import poolGrate from './models/PG-10.bin?url&inline'
 import bathBottle from './models/PB-24.bin?url&inline'
 import soapCase from './models/SC-16.bin?url&inline'
+import handTruck from './models/HT-25.bin?url&inline'
+import rackPost from './models/GS-64.bin?url&inline'
+import rackBack from './models/GS-18.bin?url&inline'
+import rackShelf from './models/GS-42.bin?url&inline'
+import shelfTicket from './models/GS-09.bin?url&inline'
 import liftLeaf from './models/EL-94.bin?url&inline'
 import liftPanel from './models/EL-20.bin?url&inline'
 import liftLining from './models/EL-78.bin?url&inline'
@@ -134,6 +139,12 @@ for (let i = 0; i < triangles.length; i += 3) {
 // references the wooden case so the aerials extend above its physics body.
 const card = model(drawer).scale(1 / 0.744, 1 / 0.305, 1 / 0.039)
 export const furnishings = {
+  // The truck origin is between its uprights. Shelf and ticket heights reference the rail.
+  handTruck: template(handTruck, 0.606, 1.27, 0.622),
+  rackPost: template(rackPost, 0.96, 1.912, 0.064),
+  rackBack: template(rackBack, 0.854, 1.9, 1.736),
+  rackShelf: template(rackShelf, 0.96, 0.13, 1.798, 0),
+  shelfTicket: template(shelfTicket, 0.089, 0.039, 0.0025, 0),
   // Fittings start at the mounting surface. The sliding leaf straddles the track.
   liftLeaf: template(model(liftLeaf, true), 0.94, 2.23, 0.05),
   liftPanel: template(liftPanel, 0.207, 0.54, 0.068, 0),

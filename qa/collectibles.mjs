@@ -66,6 +66,7 @@ try {
   await p.waitForFunction(() => !document.querySelector('canvas[aria-busy=true]'))
   await p.waitForTimeout(2600)
   const galleries = {
+    stockroom: ['truck', 'truckWheel', 'market', 'shelving', 'priceRail'],
     elevator: ['elevator', 'callButton', 'cabin', 'destinationPanel'],
     pools: [
       'deckRail',

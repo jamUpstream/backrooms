@@ -1,5 +1,6 @@
 ﻿import {
   handTruck,
+  marketRack,
   floorLamp,
   intercom,
   birthday,
@@ -296,33 +297,7 @@ export function remnants(r: Room, seed: number) {
       function jitter() {
         return (rng() - 0.5) * 0.86
       }
-      r.solids.push({ x, z, w: 0.96, d: length, a: 0, h: 1.912, prop: true })
-      part(x, 0.963, z, 0.089, 1.883, length, paint)
-      part(x, 0.112, z, 0.87, 0.22, length, iron)
-      for (let j = 0; j < 4; j++) {
-        const v = z + length * (j / 3 - 0.5)
-        part(x, 0.978, v, 0.118, 1.941, 0.079, 0x7c7968)
-        for (let i = 0; i < 18; i++) part(x, 0.343 + i * 0.085, v, 0.122, 0.032, 0.018, iron)
-      }
-      for (let j = 0; j < 5; j++) {
-        const y = 0.235 + j * 0.406
-        part(x, y, z, 0.961, 0.038, length, paint)
-        for (const side of [-1, 1]) {
-          part(x + side * 0.479, y - 0.011, z, 0.023, 0.062, length, 0x706856)
-          for (let i = 0; i < 5; i++) {
-            if (rng() < 0.59) continue
-            part(
-              x + side * 0.493,
-              y - 0.011,
-              z + length * (rng() - 0.5) * 0.935,
-              0.005,
-              0.039,
-              0.089,
-              ivory,
-            )
-          }
-        }
-      }
+      marketRack(r, x, z, length, paint, rng)
     }
     checkout(r, 4.431, 8.263)
     trolley(r, 7.264, 9.338, (rng() - 0.5) * 0.7 - 0.39)

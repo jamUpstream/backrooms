@@ -393,6 +393,21 @@ node qa/collectibles.mjs elevator --elevator
 node qa/landing.mjs elevator-trip
 ```
 
+### Storage hand truck and market shelving
+
+Open **Dev > Rooms & props** and select **Hand truck** or **Truck wheel**. The frame stays parked. Walk against the cartons from the side to push them off the loading plate. Two treaded wheels, the axle, skids, steel toe, cross straps and ribbed grips share one mesh. The 38 mm support and the separate carton bodies retain the existing physics.
+
+**Empty market**, **Market shelving** and **Shelf tickets** show the complete aisle, the three adjoining bays and the ticket channel. Each rack keeps its generated length and collision footprint. The middle shelf sits in one of three positions on a 50 mm slot pitch. Shelf heights are set during generation. Tickets avoid seams and other tickets while preserving the random draws for the rest of the room.
+
+The first command creates `output/models/Stockroom.blend` and `output/models/Stockroom.png`. The second packs the truck and four reusable shelf parts for the game. The browser check captures all five views with the flashlight off and on.
+
+```sh
+blender --background --factory-startup --python-exit-code 1 --python scripts/models/stockroom.py
+blender --background --factory-startup --python-exit-code 1 --python scripts/models/stockroom.py -- game
+npm run build
+node qa/collectibles.mjs stockroom --stockroom
+```
+
 ## Inside the project
 
 Built with strict TypeScript, Three.js, TSL, cannon-es, Web Audio and Vite. Geometry, materials, animation and sound are generated in code. The captures and audio samples in `docs/` are documentation only.

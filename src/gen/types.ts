@@ -110,6 +110,11 @@ export const furnishingNames = [
   'liftPanel',
   'liftLining',
   'liftRail',
+  'handTruck',
+  'rackPost',
+  'rackBack',
+  'rackShelf',
+  'shelfTicket',
 ] as const
 export const propNames = [
   'slide',

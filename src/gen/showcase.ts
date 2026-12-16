@@ -40,6 +40,8 @@ export const exhibits = {
   party: ['Party room', 0, 'party'],
   cake: ['Birthday cake', 0, 'party'],
   market: ['Empty market', 0, 'market'],
+  shelving: ['Market shelving', 0, 'market'],
+  priceRail: ['Shelf tickets', 0, 'market'],
   cart: ['Basket cart', 0, 'market'],
   till: ['Checkout', 0, 'market'],
   lounge: ['TV lounge', 0, 'lounge'],
@@ -50,6 +52,7 @@ export const exhibits = {
   storage: ['Storage locker', 0, 'storage'],
   lockerAisle: ['Opposite lockers', 0, 'storage'],
   truck: ['Hand truck', 0, 'storage'],
+  truckWheel: ['Truck wheel', 0, 'storage'],
   waiting: ['Waiting room', 2, 'waiting'],
   vending: ['Soda machine', 2, 'waiting'],
   cooler: ['Water cooler', 2, 'waiting'],
@@ -221,8 +224,27 @@ function view(
       return face(b.x + (side * b.w) / 2, b.z + b.d / 4, (side * Math.PI) / 2, 1.06, 1.26)
     }
     case 'truck':
-      if (!r.loose?.some((p) => p.kind === 'carton' && p.y > 0.3)) return
-      return at(7.93, 10.45, -0.452, -0.527)
+    case 'truckWheel': {
+      const frame = r.boxes.find((b) => b.profile === 'handTruck')
+      if (!frame || !r.loose?.some((p) => p.kind === 'carton' && p.y > 0.3)) return
+      return key === 'truck'
+        ? face(frame.x, frame.z, -0.67, 1.66, 0.69)
+        : face(frame.x - 0.252, frame.z - 0.11, -2.04, 0.96, 0.22)
+    }
+    case 'shelving':
+      return at(6.53, 7.53, 1.01, -0.34)
+    case 'priceRail': {
+      const label = r.boxes.find(
+        (b) =>
+          b.profile === 'shelfTicket' &&
+          b.x > baseX + 4.9 &&
+          b.x < baseX + 5 &&
+          b.y > 1.24 &&
+          b.y < 1.6,
+      )
+      if (label) return face(label.x, label.z, 1.02, 1.12, label.y - 0.19)
+      return
+    }
     case 'cart':
       return at(6.09, 10.37, -0.85, -0.57)
     case 'till':

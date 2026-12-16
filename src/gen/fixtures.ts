@@ -6,7 +6,6 @@ import { M, type Room } from './types'
 const ivory = 0xe2d9b9,
   red = 0x98251d,
   rubber = 0x242426,
-  steel = 0x969c99,
   blue = 0x264c88
 
 // Each caster turns with the frame. Its origin is the axle, 45.5 mm above the floor.
@@ -134,30 +133,21 @@ export function valve(r: Room, x: number, z: number, h: number, turn: number) {
   r.solids.push({ x, z: z + 0.142, w: 0.304, d: 0.466, h: h - 0.18, a: 0, prop: true })
 }
 
-// Steel hand truck. The axle, welded frame, nose plate and cartons
-// share the same local origin and floor contact.
+// Keep the cartons separate from the fixed frame and the loading plate.
 export function handTruck(r: Room, x: number, z: number, boxes: number) {
-  const { part, tube } = builder(r)
-  const paint = 0xa46222
-  tube(x, 0.124, z - 0.11, 0.041, 0.586, steel, 'x')
-  for (const s of [-1, 1]) {
-    const u = x + 0.178 * s
-    tube(u, 0.638, z, 0.035, 1.24, paint, 'y')
-    tube(u, 1.244, z - 0.085, 0.036, 0.213, paint)
-    tube(u, 1.244, z - 0.152, 0.048, 0.143, rubber)
-    part(u, 0.123, z - 0.059, 0.041, 0.061, 0.163, paint)
-    tube(x + s * 0.252, 0.124, z - 0.11, 0.248, 0.079, rubber, 'x')
-    for (const [diameter, length, tone] of [
-      [0.157, 0.084, paint],
-      [0.105, 0.088, steel],
-      [0.048, 0.101, rubber],
-    ])
-      tube(x + s * 0.252, 0.124, z - 0.11, diameter, length, tone, 'x')
-  }
-  for (let i = 0; i < 5; i++) part(x, 0.18 + i * 0.231, z, 0.372, 0.077, 0.024, paint)
-  // The player can step over the thin plate to push the load from the side.
-  const plate = part(x, 0.019, z + 0.178, 0.536, 0.038, 0.412, paint, M.Metal, true)
-  plate.prop = plate.supportOnly = true
+  const { part } = builder(r)
+  part(x, 0.635, z, 0.606, 1.27, 0.622, 0xa46222).profile = 'handTruck'
+  // The toe is part of the mesh. Its support catches cartons but allows a player to step over.
+  r.solids.push({
+    x,
+    z: z + 0.178,
+    w: 0.536,
+    d: 0.412,
+    a: 0,
+    h: 0.038,
+    prop: true,
+    supportOnly: true,
+  })
   let base = 0.038
   for (let j = 0; j < boxes; j++) {
     const w = 0.475 - 0.054 * j,
@@ -183,6 +173,64 @@ export function handTruck(r: Room, x: number, z: number, boxes: number) {
     base += h + 0.002
   }
   r.solids.push({ x, z: z - 0.11, w: 0.606, d: 0.256, a: 0, h: 1.27, prop: true })
+}
+
+// Assemble a double-sided gondola from three bays. Only the decks and
+// backs change length. Posts, slot spacing and ticket widths stay fixed.
+export function marketRack(
+  r: Room,
+  x: number,
+  z: number,
+  length: number,
+  paint: number,
+  rng: () => number,
+) {
+  const { part } = builder(r)
+  const post = 0.064,
+    pitch = (length - post) / 3
+  r.solids.push({ x, z, w: 0.96, d: length, a: 0, h: 1.912, prop: true })
+  for (let i = 0; i < 4; i++) {
+    const v = z + (i - 1.5) * pitch
+    part(x, 0.956, v, 0.96, 1.912, post, paint).profile = 'rackPost'
+    if (i < 3)
+      part(x, 0.95, z + (i - 1) * pitch, 0.854, 1.9, pitch - post, paint).profile = 'rackBack'
+  }
+  // The middle pair can sit one slot higher or lower. Derive this from
+  // the seeded run length without changing downstream layout rolls.
+  const offset = ((Math.floor(length * 100) % 3) - 1) * 0.05
+  for (let j = 0; j < 5; j++) {
+    const y = 0.235 + j * 0.4 + (j === 2 ? offset : 0)
+    for (let i = -1; i <= 1; i++) {
+      const deck = part(x, y, z + i * pitch, 0.96, 0.13, pitch - 0.002, paint)
+      deck.profile = 'rackShelf'
+      // Both faces use the same rail, so alternate the direction of the worn finish.
+      if ((i + j + Math.floor(length * 10)) & 1) deck.a = Math.PI
+    }
+    for (const side of [-1, 1]) {
+      const labels: number[] = []
+      for (let i = 0; i < 5; i++) {
+        if (rng() < 0.59) continue
+        const v = z + length * (rng() - 0.5) * 0.935
+        // Leave the joints between adjacent ticket channels clear.
+        if (Math.abs(Math.abs(v - z) - pitch / 2) < 0.047) continue
+        if (labels.some((other) => Math.abs(other - v) < 0.095)) continue
+        labels.push(v)
+        part(
+          x + side * 0.478,
+          y - 0.011,
+          v,
+          0.089,
+          0.039,
+          0.0025,
+          ivory,
+          M.Plastic,
+          false,
+          true,
+          (side * Math.PI) / 2,
+        ).profile = 'shelfTicket'
+      }
+    }
+  }
 }
 
 export function floorLamp(r: Room, x: number, z: number, tone: number) {
