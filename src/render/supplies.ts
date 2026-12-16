@@ -84,7 +84,13 @@ const el = (id: string) => document.getElementById(id)!
 export class Supplies {
   private models = names.map((_, i) => model(i))
   private items = new Map<Supply, T.Mesh<T.BufferGeometry, T.MeshBasicMaterial>>()
-  private pack = new Pack()
+  pack = new Pack()
+  onChange?: (raw: string, kind?: number) => void
+  restore(seed: number, raw: string) {
+    this.key = 'backrooms.supplies.' + seed
+    this.pack = Pack.load(raw)
+    this.near = undefined
+  }
   private key = ''
   private near?: Supply
   private inventory: Inventory
@@ -134,19 +140,18 @@ export class Supplies {
     if (!this.canTake || !this.near || !this.pack.take(this.near)) return false
     this.feedback(
       names[this.near.kind] + ' collected / ' + label(binds.physical('KeyI')) + ' Inventory',
+      this.near.kind,
     )
     this.near = undefined
     return true
   }
-  private feedback(text: string) {
+  private feedback(text: string, kind?: number) {
     this.effect()
     this.message = performance.now() + 2000
     el('find').hidden = false
     el('find').textContent = text
 
-    try {
-      localStorage.setItem(this.key, this.pack.save())
-    } catch {}
+    this.onChange?.(this.pack.save(), kind)
   }
   private useSlot(slot: number) {
     if (slot === 0) {

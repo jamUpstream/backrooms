@@ -519,6 +519,11 @@ export class Sound {
     const { puff } = this.breath.tick(dt, p.stamina, moving && p.running)
     if (puff) this.playBreath(puff)
   }
+  lineRing(pan: number) {
+    caption('Telephone ringing')
+    for (const offset of [0, 0.32])
+      for (const f of [443, 578, 903]) this.burst(f, 0.27, 0.25, 0, pan, 17, offset)
+  }
   pickup() {
     caption('Metallic click')
     this.burst(766, 0.195, 0.34, 0.09, -0.18, 1.4)

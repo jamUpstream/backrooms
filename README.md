@@ -8,6 +8,32 @@ A first-person exploration game by **jamUpstream**. You wake up on damp carpet u
 
 > **Flashing lights, glitches and sudden sounds.** Select **Yes** at the **Reduce flicker?** prompt to soften the lighting effects. You can also disable jump scares and entities in **Encounters**, or enable subtitles and rebind controls.
 
+## Continue a run
+
+Choose **New Game** with the displayed seed or type another unsigned seed. **Continue** opens the most recent valid save. **Load Game** lists the autosave and three manual slots with their previews. Use **Esc > Save / Load** during play. Export downloads JSON. Import into a manual slot. Replacing an occupied slot and deleting a slot require confirmation. Delete also removes its backup. Saves live in IndexedDB on the current browser and origin. Copy an export before clearing site data.
+
+The game requests a save each minute of play, on pause, on floor changes, when an objective advances and on hiding or leaving the tab. Chases, arrival scenes, camera scares, capture, moving into cover and passage transitions defer writes. A browser may terminate a tab before its final asynchronous write finishes. Use a manual slot before closing if you need an exact checkpoint. Resume skips the intro, restores the loaded inventory and grants at least 30 seconds without hunters. On a new run the bag for that seed remains available. A different seed has its own bag. The autosave is shared, so use a manual slot to keep multiple worlds.
+
+## Finding the way out
+
+Read the opening maintenance note. Follow the paired amber chevrons along the floor to a service stand. Face it and press **Space**. The objective pocket in **I** keeps fuses and the card separate from the nine regular slots. The devices are anchored to the generated room, outside the loose-prop simulation. Recovering or rebuilding a stand uses its original checked position.
+
+- **Fuse chain** connects three floors. Carry the fuses to the panel beside the exit.
+- **Deep descent** sends you through a level passage, then an internal staircase or ladder to a named sublevel. The card is on the way.
+- **Signal** has three red service telephones. Follow the spoken directions and text. Spoken directions use browser speech synthesis where available. Ordinary ringing phones still give the original unsettling replies.
+
+At the last door use **Space** or walk through. After Outside and credits, **Continue exploring** returns to the same seed with a completed objective. **New Game** advances to the next seed. The original rare door remains an independent shortcut with its own outcome and use flag.
+
+**World > Objective hints** offers None (opening note), Subtle (floor marks and the received instructions) and Clear (closer marks, next step in the journal and confirmation text). Signal calls always convey their directions. Bearings use the original forward direction as north. Select **Dev > Escape** to restart a chosen type, reach the current stand or door, complete a step, or erase the autosave. Other slots can be deleted individually.
+
+Press **J** to pause and open the field journal. Rebind it under Access, use button 16 on a standard gamepad if the browser exposes it, or choose Journal in the pause menu. Browse Levels, Creatures, Items & slips, Objective, Events and Stats. A new discovery takes an in-game photograph. Sightings count individual actors. Sustained observation reveals additional notes. Completion covers the eleven base levels, named storeys, special areas, Motion, Outside, creatures, supplies, slips, events and escape. Repeated visits count separately from completion.
+
+### Implementation notes
+
+The objective planner reads existing room geometry without changing the generation stream. It checks reciprocal passages, flood-fills the player footprint on a 25 cm grid, rejects occupied stands and checks the exit approach. It searches for the first passage at least 64, 76 or 88 metres away for Rare, Normal or Relentless respectively. Off uses the Normal route. All target positions clear a 61 metre straight-line exclusion zone. Later targets can be near their arrival point. The solver uses reversible connections and omits vents, one-way drops and switchbacks from required steps. They remain available for exploration. Run `npx vitest run tests/progress.test.ts` for the seed sweep. Call `validate(seed, kind, difficulty)` from `src/objectives/plan.ts` for one world.
+
+Persistent deltas cover moved and toppled props and locker hinge offsets. Fixed scenery doors retain their generated state. Collection IDs, remaining stack counts and objective steps are protected from eviction. See [the save schema](docs/SAVE_FORMAT.md) and [browser runs and limitations](PROGRESS_LOG.md).
+
 ## Exploring
 
 - Eleven connected environments and a hidden stop-motion world called **Motion**. One seed determines the layout, passages and rare exits. Try `2417` in **World** to explore the starting layout above.
@@ -82,6 +108,7 @@ See [the encounter review](ENTITY_LOG_2.md) for reproducible browser runs, hardw
 | Pick up, answer a phone, hide, or use a lift | Space |
 | Skip a sequence | Hold Space |
 | Flashlight / inventory | F / I |
+| Discovery journal | J |
 | Use battery / drink almond water | 1 / 2 |
 | Photo mode / save PNG | P / Enter |
 | Settings | Esc |

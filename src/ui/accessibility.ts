@@ -14,7 +14,7 @@ const save = (k: string, v: string) => {
   } catch {}
 }
 export const prefs = { steady: false, reduceGlitch: false, captions: false, bgm: true }
-export const binds = new Bindings()
+export const binds = new Bindings(true)
 export const action = (e: KeyboardEvent) => binds.action(e.code)
 let expiry = 0
 export function caption(text: string, duration = 2200) {

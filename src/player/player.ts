@@ -103,7 +103,7 @@ export class Player {
   wakeStrength = 0
   displacement = 0
   private untilWake = 0
-  private lowered = false
+  lowered = false
   private surgeDelay = 0
   running = false
   quietStep = false
@@ -144,7 +144,7 @@ export class Player {
     this.residualYaw *= 1 - blend
     this.residualPitch *= 1 - blend
   }
-  private height = 1.7
+  height = 1.7
   finishPassage(low: boolean) {
     this.glance = 0
     this.speed = this.immersion = this.wakeStrength = 0

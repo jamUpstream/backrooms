@@ -30,7 +30,7 @@ import { ExitDoor } from './outdoor/door'
 import { daylight } from './render/shade'
 import { disturbance } from './render/distortion'
 import { Disturbance, mark } from './entities/disturbance'
-import { Encounters, type Kind } from './entities/encounters'
+import { Encounters, Entity, type Kind } from './entities/encounters'
 import { preview, previews, hasPreview } from './entities/creatures/preview'
 import { spawnTest, clearTest, specimens } from './entities/testing'
 import { Cast } from './render/entities'
@@ -57,6 +57,7 @@ import {
 } from './render/shade'
 import {
   terrain,
+  wing,
   TURN,
   floorSeed,
   featureSide,
@@ -67,7 +68,18 @@ import {
   type Link,
   type SpecialWing,
 } from './gen/routes'
-import { Player } from './player/player'
+import { journal } from './ui/menus/journal'
+import { caught as recordCatch, events, entry, once, observe } from './journal/book'
+import { Vector3 } from 'three/webgpu'
+import { generate, pick } from './objectives/plan'
+import { advance, first, pocket, same } from './objectives/progress'
+import { ObjectiveView } from './render/objective'
+import { notice } from './ui/menus/archive'
+import { archive } from './save/client'
+import { emptyBook, safe, type Run, type Task } from './save/schema'
+import { Deltas, address } from './save/deltas'
+import { ArchiveMenu, picture } from './ui/menus/archive'
+import { Player, resolve } from './player/player'
 import { Traversal, eye, opening } from './player/travel'
 import { input } from './player/input'
 import { Menu, fail, el } from './ui/menu'
@@ -96,8 +108,15 @@ async function init() {
   const player = new Player()
   const cover = new Hiding()
   let propEvents = new PropEvents()
-  const swing = (x: number, z: number, a: number) =>
-    inMotion && motion ? motion.swing(x, z, a) : view.swing(x, z, a)
+  const swing = (x: number, z: number, a: number) => {
+    world.changes.put(
+      address(inMotion ? 12 : level, world.storey, Math.floor(x / 12), Math.floor(z / 12)),
+      'door:' + x + ':' + z,
+      [a],
+    )
+    return inMotion && motion ? motion.swing(x, z, a) : view.swing(x, z, a)
+  }
+  standby.changes = world.changes
   const chapters = new Arrivals(),
     chapter = el('chapter')
   const chapterKey = (seed: number) => 'backrooms.arrivals.' + seed
@@ -126,6 +145,14 @@ async function init() {
     comfort(effects.jumps.value as Comfort, prefs.steady, prefs.reduceGlitch)
   let stomp = 0
   function capture(actor: unknown) {
+    recordCatch(
+      book,
+      actor instanceof Appearance
+        ? actor.species
+        : actor instanceof Entity
+          ? actor.kind
+          : 'pursuer',
+    )
     const smiler = actor instanceof Appearance && actor.species === 'hunter'
     const started =
       smiler &&
@@ -133,7 +160,7 @@ async function init() {
         actor.species,
         comfortMode(),
         actor.seed,
-        !inMotion && encounters.time < encounters.grace,
+        loadMercy > 0 || (!inMotion && encounters.time < encounters.grace),
         !!(
           chapters.active ||
           intro.active ||
@@ -145,6 +172,7 @@ async function init() {
           audio?.phone.active
         ),
       )
+    if (started) once(book.events, events[9])
     if (!started) audio?.caught()
     else player.torch = false
     return started
@@ -214,7 +242,7 @@ async function init() {
       },
       dt,
       o,
-      !inMotion && encounters.time < encounters.grace,
+      loadMercy > 0 || (!inMotion && encounters.time < encounters.grace),
       emit,
     )
     const inspector = family.list.find((e) => e.inspectTime >= 2.2)
@@ -279,14 +307,15 @@ async function init() {
   let motion: Motion | undefined,
     inMotion = false,
     woodStep = 0
-  let site = rareExit(world.seed)
+  let site = rareExit(world.seed),
+    rareUsed = false
   let door: ExitDoor | undefined, outside: Dusk | undefined
   let glimpse: Glimpse | undefined, returnSpot: ReturnType<typeof exitReturn> | undefined
   let creditTime = 0
   let sceneryWorker: Worker | undefined
-  function prepareDusk(s: NonNullable<typeof site>) {
+  function prepareDusk(s: NonNullable<typeof site>, objective = false) {
     const seed = world.seed
-    if (motionDoor(seed, outcome.value as Outcome)) {
+    if (!objective && motionDoor(seed, outcome.value as Outcome)) {
       motion = new Motion(seed)
       motion.position.set(s.x, 0, s.z - 10)
       motion.set(0, 1)
@@ -418,7 +447,9 @@ async function init() {
     world.layer.position.y = 0
     if (l !== level || old.storey !== world.storey) audio?.reset(world.seed, l, world.storey)
     level = l
+    due = true
     encounters.transfer(world, !!spot || !!fall, !!recovery)
+    encounters.grace = Math.max(encounters.grace, loadMercy)
     cast.update(encounters)
     audio?.encounters([], player, false, 0)
     cover.reset(swing)
@@ -475,6 +506,7 @@ async function init() {
     audio.volume(menu.volume)
   }
   function open() {
+    autosave()
     player.releaseInput()
     audio?.volume(0)
     menu.show(world.seed, level, player, visited, world.storey)
@@ -498,9 +530,32 @@ async function init() {
     sound()
     controls.lock()
   }
-  function reset(seed: number, play = introOn.checked, debug = false) {
+  function reset(seed: number, play = introOn.checked, debug = false, restoring = false) {
+    seconds = loadMercy = 0
+    nextAuto = 60
+    frameTime = -1
+    due = false
+    files.thumbnail = ''
+    floorId = specialId = ''
+    book = emptyBook()
+    task = {
+      kind: pick(seed),
+      step: 0,
+      difficulty: encounters.mode === 'rare' ? 0 : encounters.mode === 'relentless' ? 2 : 1,
+      hints: [],
+    }
+    if (!restoring) itinerary()
+    cover.reset(swing)
+    world.changes = standby.changes = new Deltas()
+    if (!restoring && seed !== world.seed) {
+      discovered = 0
+      el('discovered').textContent = '0'
+      items.restore(seed, '')
+      inherit(seed)
+    }
     removeExterior()
     loadChapters(seed)
+    rareUsed = false
     site = rareExit(seed, debug)
     glimpse = returnSpot = undefined
     creditTime = 0
@@ -543,7 +598,7 @@ async function init() {
     clear()
     jump = undefined
     travel = new Traversal()
-    if (seed !== world.seed) {
+    if (seed !== world.seed || restoring) {
       visited.clear()
       visited.set(names[0], { level: 0, storey: 0, x: player.x, z: player.z })
     }
@@ -558,7 +613,7 @@ async function init() {
     audio?.resetBreathing(seed)
     audio?.reset(seed, level)
     pose = eye(player, seed, level)
-    resume()
+    if (!restoring && !loading) resume()
   }
   const menu = new Menu(view, player, reset, resume, save, (l, point, area, storey = 0) => {
     const dest = point ? (player.developer ? point : undefined) : visited.get(floorName(l, storey))
@@ -916,11 +971,537 @@ async function init() {
     clicked = true
   }
   const items = new Supplies(player, resume, () => audio?.pickup(), torchUsed)
+  let seconds = 0,
+    book = emptyBook(),
+    task: Task = { kind: pick(world.seed), step: 0, difficulty: 1, hints: [] }
+  let loadingRun: Run | undefined,
+    loadMercy = 0,
+    nextAuto = 60,
+    due = false,
+    frameTime = -1
+  const finish = el('finish') as HTMLDialogElement
+  const pocketLine = document.createElement('p')
+  pocketLine.id = 'pocket'
+  el('pages').after(pocketLine)
+  const guidance = el('guidance') as HTMLSelectElement
+  try {
+    guidance.value = localStorage.getItem('backrooms.guidance') ?? 'Subtle'
+  } catch {}
+  guidance.onchange = () => {
+    try {
+      localStorage.setItem('backrooms.guidance', guidance.value)
+    } catch {}
+  }
+  task.difficulty = encounters.mode === 'rare' ? 0 : encounters.mode === 'relentless' ? 2 : 1
+  let plan = generate(world.seed, task.kind, task.difficulty)
+  let escaping = false,
+    ringTime = 0
+  const objects = new ObjectiveView()
+  view.scene.add(objects.group)
+  function itinerary() {
+    plan = generate(world.seed, task.kind, task.difficulty)
+    ringTime = 0
+    autoExit = false
+    escaping = false
+    setPocket()
+  }
+  function setPocket() {
+    const carry = pocket(plan, task)
+    el('pocket').textContent = carry.length ? 'Service pocket / ' + carry.join('  +  ') : ''
+  }
+  function runPosition() {
+    return { x: player.x, z: player.z, level, storey: world.storey }
+  }
+  function closeToTask() {
+    const s = plan.steps[task.step]
+    if (
+      !s ||
+      jump ||
+      fall ||
+      inMotion ||
+      travel.active ||
+      travel.low ||
+      cover.active ||
+      !same(s, runPosition())
+    )
+      return false
+    const x = player.x - s.x,
+      z = player.z - s.z,
+      d = Math.hypot(x, z)
+    return (
+      d < 1.65 &&
+      (d < 0.64 || x * Math.sin(player.yaw) + z * Math.cos(player.yaw) > 0.37 * d) &&
+      (s.door || encounters.nav.sight(player, s, 1.1))
+    )
+  }
+  function complete() {
+    const s = plan.steps[task.step]
+    if (!s) return false
+    if (s.door) {
+      if (!door || !outside) notice('The passage is opening. Stay near the door.', 2500)
+      autoExit = true
+      return true
+    }
+    const line = advance(plan, task)!
+    const call = task.kind === 'Signal'
+    if (call && 'speechSynthesis' in window && menu.volume > 0) {
+      const voice = new SpeechSynthesisUtterance(line)
+      voice.lang = 'en-US'
+      voice.rate = 0.86
+      voice.pitch = 0.76
+      voice.volume = Math.min(1, menu.volume) * 0.62
+      speechSynthesis.cancel()
+      speechSynthesis.speak(voice)
+    }
+    setPocket()
+    notice(
+      s.label +
+        (call ? ' answered.' : ' secured.') +
+        (call || guidance.value === 'Clear' ? ' ' + line : ''),
+      call ? 9200 : 4300,
+    )
+    audio?.pickup()
+    due = true
+    return true
+  }
+  function moveToStep(auto = false) {
+    const s = plan.steps[task.step]
+    if (!s || !player.developer) return
+    if (inMotion) removeExterior()
+    clear()
+    cover.reset(swing)
+    const q = s.door ? { x: s.x, z: s.z + 1.16 } : s.path[Math.max(0, s.path.length - 5)]
+    jump = {
+      level: s.level,
+      ...q,
+      yaw: Math.atan2(q.x - s.x, q.z - s.z),
+      pitch: s.door ? -0.1 : -0.47,
+    }
+    standby.reset(world.seed, s.level, s.storey)
+    autoExit = auto
+    resume()
+  }
+  let autoExit = false
+  el('force').onclick = () => {
+    if (!player.developer) return
+    if (!inMotion) removeExterior()
+    task = {
+      ...task,
+      step: 0,
+      hints: [],
+      kind: (el('forceKind') as HTMLSelectElement).value as Task['kind'],
+    }
+    itinerary()
+    notice(task.kind + ' selected.')
+  }
+  el('nextItem').onclick = () => moveToStep()
+  el('completeStep').onclick = () => {
+    if (!player.developer) return
+    if (plan.steps[task.step]?.door) moveToStep(true)
+    else complete()
+  }
+  function finishMenu() {
+    due = true
+    finish.showModal()
+    if (document.pointerLockElement) document.exitPointerLock()
+  }
+  finish.oncancel = (e) => e.preventDefault()
+  el('explore').onclick = () => {
+    finish.close()
+    resume()
+  }
+  el('again').onclick = () => {
+    finish.close()
+    reset((world.seed + 1) >>> 0)
+  }
+
+  const folio = el('logbook') as HTMLDialogElement
+  const blockedDialog = () => folio.open || finish.open || files.dialog.open
+  function canSave() {
+    return (
+      !loading &&
+      !loadingRun &&
+      safe(
+        chasing() || !!(inMotion && motion?.company.hunters.some((h) => h.memory > motion!.time)),
+        !!(
+          intro.active ||
+          intro.dip > 0 ||
+          chapters.active ||
+          chapters.pending ||
+          jump ||
+          glimpse ||
+          fall ||
+          landing > 0 ||
+          travel.active ||
+          travel.low ||
+          cover.shifting ||
+          motion?.ascent.floating
+        ),
+        !!jumps.active,
+        !!recovery,
+      )
+    )
+  }
+  function snapshot(): Run {
+    const {
+      x,
+      z,
+      eye,
+      height,
+      yaw,
+      pitch,
+      lean,
+      roll,
+      battery,
+      stamina,
+      exhausted,
+      hasTorch,
+      torch,
+      lowered,
+    } = player
+    return {
+      seed: world.seed,
+      level,
+      storey: world.storey,
+      x,
+      z,
+      eye,
+      height,
+      yaw,
+      pitch,
+      lean,
+      roll,
+      battery,
+      stamina,
+      exhausted,
+      hasTorch,
+      torch,
+      lowered,
+      seconds,
+      clock,
+      deaths,
+      catches,
+      discoveries: discovered,
+      mercy: Math.max(loadMercy, encounters.grace - encounters.time, 0),
+      directory: [...visited],
+      seen: [...chapters.seen],
+      pack: items.pack.save(),
+      intro: !intro.active,
+      rareUsed,
+      cover: cover.origin,
+      changes: world.changes.snapshot(),
+      book,
+      task,
+      motion:
+        inMotion && motion && returnSpot
+          ? {
+              time: motion.time,
+              mounted: motion.ascent.mounted,
+              reveal: motion.ascent.reveal,
+              elapsed: motion.ascent.elapsed,
+              travelled: motion.ascent.travelled,
+              back: { level, storey: world.storey, x: returnSpot.x, z: returnSpot.z },
+            }
+          : null,
+    }
+  }
+  function restore(r: Run) {
+    reset(r.seed, false, false, true)
+    level = r.level
+    world.reset(r.seed, level, r.storey)
+    world.changes = standby.changes = new Deltas(r.changes)
+    const {
+      x,
+      z,
+      eye: eyeHeight,
+      height,
+      yaw,
+      pitch,
+      lean,
+      roll,
+      battery,
+      stamina,
+      exhausted,
+      hasTorch,
+      torch,
+      lowered,
+    } = r
+    Object.assign(player, {
+      x,
+      z,
+      eye: eyeHeight,
+      height,
+      yaw,
+      pitch,
+      lean,
+      roll,
+      battery,
+      stamina,
+      exhausted,
+      hasTorch,
+      torch,
+      lowered,
+    })
+    visited.clear()
+    for (const [key, f] of r.directory) visited.set(key, f)
+    chapters.seen = new Set(r.seen)
+    seconds = r.seconds
+    clock = r.clock
+    book = r.book
+    task = r.task
+    const currentFloor = r.motion ? 'Motion' : floorName(level, r.storey)
+    floorId = book.places.some((e) => e.id === currentFloor) ? currentFloor : ''
+    specialId = 'restored'
+    lastWalk = runPosition()
+    rareUsed = r.rareUsed
+    if (rareUsed) site = undefined
+    intro.owned = r.hasTorch
+    itinerary()
+    discovered = r.discoveries
+    el('discovered').textContent = String(discovered)
+    deaths = r.deaths
+    catches = r.catches
+    setFatalFalls(deaths)
+    el('deaths').textContent = String(deaths)
+    el('catches').textContent = String(catches)
+    items.restore(r.seed, r.pack)
+    encounters.transfer(world, false, true)
+    loadMercy = encounters.grace = Math.max(30, r.mercy)
+    nextAuto = seconds + 60
+    view.setLevel(level, r.seed, r.storey)
+    audio?.reset(r.seed, level, r.storey)
+    canvas.setAttribute('aria-label', floorName(level, r.storey))
+    menu.dismissWelcome()
+    loadingRun = r
+    if (r.motion) {
+      motion = new Motion(r.seed)
+      if (r.motion.mounted) motion.ascent.visitDeck()
+      motion.time = r.motion.time
+      const { elapsed, travelled, reveal } = r.motion
+      Object.assign(motion.ascent, { elapsed, travelled, reveal })
+      motion.set(23, 1)
+      view.prepareExterior(motion)
+      view.scene.add(motion)
+      world.layer.visible = false
+      view.camera.far = 150
+      view.camera.updateProjectionMatrix()
+      returnSpot = { ...exitReturn(r.seed, { ...SPAWN, i: 0, j: 0 }), ...r.motion.back }
+      inMotion = true
+      miniature.value = 1
+      motion.play(0, player, encounters, true, true)
+      canvas.setAttribute('aria-label', 'Motion')
+    }
+    canvas.style.opacity = '0'
+    if (!loading) resume()
+  }
+  function settle(r: Run) {
+    const walls = inMotion && motion ? motion.plan.solids : world.solids
+    if (inMotion && motion)
+      for (const key of world.changes.chunks.keys()) {
+        if (key.startsWith('12/'))
+          world.changes.replay(
+            key,
+            [],
+            100,
+            () => {},
+            (x, z, a) => motion?.swing(x, z, a),
+          )
+      }
+    if (!r.cover || !cover.restore(r.cover, walls, swing)) {
+      if (!r.motion?.mounted)
+        for (let i = 0; i < 5; i++) for (const b of walls) if (!b.supportOnly) resolve(player, b)
+    }
+    pose = eye(player, r.seed, level, r.storey)
+    if (motion && inMotion) pose.y = player.eye + motion.ascent.height(player.x, player.z)
+    canvas.style.opacity = ''
+    canvas.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 520 })
+    loadingRun = undefined
+  }
+  const files = new ArchiveMenu(
+    () => loading,
+    canSave,
+    snapshot,
+    (r) => {
+      restore(r)
+      if (loading) el('begin').click()
+    },
+  )
+  function autosave() {
+    due = true
+    if (canSave() && files.thumbnail) {
+      due = false
+      nextAuto = seconds + 60
+      void files.write(0)
+    }
+  }
+  window.addEventListener('pagehide', autosave)
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) autosave()
+  })
+  items.onChange = (raw, kind) => {
+    if (kind === 0 || kind === 1) once(book.goods, kind === 0 ? 'Battery' : 'Almond water')
+    due = true
+    void archive({ op: 'pack', slot: world.seed, raw }).catch(files.error)
+  }
+  function inherit(seed: number) {
+    const current = items.pack
+    void archive<string | undefined>({ op: 'legacy', slot: seed })
+      .then((raw) => {
+        if (world.seed === seed && current === items.pack && !loadingRun) {
+          if (raw) items.restore(seed, raw)
+          else {
+            try {
+              const prior = localStorage.getItem('backrooms.supplies.' + seed)
+              if (prior) items.restore(seed, prior)
+            } catch {}
+          }
+        }
+      })
+      .catch(files.error)
+  }
+  inherit(world.seed)
+
+  let floorId = '',
+    specialId = '',
+    lastWalk = runPosition()
+  const seenActors = new WeakMap<object, number>()
+  const shots = new Vector3()
+  function portrait(x: number, y: number, z: number) {
+    shots.set(x, y, z).project(view.camera)
+    const c = document.createElement('canvas')
+    c.width = 144
+    c.height = 108
+    const ctx = c.getContext('2d')!
+    const w = canvas.width,
+      h = canvas.height,
+      d = Math.hypot(player.x - x, player.z - z)
+    const size = Math.min(h, (0.56 * h * 4) / Math.max(d, 1))
+    ctx.filter = 'grayscale(1) contrast(2.1) brightness(1.25)'
+    ctx.drawImage(
+      canvas,
+      Math.max(0, Math.min(w - size, ((shots.x + 1) * w) / 2 - size / 2)),
+      Math.max(0, Math.min(h - size, ((1 - shots.y) * h) / 2 - size / 2)),
+      size,
+      size,
+      0,
+      0,
+      144,
+      108,
+    )
+    return c.toDataURL('image/jpeg', 0.7)
+  }
+  function record(dt: number) {
+    if (intro.active || jump || fall || recovery || player.photo || chapters.active) return
+    if (glimpse && (motion || glimpse.time < 5)) return
+    const current = runPosition()
+    const id = glimpse ? 'Outside' : inMotion ? 'Motion' : floorName(level, world.storey)
+    const i = Math.floor(player.x / 12),
+      j = Math.floor(player.z / 12)
+    const tile = world.tiles.get(i + ',' + j)
+    const area = !level && !world.storey ? wing(world.seed, i, j) : 'classic'
+    const room = glimpse
+      ? ''
+      : inMotion
+        ? motion?.ascent.mounted
+          ? 'Floating Castle'
+          : ''
+        : (tile?.scene ?? (hallAt(world.seed, i, j) ? 'Vast hall' : area === 'classic' ? '' : area))
+    if (id !== floorId) {
+      entry(book.places, id, () => picture(canvas)).count++
+      floorId = id
+      specialId = ''
+    } else if (!glimpse && !travel.active && !cover.active) {
+      const d = Math.hypot(player.x - lastWalk.x, player.z - lastWalk.z)
+      if (d < 0.6) book.distance += d
+    }
+    lastWalk = current
+    if (
+      room &&
+      room !== specialId &&
+      (specialId !== 'restored' || !book.places.some((e) => e.id === room))
+    )
+      entry(book.places, room, () => picture(canvas)).count++
+    specialId = room
+    if (player.hasTorch) once(book.goods, 'Flashlight')
+    if (items.pack.count[0]) once(book.goods, 'Battery')
+    if (items.pack.count[1]) once(book.goods, 'Almond water')
+    if (audio?.phone.active) once(book.events, events[0])
+    if (encounters.visits.active?.phase === 'wait') once(book.events, events[6])
+    if (glimpse) return
+    for (const e of [...encounters.list, ...family.list]) {
+      if (
+        e.test ||
+        (e.kind === 'echo'
+          ? !travel.step || Math.hypot(player.x - e.x, player.z - e.z) > 18
+          : !e.observed) ||
+        (e instanceof Appearance && e.reveal < 0.05)
+      )
+        continue
+      const key = e instanceof Appearance ? e.species : e.kind
+      const time = seenActors.get(e) ?? 0
+      seenActors.set(e, time + dt)
+      if (time > 1.2 && e.state !== 'retreat' && e.state !== 'chase') continue
+      const y = e instanceof Appearance ? e.site.y + e.form.height * 0.54 : e.form.height * 0.54
+      observe(
+        book,
+        key,
+        () => portrait(e.x, y, e.z),
+        time === 0,
+        time > 0.48,
+        e.state,
+        e.roof === undefined,
+      )
+    }
+    if (inMotion && motion)
+      for (const p of motion.company.figures) {
+        const d = Math.hypot(player.x - p.x, player.z - p.z)
+        if (
+          d > 19 ||
+          (player.x - p.x) * Math.sin(player.yaw) + (player.z - p.z) * Math.cos(player.yaw) <
+            d * 0.76 ||
+          !motion.plan.nav.sight(player, p, 1)
+        )
+          continue
+        const key = p.enemy ? 'pursuer' : 'puppet'
+        const time = seenActors.get(p) ?? 0
+        seenActors.set(p, time + dt)
+        observe(book, key, () => portrait(p.x, 1, p.z), time === 0, time > 0.48, '')
+      }
+  }
+  function openJournal() {
+    if (
+      loading ||
+      loadingRun ||
+      intro.active ||
+      glimpse ||
+      recovery ||
+      jump ||
+      fall ||
+      chapters.active ||
+      jumps.active ||
+      document.querySelector('dialog[open]')
+    )
+      return
+    player.releaseInput()
+    const paused = menu.opened
+    audio?.volume(0)
+    journal(snapshot(), plan, guidance.value, () => {
+      if (!paused) resume()
+    })
+    if (document.pointerLockElement) document.exitPointerLock()
+  }
+  el('readBook').onclick = openJournal
+  window.addEventListener('keydown', (e) => {
+    if (action(e) !== 'KeyJ' || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return
+    if (folio.open) folio.close()
+    else openJournal()
+  })
   const scare = new Scare()
   const controls = input(
     canvas,
     player,
     () =>
+      blockedDialog() ||
       items.dialog.open ||
       refresh.open ||
       menu.opened ||
@@ -943,7 +1524,7 @@ async function init() {
       })
     },
     torchUsed,
-    () => items.take(),
+    () => (closeToTask() ? complete() : items.take()),
     () => loading || !!chapters.active || intro.active || !!fall || !!recovery || !!glimpse,
   )
   el('exitDebug').onclick = () => {
@@ -987,15 +1568,20 @@ async function init() {
   progress(100, 'Ready')
   el('slow').hidden = true
   el('stage').hidden = true
+  el('startActions').hidden = false
   el('begin').hidden = false
   await new Promise<void>((resolve) => {
+    const titleSeed = el('titleSeed') as HTMLInputElement
+    titleSeed.oninput = () => (titleSeed.value = titleSeed.value.replace(/\D/g, ''))
     el('begin').onclick = () => {
+      if (!loadingRun && titleSeed.value !== '' && Number(titleSeed.value) !== world.seed)
+        reset(Number(titleSeed.value) >>> 0)
       // Fullscreen consumes the first gesture. The flicker answer supplies
       // a fresh gesture for pointer lock and audio, even in a restricted embed.
       if (!document.fullscreenElement && document.fullscreenEnabled) {
         void document.documentElement.requestFullscreen?.().catch(() => {})
       }
-      el('begin').hidden = el('safety').hidden = true
+      el('startActions').hidden = el('begin').hidden = el('safety').hidden = true
       el('flickerChoice').hidden = false
       el(prefs.steady ? 'flickerYes' : 'flickerNo').focus()
     }
@@ -1025,7 +1611,7 @@ async function init() {
       menu.opened,
       !!chapters.active || !!fall || !!jump || intro.active || !!recovery || !!glimpse,
     )
-    if (refresh.open || items.dialog.open) {
+    if (blockedDialog() || refresh.open || items.dialog.open) {
       pacing.due(now, true)
       last = now
       return
@@ -1041,7 +1627,11 @@ async function init() {
       return
     }
 
-    if (!world.ready && (world.coverage < 4.5 || intro.active)) return
+    if (loadingRun) {
+      if (!inMotion && !world.ready && world.coverage < 5) return
+      settle(loadingRun)
+    }
+    if (!inMotion && !world.ready && (world.coverage < 4.5 || intro.active)) return
     if (canvas.style.visibility) canvas.style.visibility = ''
     visibility.value = Math.min(world.coverage, visibility.value + dt * 23)
     hallFade.value += (Number(world.span > 0) - hallFade.value) * (1 - Math.exp(-dt * 2.4))
@@ -1051,24 +1641,35 @@ async function init() {
     player.sprintSeconds = encounters.mode === 'off' ? 9 : 7
     let playing = false
     if (standby.error) throw Error(standby.error)
-    const here =
-      site &&
-      exitOn.checked &&
-      !level &&
-      !world.storey &&
+    const end = plan.steps[task.step]
+    const exitHere =
+      end?.door &&
+      same(end, runPosition()) &&
+      !inMotion &&
       !jump &&
       !fall &&
       !recovery &&
       !intro.active
+    const here = exitHere
+      ? { x: end.x, z: end.z, i: Math.floor(end.x / 12), j: Math.floor(end.z / 12) }
+      : site &&
+          exitOn.checked &&
+          !level &&
+          !world.storey &&
+          !jump &&
+          !fall &&
+          !recovery &&
+          !intro.active
         ? site
         : undefined
     const range = here ? Math.hypot(here.x - player.x, here.z - player.z) : Infinity
+    if (autoExit && !jump && !glimpse && range > 2) autoExit = false
     if (!glimpse && !inMotion) {
       if (here && range < 27) {
         if (!door) {
           door = new ExitDoor(here, world.seed)
           view.scene.add(door)
-          prepareDusk(here)
+          prepareDusk(here, !!exitHere)
         }
         door.set(0, player.torch, motion ? clock : undefined)
         daylight.value.set(here.x, here.z, 0, motion ? 2 : 1)
@@ -1121,9 +1722,7 @@ async function init() {
         player.releaseInput()
         holding = false
         pose = clip.origin
-        try {
-          localStorage.setItem(chapterKey(world.seed), JSON.stringify([...chapters.seen]))
-        } catch {}
+        due = true
       }
     } else if (glimpse && (outside || motion) && door && returnSpot) {
       const g = glimpse,
@@ -1157,6 +1756,7 @@ async function init() {
         if (frameDone) {
           woodStep = 0
           inMotion = true
+          due = true
           player.finishPassage(false)
           player.releaseInput()
           player.x = start.x
@@ -1174,16 +1774,15 @@ async function init() {
           glimpse = site = undefined
           holding = false
           el('discovered').textContent = String(++discovered)
-          try {
-            localStorage.setItem('backrooms.discovered', String(discovered))
-          } catch {}
+          due = true
           canvas.setAttribute('aria-label', 'Motion')
         }
       } else audio?.daylight(world.seed, 0, g.time, frame.walk, frame.fade)
       if (frameDone && !motion) {
         const finish =
-          (ending.value === 'always' || (ending.value === 'rare' && outsideEnds(world.seed))) &&
-          !g.skipped
+          escaping ||
+          ((ending.value === 'always' || (ending.value === 'rare' && outsideEnds(world.seed))) &&
+            !g.skipped)
         creditTime += delta
         if (finish) {
           credits.hidden = false
@@ -1199,9 +1798,7 @@ async function init() {
           view.camera.updateProjectionMatrix()
           audio?.resetBreathing(world.seed)
           el('discovered').textContent = String(++discovered)
-          try {
-            localStorage.setItem('backrooms.discovered', String(discovered))
-          } catch {}
+          due = true
           recovery = {
             time: 1.44,
             target,
@@ -1215,13 +1812,20 @@ async function init() {
             player.yaw = 0
             player.pitch = -0.13
             player.lean = player.roll = 0
-            arrive(level)
+            arrive(escaping ? 0 : level)
             until = 0
             recovery = undefined
             pose = eye(player, world.seed, level)
             player.releaseInput()
             grade.value.w = 1
-            if (finish) open()
+            if (escaping) {
+              advance(plan, task)
+              escaping = false
+              setPocket()
+              site = rareUsed ? undefined : rareExit(world.seed)
+              audio?.volume(0)
+              finishMenu()
+            } else if (finish) open()
           }
         }
       }
@@ -1333,6 +1937,7 @@ async function init() {
       }
       grade.value.w = 1 - ease(t, 1.03, 1.68)
       if (t >= 1.68 && 'exit' in target) {
+        once(book.events, events[8])
         deaths++
         setFatalFalls(deaths)
         el('deaths').textContent = String(deaths)
@@ -1493,7 +2098,7 @@ async function init() {
           )
         }
         const hit =
-          motion.play(dt, player, encounters, cover.hidden) ||
+          motion.play(dt, player, encounters, cover.hidden, loadMercy > 0) ||
           watch(
             dt,
             cover.active,
@@ -1678,7 +2283,10 @@ async function init() {
             !hint &&
             audio?.phone.reachable(player, world.solids)
           ) {
-            if (tap) audio.phone.answer()
+            if (tap) {
+              audio.phone.answer()
+              once(book.events, events[7])
+            }
             hint = tap ? '' : 'Space  /  Answer telephone'
           } else if (!travel.low && !hint)
             hint = cover.update(
@@ -1778,6 +2386,7 @@ async function init() {
                   (e) => e.enemy && Math.hypot(player.x - e.x, player.z - e.z) < 13,
                 ),
             )
+            if (fallen) once(book.events, events[fallen === 'carton' ? 2 : 1])
             if (fallen) caption(fallen === 'carton' ? 'A box tumbles down' : 'A chair tips over')
             audio?.encounters(
               encounters.list,
@@ -1794,6 +2403,8 @@ async function init() {
               }
             if (hit && jumps.start('disturbance', comfortMode(), world.seed, false, false)) {
               const event = scare.event(level, tension.variation)
+              if (comfortMode() !== 'off')
+                once(book.events, events[event === 'steam' ? 3 : event === 'wings' ? 4 : 5])
               if (comfortMode() === 'reduced') audio?.sting(sting(world.seed, 'reduced'))
               else if (comfortMode() === 'full') {
                 if (event) audio?.surprise(event, tension.side)
@@ -1852,11 +2463,15 @@ async function init() {
       !recovery &&
       !fall &&
       !jump &&
-      player.keys.has('KeyW') &&
+      (player.keys.has('KeyW') || escaping || autoExit) &&
       Math.abs(player.rearAngle) < 0.01 &&
-      entering(here, pose)
+      (entering(here, pose) || (exitHere && range < 1.65 && (escaping || autoExit)))
     ) {
       clear()
+      autoExit = false
+      escaping = !!exitHere
+      if (!escaping) rareUsed = true
+      if (escaping) standby.reset(world.seed, 0, 0)
       creditTime = 0
       glimpse = new Glimpse(here, pose, world.seed)
       returnSpot = exitReturn(world.seed, here)
@@ -1946,6 +2561,53 @@ async function init() {
         !cover.active &&
         !travel.active,
     )
+    objects.update(
+      plan,
+      task.step,
+      world.seed,
+      runPosition(),
+      guidance.value,
+      !inMotion && !glimpse && !intro.active && !jump && !recovery && !fall,
+    )
+    if (
+      !menu.opened &&
+      !intro.active &&
+      !jump &&
+      !fall &&
+      !recovery &&
+      !glimpse &&
+      !chapters.active &&
+      !player.photo &&
+      !inMotion
+    ) {
+      if (!task.hints.length && seconds > 3) {
+        const hint = first(plan)
+        task.hints.push(hint)
+        notice(hint, 10500)
+      }
+      if (end && same(end, runPosition())) {
+        if (
+          task.kind === 'Signal' &&
+          !end.door &&
+          clock >= ringTime &&
+          Math.hypot(end.x - player.x, end.z - player.z) < 20
+        ) {
+          once(book.events, events[0])
+          ringTime = clock + 4
+          audio?.lineRing(Math.sin(player.yaw - Math.atan2(player.x - end.x, player.z - end.z)))
+        }
+        if (closeToTask())
+          hint = autoExit
+            ? 'Opening passage...'
+            : label(binds.physical('Space')) +
+              ' / ' +
+              (end.door
+                ? 'Open exit passage'
+                : task.kind === 'Signal'
+                  ? 'Answer ' + end.label
+                  : 'Take ' + end.label)
+      }
+    }
     if (prefs.steady) disturbance.value.set(0, 0, 0, 0)
     const cam = view.camera
     const point = player.photo && cameraTrip ? cameraTrip : pose
@@ -1973,6 +2635,16 @@ async function init() {
     }
     audio?.simplify(view.quality === 5)
     view.draw(clock, player)
+    if (!menu.opened && !document.hidden) {
+      record(dt)
+      seconds += dt
+      loadMercy = Math.max(0, loadMercy - dt)
+      if (canSave() && (seconds >= frameTime || due || seconds >= nextAuto)) {
+        files.thumbnail = picture(canvas)
+        frameTime = seconds + 4
+      }
+      if (due || seconds >= nextAuto) autosave()
+    }
     frames++
     if (now - from >= 500) {
       fps = Math.round((1000 * frames) / (now - from))

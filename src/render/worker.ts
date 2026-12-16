@@ -28,6 +28,7 @@ self.onmessage = ({ data }: MessageEvent<Job>) => {
       x,
       z,
       solids: center.solids.filter((b) => b.mobile === undefined),
+      scene: center.scene,
       supply: supply(seed, center),
       phone:
         center.oddity === 'telephone'

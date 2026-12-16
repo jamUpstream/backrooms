@@ -13,6 +13,7 @@ interface Data {
   epoch: number
   x: number
   z: number
+  scene?: string
   phone?: { x: number; z: number }
   supply?: import('../player/supplies').Supply
   surfaces: Patch[]
@@ -34,7 +35,12 @@ function distance(px: number, pz: number, x: number, z: number) {
     Math.max(0, Math.abs(pz - (z + 0.5) * SIZE) - SIZE / 2),
   )
 }
+import { address, Deltas } from '../save/deltas'
 export class World {
+  changes = new Deltas()
+  private chunk(x: number, z: number) {
+    return address(this.level, this.storey, x, z)
+  }
   readonly layer = new Group()
   tiles = new Map<string, Tile>()
   private queue: Data[] = []
@@ -44,7 +50,14 @@ export class World {
   private shadowsDirty = false
   simulate(dt: number, from: Point, to: Point, impact?: Impact) {
     this.physics.step(dt, from, to, impact)
-    for (const { moving, phone } of this.tiles.values()) {
+    for (const { x, z, moving, phone } of this.tiles.values()) {
+      moving.props.forEach(({ body: b, dirty, spec }, i) => {
+        if (dirty)
+          this.changes.put(this.chunk(x, z), spec.kind + i, [
+            ...b.position.toArray(),
+            ...b.quaternion.toArray(),
+          ])
+      })
       if (moving.props.some((p) => p.dirty) && moving.sync(phone)) this.shadowsDirty = true
     }
     if (!this.shadowsDirty) return
@@ -115,6 +128,7 @@ export class World {
           solids: solids.filter((b) => !b.supportOnly),
           overhead,
           surfaces,
+          scene: data.scene,
           phone: data.phone,
           supply: data.supply,
           lamps,
@@ -123,6 +137,19 @@ export class World {
           moving,
           remove: this.view.add(batch, this.layer, moving),
         })
+        this.changes.replay(
+          this.chunk(x, z),
+          solids,
+          h,
+          (id, v) => {
+            const b = moving.props.find((p, i) => p.spec.kind + i === id)?.body
+            if (!b) return
+            b.position.set(v[0], v[1], v[2])
+            b.quaternion.set(v[3], v[4], v[5], v[6])
+            b.updateAABB()
+          },
+          (x, z, a) => this.view.swing(x, z, a),
+        )
         if (moving.props.length) {
           moving.sync(data.phone)
           moving.shade(moving.props)

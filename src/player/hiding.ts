@@ -107,6 +107,19 @@ export function entrance(p: Point & { yaw: number; pitch?: number }, solids: Rec
 
 export class Hiding {
   private session?: { spot: Spot; origin: Pose; progress: number; leaving: boolean; hold: boolean }
+  get origin() {
+    return this.session?.origin ?? null
+  }
+  get shifting() {
+    return !!this.session && (this.session.progress < 1 || this.session.leaving)
+  }
+  restore(origin: Pose, solids: Rect[], swing: Swing) {
+    const spot = entrance(origin, solids)
+    if (!spot) return false
+    this.session = { spot, origin, progress: 1, leaving: false, hold: false }
+    if (spot.kind === 'locker') swing(spot.pivot.x, spot.pivot.z, -spot.rest)
+    return true
+  }
   get locker() {
     return this.session?.spot.kind === 'locker' &&
       this.session.progress === 1 &&

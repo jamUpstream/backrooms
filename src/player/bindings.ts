@@ -19,15 +19,27 @@ export const actions: Record<string, string> = {
   ArrowRight: 'Turn right',
   ArrowUp: 'Look up',
   ArrowDown: 'Look down',
+  KeyJ: 'Journal',
 }
 export const label = (key: string) => key.replace(/^(Key|Digit)/, '').replace('ShiftLeft', 'Shift')
 export class Bindings {
-  keys = Object.keys(actions)
-  slots = [...this.keys]
+  keys: string[]
+  slots: string[]
+  constructor(journal = false) {
+    this.keys = Object.keys(actions).filter((k) => journal || k !== 'KeyJ')
+    this.slots = [...this.keys]
+  }
   restore(saved: unknown) {
     if (!Array.isArray(saved)) return
     // Older saves kept a separate pickup slot just before Inventory.
     const slots = [...saved]
+    if (this.keys.includes('KeyJ') && slots.length === this.keys.length - 1) slots.push('KeyJ')
+    if (
+      slots.length === this.keys.length &&
+      slots[this.keys.indexOf('KeyI')] === 'Space' &&
+      slots.at(-1) === 'ArrowDown'
+    )
+      slots.push('KeyJ')
     if (slots.length === this.keys.length + 1) slots.splice(this.keys.indexOf('KeyI'), 1)
     if (slots.length === this.keys.length) slots.forEach((code, i) => this.assign(i, code))
   }
@@ -70,6 +82,7 @@ export function padKeys(pad: Pick<Gamepad, 'buttons' | 'axes'>) {
     'KeyP',
     'Digit1',
     'Digit2',
+    'KeyJ',
   ]
   keys.forEach((key, i) => {
     if (pad.buttons[i]?.pressed) set.add(key)
