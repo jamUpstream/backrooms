@@ -33,7 +33,8 @@ it("replays 100 seeds and validates both aisles, back panels and free-standing r
         count++;
         expect(bays(b)).toBeGreaterThanOrEqual(2);
         expect(bays(b)).toBeLessThanOrEqual(12);
-        expect(b.d / bays(b)).toBeCloseTo(0.367);
+        expect(b.d / bays(b)).toBeCloseTo(0.44);
+        expect(b.h).toBe(2);
         const zone = aisle(b);
         expect(r.solids.filter((o) => o !== b && overlaps(zone, o))).toEqual(
           [],
@@ -106,8 +107,8 @@ function locker(double = false, a = 0): Rect {
     z: 0,
     a,
     w: double ? 0.94 : 0.47,
-    d: 1.468,
-    h: 1.846,
+    d: 1.76,
+    h: 2,
     bank: { seed: 17, count: 4, double },
     shelter: "locker",
   };

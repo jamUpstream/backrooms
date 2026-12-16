@@ -1,4 +1,5 @@
 import type { Appearance } from '../entities/peekers/family'
+import { ventHeight } from '../props/lockers/placement'
 import { sculpt } from './glitch/faces'
 import type { Rig } from '../entities/peekers/rig'
 import { inversion } from '../ai/poolListener'
@@ -1410,7 +1411,8 @@ export class Body {
         0.023,
       )
       const hx = side * 0.277 + 0.021 * Math.sin(this.t * 1.16 + side)
-      const hy = hip - 0.478 + 0.066 * side + 0.034 * Math.sin(gait * tau + side)
+      const hy =
+        hip + 0.16 * e.ventLook - 0.478 + 0.066 * side + 0.034 * Math.sin(gait * tau + side)
       const hz = -0.081 - z * 0.31
       const sy = h + side * 0.043
       const {
@@ -2263,7 +2265,8 @@ export class Body {
       e.kind === 'watcher' && !e.form.large && nav.space.level < 4
         ? 0.166 * (1 - T.MathUtils.smoothstep(edge, 0.26, 0.91))
         : 0
-    this.duck = duck / e.form.y
+    const peer = T.MathUtils.smoothstep(e.ventLook, 0, 1)
+    this.duck = Math.max(duck / e.form.y, peer * Math.min(0.32, 2.01 - ventHeight / e.form.y))
     this.mesh.scale.set(e.form.x, e.form.y, e.form.z)
     if (e.alpha < 1) {
       if (!this.translucent) {

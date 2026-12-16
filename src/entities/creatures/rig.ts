@@ -89,7 +89,7 @@ export function heavy(stride: number, t: number, reach = 0) {
 }
 // The fixed grip plane is local Y=2.79. Swing arcs are measured from distance
 // travelled, so a stance point cancels translation along the direction of travel.
-export function spindle(stride: number, t: number, reach = 0, wall?: Joint) {
+export function spindle(stride: number, t: number, reach = 0, wall?: Joint, ground = false) {
   const cycle = stride / 1.18,
     a = cycle * 2 * Math.PI
   const top = j(0.044 * Math.sin(a), 2.19 + 0.053 * Math.cos(a * 2), 0)
@@ -113,19 +113,25 @@ export function spindle(stride: number, t: number, reach = 0, wall?: Joint) {
     const z = 1.18 * (phase - 0.305 - u * u * (3 - 2 * u))
     const grip = bend(
       shoulder,
-      j(side * 0.458, 2.79 - 0.124 * Math.sin(Math.PI * u), z),
+      ground
+        ? j(
+            side * (0.21 + 0.05 * Math.cos(a)),
+            1.62 + 0.13 * side * Math.sin(a),
+            -0.22 + 0.18 * side * Math.cos(a),
+          )
+        : j(side * 0.458, 2.79 - 0.124 * Math.sin(Math.PI * u), z),
       0.46,
       j(side, 0.1, 0.31),
       0.034,
       0.017,
     )
-    if (!u) rig.palms.push(grip)
+    if (!ground && !u) rig.palms.push(grip)
     for (const sign of [-1, 1])
       link(grip, j(grip.x + sign * 0.075, grip.y, grip.z + 0.054), 0.016, 0.005, 'finger')
     const root = link(spine, j(spine.x + side * 0.115, spine.y - 0.034, spine.z), 0.033, 0.029)
     const leg = bend(
       root,
-      j(side * 0.245 + 0.057, 0.798 + 0.053 * side * Math.sin(a), 0.276),
+      j(side * 0.245 + 0.057, 0.798 + 0.053 * side * Math.sin(a), ground ? 0.118 : 0.276),
       0.438,
       j(side * 0.25, 0, -1),
       0.03,
@@ -133,13 +139,18 @@ export function spindle(stride: number, t: number, reach = 0, wall?: Joint) {
     )
     const foot = bend(
       leg,
-      j(side * 0.354, 0.04 + 0.135 * Math.sin(Math.PI * u), z),
+      j(side * 0.354, (ground ? 0.012 : 0.04) + 0.135 * Math.sin(Math.PI * u), z),
       0.505,
       j(-side * 0.13, 0.14, 1),
       0.022,
       0.012,
     )
     rig.feet.push(foot)
+    if (ground) {
+      // Long toes stay in a fixed stance until the foot lifts.
+      for (const fork of [-1, 1])
+        link(foot, j(foot.x + fork * 0.057, foot.y - 0.012, foot.z - 0.132), 0.014, 0.004, 'finger')
+    }
     const elbow = bend(
       shoulder,
       j(side * 0.657, 1.48 + 0.156 * side * Math.cos(a), -0.12),

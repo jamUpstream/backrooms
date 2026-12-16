@@ -1,6 +1,14 @@
 import { distance, heading, point, type Point } from '../../ai/navigation'
 import { Appearance } from '../peekers/family'
-import { ceiling, dimensions, floor, reserved, smile, type Field } from '../peekers/sites'
+import {
+  ceiling,
+  dimensions,
+  floor,
+  reserved,
+  smile,
+  type Field,
+  type Support,
+} from '../peekers/sites'
 
 export const previews = ['smiler', 'follower', 'hunter', 'spindle', 'heavy'] as const
 type Preview = (typeof previews)[number]
@@ -15,6 +23,7 @@ export function preview(
   k: Preview,
   seed: number,
   range: number,
+  support: Support = 'ground',
 ) {
   const n = f.nav
   for (const d of new Set([range, 5, 3.5, 2.6])) {
@@ -25,14 +34,19 @@ export function preview(
       if (!tile || reserved(f, q) || !n.sight(p, q, 1.36)) continue
       const y = floor(f, q)
       const tall = k === 'spindle'
-      const fit = tall ? Math.min(1.62, (tile.h - y - 0.05) / 2.79) : smile(k) ? 1.38 : 1.08
+      const fit = tall
+        ? Math.min(support === 'ground' ? 1.16 : 1.62, (tile.h - y - 0.05) / 2.79)
+        : smile(k)
+          ? 1.38
+          : Math.min(1.4, (tile.h - y - 0.05) / 2.18)
       if (fit < 0.6) continue
-      for (const scale of [fit, fit * 0.8, fit * 0.63]) {
-        if (scale < 0.6) continue
+      for (const scale of [fit, fit * 0.8, k === 'heavy' ? Math.min(fit, 1.12) : fit * 0.63]) {
+        if (scale < (k === 'heavy' ? 1.12 : 0.6)) continue
         const { height, radius } = dimensions(k, scale)
         if (!n.fits(q, q, radius, y + height + 0.025)) continue
-        const roof = tall ? ceiling(f, q, scale) : undefined
-        if (tall && (!roof || n.space.level === 10)) continue
+        const suspended = tall && support === 'ceiling'
+        const roof = suspended ? ceiling(f, q, scale) : undefined
+        if (suspended && (!roof || n.space.level === 10)) continue
         const actor = new Appearance(k, { ...q, y, yaw: heading(q, p) }, seed, scale)
         actor.roof = roof
         actor.test = 'hold'

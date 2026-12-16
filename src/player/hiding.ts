@@ -1,4 +1,4 @@
-﻿import { bays, lockerBay, twoRows } from '../props/lockers/placement'
+﻿import { bays, lockerBay, twoRows, ventHeight } from '../props/lockers/placement'
 import type { Rect } from '../gen/types'
 import { resolve, type Player, type Point } from './player'
 
@@ -170,7 +170,7 @@ export class Hiding {
       slide = ease(t, door ? 0.38 : 0.42, door ? 0.75 : 0.94)
     p.x = pose.x = mix(mix(origin.x, spot.wait.x, align), spot.inside.x, slide)
     p.z = pose.z = mix(mix(origin.z, spot.wait.z, align), spot.inside.z, slide)
-    pose.y = mix(origin.y, door ? 1.565 : 0.41, ease(t, 0, door ? 0.57 : 0.42))
+    pose.y = mix(origin.y, door ? ventHeight : 0.41, ease(t, 0, door ? 0.57 : 0.42))
     pose.roll = 0
     p.torch = false
     if (door && (last !== t || t === 0)) {

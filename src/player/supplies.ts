@@ -6,7 +6,7 @@ export const notes = [
   'Water service / The sealed almond tins are for recovery after exertion.',
   'Acoustics / Sound carries across the open floor. Keep footsteps light.',
   'Electrical / Spare batteries are kept at ground level, away from the flooded tiles.',
-  'Floor plan / The metal cupboards open from either side. Crouch close with your light off.',
+  'Floor plan / Face a numbered locker door to hide. If the latch rattles, get out.',
   'Inspection / The corridor beyond the north wall is longer on the return trip.',
 ]
 export const names = ['Battery', 'Almond water', 'Maintenance slip']

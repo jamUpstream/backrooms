@@ -79,7 +79,7 @@ it('keeps the two-sided locker doors usable and the grille at eye level open', (
         (o) => o.swing && (o.x - bank.x) * sign > 0 && Math.abs(o.z - z) < 0.01 && o.pitch === 0.39,
       )
       expect(bars).toHaveLength(16)
-      expect(bars.every((o) => Math.abs(o.y - 1.565) > 0.016)).toBe(true)
+      expect(bars.every((o) => Math.abs(o.y - 1.676) > 0.016)).toBe(true)
     }
 })
 

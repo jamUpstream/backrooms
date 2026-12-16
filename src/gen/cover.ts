@@ -1,7 +1,7 @@
 ﻿import { hash, M, type Room } from './types'
 import { builder } from './build'
 
-import { bays, lockerBay, twoRows, placeBanks } from '../props/lockers/placement'
+import { bays, lockerBay, twoRows, placeBanks, ventHeight } from '../props/lockers/placement'
 export { bays, lockerBay }
 const digits = [0x3f, 0x06, 0x5b, 0x4f, 0x66, 0x6d, 0x7d, 0x07, 0x7f, 0x6f]
 export function fitCover(r: Room, seed: number, extra = false) {
@@ -211,19 +211,21 @@ export function modelCover(r: Room, n: number) {
         const face = paint - (wear % 4) * 0x040403
         const vent = width - 0.154
         door(0.009, 0.166, 0, 0.016, 0.097, width, face)
-        door(0.009, 0.965, 0, 0.016, 0.898, width, face)
+        const bottom = ventHeight - 0.151,
+          top = ventHeight + 0.151
+        door(0.009, (bottom + 0.516) / 2, 0, 0.016, bottom - 0.516, width, face)
         for (const end of [-1, 1])
           door(0.009, 0.365, end * (width / 2 - 0.0385), 0.016, 0.302, 0.077, face)
-        door(0.009, (H - 0.075 + 1.716) / 2, 0, 0.016, H - 0.075 - 1.716, width, face)
+        door(0.009, (H - 0.075 + top) / 2, 0, 0.016, H - 0.075 - top, width, face)
         for (const end of [-1, 1]) {
-          door(0.009, 1.565, end * (width / 2 - 0.0385), 0.016, 0.302, 0.077, face)
+          door(0.009, ventHeight, end * (width / 2 - 0.0385), 0.016, 0.302, 0.077, face)
           door(-0.009, (H + 0.043) / 2, end * (width / 2 - 0.009), 0.021, H - 0.194, 0.014, iron)
           door(0.018, 0.759, end * (width / 2 - 0.043), 0.004, 1.145, 0.008, inside)
         }
         {
           // Recessed enamel grilles. Leave the slot at eye height open
           // and attach the folded frame and its fasteners to the moving leaf.
-          for (const mid of [0.365, 1.565]) {
+          for (const mid of [0.365, ventHeight]) {
             for (const side of [-1, 1]) {
               door(0.026, mid + 0.16 * side, 0, 0.022, 0.02, vent + 0.039, iron)
               door(0.027, mid, side * (vent / 2 + 0.01), 0.021, 0.307, 0.02, iron)
@@ -309,8 +311,8 @@ export function modelCover(r: Room, n: number) {
           door(0.064, 0.884, latch, 0.012, 0.011, 0.009, seam)
         }
         // Number plate reads left-to-right from either aisle.
-        door(0.021, 1.302, 0, 0.009, 0.084, 0.162, iron)
-        door(0.026, 1.302, 0, 0.004, 0.064, 0.144, 0xa49677)
+        door(0.021, ventHeight - 0.263, 0, 0.009, 0.084, 0.162, iron)
+        door(0.026, ventHeight - 0.263, 0, 0.004, 0.064, 0.144, 0xa49677)
         const number = 10 + ((id + i + (sign === 1 ? count : 0)) % 90)
         for (const side of [-1, 1]) {
           const mask = digits[side === 1 ? number % 10 : Math.floor(number / 10)]
@@ -326,7 +328,7 @@ export function modelCover(r: Room, n: number) {
             if (mask & bit)
               door(
                 0.029,
-                1.302 + y * 0.021,
+                ventHeight - 0.263 + y * 0.021,
                 -sign * (side * 0.021 + x * 0.012),
                 0.003,
                 x ? 0.021 : 0.005,
@@ -334,7 +336,7 @@ export function modelCover(r: Room, n: number) {
                 seam,
               )
           }
-          door(0.029, 1.302, side * 0.062, 0.004, 0.006, 0.006, iron)
+          door(0.029, ventHeight - 0.263, side * 0.062, 0.004, 0.006, 0.006, iron)
         }
       }
     }

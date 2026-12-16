@@ -20,6 +20,7 @@ import {
   type Field,
   type Site,
   type Species,
+  type Support,
 } from './sites'
 
 export class Appearance extends Entity {
@@ -154,17 +155,26 @@ export class Family {
     this.list = this.list.filter((e) => enabled(e.species, o))
     if (this.director.owner && !this.list.includes(this.director.owner)) this.director.reset()
   }
-  spawn(f: Field, p: Observer, k: Species, seed: number, inspect = false) {
+  spawn(f: Field, p: Observer, k: Species, seed: number, inspect = false, support?: Support) {
     const u = (hash(seed, 109, 37) % 1001) / 1000
-    const scale = smile(k) ? 0.33 + 1.77 * u : creature(k) ? 0.6 + 1.4 * u ** 1.7 : sizeFor(seed)
-    const site = findSite(f, k, p, seed, scale, inspect)
+    const ground = k === 'spindle' && (support ? support === 'ground' : hash(seed, 227, 19) % 5 < 3)
+    const scale = smile(k)
+      ? 0.33 + 1.77 * u
+      : k === 'heavy'
+        ? Math.max(1.12, Math.min(1.12 + 0.88 * u ** 1.55, ((f.nav.tile(p)?.h ?? 5) - 0.06) / 2.18))
+        : ground
+          ? Math.max(0.79, Math.min(0.84 + 0.68 * u, ((f.nav.tile(p)?.h ?? 5) - 0.06) / 2.79))
+          : k === 'spindle'
+            ? 0.6 + 1.4 * u ** 1.7
+            : sizeFor(seed)
+    const site = findSite(f, k, p, seed, scale, inspect, ground ? 'ground' : 'ceiling')
     if (
       !site ||
       this.list.some((e) => distance(e, site) < e.form.radius + dimensions(k, scale).radius + 1)
     )
       return
     const e = new Appearance(k, site, seed, scale)
-    if (k === 'spindle') e.roof = ceiling(f, site, scale)
+    if (k === 'spindle' && !ground) e.roof = ceiling(f, site, scale)
     this.list.push(e)
     return e
   }

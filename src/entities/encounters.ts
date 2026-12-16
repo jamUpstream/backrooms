@@ -1,3 +1,4 @@
+import { LockerVisits } from '../props/lockers/visit'
 import { attach, ceilingEdge, poolMovement } from '../ai/poolListener'
 import { advanceClimb, occupied, separate, planClimb, surfacePoint, type Climb } from '../ai/climb'
 import { resolveTraffic, type Yield } from '../ai/traffic'
@@ -99,6 +100,8 @@ export class Entity {
   repath = 0
   yielding?: Yield
   clearUntil = 0
+  lockerGrace = 0
+  ventLook = 0
   target?: Point
   escape?: Point
   roof?: number
@@ -242,6 +245,7 @@ export class Encounters {
   list: Entity[] = []
   time = 0
   grace = 9
+  visits = new LockerVisits()
   hostileEnabled = true
   nextThreat = 14
   nextVisitor = 6
@@ -261,6 +265,7 @@ export class Encounters {
   configure(mode: Mode, visitors: boolean) {
     this.mode = mode
     this.visitors = visitors
+    if (mode === 'off' || !this.hostileEnabled) this.visits = new LockerVisits()
     if (!this.hostileEnabled) {
       this.warning = 0
       this.follow = undefined
@@ -286,6 +291,7 @@ export class Encounters {
     for (const e of this.list) e.forget()
     this.list = []
     this.space = space
+    this.visits = new LockerVisits()
     this.nav.reset()
     this.nav.space = space
     this.time = 0
@@ -648,6 +654,12 @@ export class Encounters {
     this.nav.sync()
     this.time += dt
     this.schedule(p)
+    this.visits.update(
+      this.nav,
+      this.list,
+      p.hidden && this.time >= this.grace && this.hostileEnabled ? p.locker : undefined,
+      dt,
+    )
     for (let i = this.list.length - 1; i >= 0; i--) {
       const e = this.list[i]
       if (e.kind === 'listener' && this.space.level === 1 && !e.age && !e.climb && !e.roof)
@@ -657,6 +669,8 @@ export class Encounters {
       const d = distance(focus, p)
       e.age += dt
       e.wait += dt
+      if (e.ventLook && this.visits.active?.actor !== e)
+        e.ventLook = Math.max(0, e.ventLook - dt * 2.4)
       e.blocked = !this.nav.sight(
         focus,
         p,
@@ -685,7 +699,13 @@ export class Encounters {
         this.list.splice(i, 1)
         continue
       }
-      if (e.enemy && this.hunt(e, p, dt, d)) return e
+      if (!e.enemy || e.age < e.lockerGrace) continue
+      if (this.visits.active?.actor === e) {
+        const state = this.visits.advance(e, dt, (speed) => this.walk(e, dt, speed))
+        if (state === 'vanish') this.list.splice(i, 1)
+        continue
+      }
+      if (this.hunt(e, p, dt, d)) return e
     }
   }
 }

@@ -168,6 +168,7 @@ await build({
         if (id.endsWith('/src/main.ts'))
           return (
             `import {fault} from './render/glitch/signal'
+import {Entity as LockerActor} from './entities/encounters'
 import {findHall as hallForQA} from './gen/halls/layout'
 import {meshRoom as batchForQA} from './render/geometry'
 import {modelCover as doorsForQA} from './gen/cover'

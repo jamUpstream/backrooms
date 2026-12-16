@@ -13,13 +13,19 @@ export function pursue(
   emit: Emit,
 ) {
   const spider = e.species === 'spindle',
+    suspended = spider && e.roof !== undefined,
     n = f.nav
+  const canHunt = !suspended || darkEnough(f, p)
   e.gaze = spider && beam ? e.gaze + dt : 0
   if (e.gaze >= 2.15) e.set('retreat')
-  e.frozen = spider && e.observed && e.state !== 'retreat'
+  e.frozen = spider && (suspended ? e.observed : beam) && e.state !== 'retreat'
   if (e.state === 'retreat') {
     const q = point(e, heading(p, e), dt * 1.9)
-    if (ceiling(f, q, e.scale) === e.roof && n.fits(e, q, e.form.radius, e.roof!)) {
+    if (
+      (!suspended || ceiling(f, q, e.scale) === e.roof) &&
+      n.fits(e, q, e.form.radius, e.roof ?? floor(f, q) + e.form.height)
+    ) {
+      e.site.y = floor(f, q)
       e.x = q.x
       e.z = q.z
       e.stride += dt * 1.9
@@ -29,7 +35,7 @@ export function pursue(
     return
   }
   // The voice comes from the creature's last position, even while it is frozen.
-  if (spider && !e.blinked && !p.hidden && !e.blocked && darkEnough(f, p)) {
+  if (spider && !e.blinked && !p.hidden && !e.blocked && canHunt) {
     e.blinked = true
     e.sound = 1.48 * Math.sqrt(e.scale)
     emit(e, 'call')
@@ -43,12 +49,12 @@ export function pursue(
   const listen =
     locker &&
     !e.checked &&
-    (!spider || (e.roof ?? 3) - 2.79 * e.scale < 0.59) &&
+    (!suspended || (e.roof ?? 3) - 2.79 * e.scale < 0.59) &&
     d < 4.2 + 3 * (p.breath ?? 0) &&
     (!spider || e.seed % 7 === 0)
   const sees = !e.blocked && !p.hidden
   const sensed = spider
-    ? sees && darkEnough(f, p)
+    ? sees && canHunt
     : !p.hidden &&
       (((p.click || p.step || p.moving || p.sprint) && d < (p.crouch ? 7 : p.sprint ? 40 : 29)) ||
         (d < 1.15 && sees))
@@ -114,7 +120,7 @@ export function pursue(
       r,
       580,
       h,
-      spider ? (_a, q) => !darkEnough(f, q) || ceiling(f, q, s) !== e.roof : undefined,
+      suspended ? (_a, q) => !darkEnough(f, q) || ceiling(f, q, s) !== e.roof : undefined,
     )
     if (!spider && e.path.length === 0 && d > 2 && e.sound <= 0) {
       emit(e, 'thump')
@@ -122,7 +128,7 @@ export function pursue(
     }
   }
   if (!spider) e.sound -= dt
-  // Announce the first lunge. Looking back still stops it instantly.
+  // The howl marks a short rush. A steady beam still halts the ground form.
   if (spider && sensed && e.blinked && e.sound <= 0 && e.path.length) {
     emit(e, 'howl')
     e.sound = 9 + (e.seed % 5)
@@ -144,7 +150,7 @@ export function pursue(
     const q = point(e, yaw, len)
     if (
       n.fits(e, q, r, floor(f, q) + h) &&
-      (!spider || (darkEnough(f, q) && ceiling(f, q, s) === e.roof))
+      (!suspended || (darkEnough(f, q) && ceiling(f, q, s) === e.roof))
     ) {
       e.x = q.x
       e.z = q.z
@@ -154,7 +160,7 @@ export function pursue(
       if (e.stepped()) emit(e, spider ? 'scrape' : 'thump')
     }
   }
-  const close = sees && d < 0.65 + 0.5 * s && (!spider || darkEnough(f, p)) && n.clear(e, p, 0.05)
+  const close = sees && d < 0.65 + 0.5 * s && canHunt && n.clear(e, p, 0.05)
   e.lock = close ? e.lock + dt : 0
   if (e.lock > 0.82 && e.age > 2) return 'caught'
 }

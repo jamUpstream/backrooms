@@ -18,7 +18,7 @@ export const stage = `
  const base={x:x+6,z:z+9.35}
  Object.assign(player,base,{yaw:0,pitch:-.107,torch:!inMotion&&level!==0&&k!=='hunter',hasTorch:true})
  if(k==='locker'||k==='vent'){
-   const c=local(bank,bank.a,k==='vent'?-1.14:-2.48,k==='vent'?.1835:-.73)
+   const c=local(bank,bank.a,k==='vent'?-1.14:-2.48,k==='vent'?.22:-.73)
    Object.assign(player,c,{yaw:k==='vent'?-Math.PI/2:heading(c,bank),pitch:k==='vent'?0:-.27})
    if(k==='vent')player.keys.add('Space')
  }else{
@@ -31,10 +31,10 @@ export const stage = `
  }
  if(k==='load'){
    const r={x:a.x+1,z:a.z+1,h:nav.tile(base).h,boxes:[],lamps:world.lamps,solids:[],cuts:[],level,storey:0}
-   for(const side of [-1,1])r.solids.push({x:base.x+side*2,z:base.z-6.55,w:.47,d:3.67,h:1.846,a:-Math.PI/2,shelter:'locker',bank:{double:false,count:10,seed:side+41}})
+   for(const side of [-1,1])r.solids.push({x:base.x+side*2.27,z:base.z-6.55,w:.47,d:4.4,h:2,a:-Math.PI/2,shelter:'locker',bank:{double:false,count:10,seed:side+41}})
    doorsForQA(r,42)
    this.release=view.add(batchForQA(r,[r]))
-   stage('heavy',-1.4,4.92,1.1);stage('spindle',1.38,5,1.52)
+   stage('heavy',-1.4,4.92,1.4);stage('spindle',1.38,5,1.52)
    stage('hunter',-3.64,5.31,1.24);stage('follower',3.64,5.31,1.24)
    player.pitch=.131
    if(level===9)for(const actor of family.list)actor.test=undefined
@@ -43,12 +43,20 @@ export const stage = `
    jumps.start('hunter',comfortMode(),8466,false,false)
  }else{
    const roof=nav.tile(base).h
-   const e=stage(k,0,k==='spindle'?4.5:3.21,k==='spindle'?Math.min(1.54,(roof-.06)/2.79):k==='heavy'?1.08:1.39)
+   const e=stage(k,0,k==='spindle'?4.5:3.21,k==='spindle'?Math.min(1.54,(roof-.06)/2.79):k==='heavy'?1.4:1.39)
    if(k==='spindle')player.pitch=Math.atan2(roof-e.scale*1.31-1.7,4.5)
  }
  }
  return {count:family.list.length,roof:nav.tile(base).h}
  },
+ watcher(){
+ const spot=cover.locker
+ const q=point(spot.wait,spot.face,5)
+ const e=new LockerActor('watcher',q,487)
+ e.yaw=heading(q,spot.inside)
+ encounters.list.push(e)
+ },
+ visit(){return [encounters.visits.active?.phase,encounters.list.length,!!cover.locker,encounters.list[0]?.ventLook,encounters.visits.roll%100]},
  inspect(){
  const spot=cover.locker
  const q=point(spot.wait,spot.face,.37)
@@ -64,6 +72,38 @@ export const stage = `
 export async function review(p, shoot, toggle, contact, report) {
   const check = () => p.evaluate(() => window.seen.check())
   const set = (k) => p.evaluate((k) => window.seen.ten(k), k)
+  if (process.argv.includes('--locker-visit')) {
+    await p.evaluate(() => window.seen.hall(3))
+    await p.waitForFunction(() => window.seen.ready() && window.seen.streamed())
+    await p.waitForTimeout(700)
+    for (const k of ['locker', 'heavy']) {
+      await set(k)
+      await p.waitForTimeout(420)
+      await shoot(k)
+    }
+    const visit = () => p.evaluate(() => window.seen.visit())
+    for (let retry = 0; retry < 10; retry++) {
+      await set('vent')
+      await p.waitForFunction(() => window.seen.check()[1])
+      const [, , , , roll] = await visit()
+      if (roll < 60) break
+      await p.evaluate(() => window.seen.leave())
+      await p.waitForFunction(() => !window.seen.check()[0])
+    }
+    console.log('inside', await visit())
+    await p.evaluate(() => window.seen.watcher())
+    await p.waitForFunction(() => window.seen.visit()[0] === 'approach', null, { timeout: 3500 })
+    await shoot('approach')
+    await p.waitForFunction(() => window.seen.visit()[3] === 1, null, { timeout: 9000 })
+    await shoot('staring')
+    report.push(await visit())
+    await p.waitForFunction(() => !window.seen.visit()[1], null, { timeout: 8500 })
+    assert((await visit())[2])
+    await shoot('vanished')
+    report.push(await visit())
+    console.log('visit', report)
+    return
+  }
   const levels = process.argv.includes('--load')
     ? [0, 9]
     : process.argv.includes('--gl')

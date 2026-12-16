@@ -164,6 +164,7 @@ export function ceiling(f: Field, q: Point, s: number) {
     }
   return tile.h
 }
+export type Support = 'ground' | 'ceiling'
 export function findSite(
   f: Field,
   k: Species,
@@ -171,6 +172,7 @@ export function findSite(
   seed: number,
   s: number,
   inspect = false,
+  support: Support = 'ceiling',
 ): Site | undefined {
   const { nav } = f,
     rng = random(seed)
@@ -268,7 +270,11 @@ export function findSite(
     )
       continue
     if (smile(k) && !darkEnough(f, q)) continue
-    if (k === 'spindle' && (!darkEnough(f, q) || nav.space.level === 10 || !ceiling(f, q, s)))
+    if (
+      k === 'spindle' &&
+      support === 'ceiling' &&
+      (!darkEnough(f, q) || nav.space.level === 10 || !ceiling(f, q, s))
+    )
       continue
     if (!nav.sight(p, q, 1.36) && ((k !== 'skipper' && k !== 'heavy') || inspect)) continue
     if (

@@ -10,14 +10,25 @@ import { heavy, spindle } from '../src/entities/creatures/rig'
 const nav = new Navigation({ level: 7, seed: 2417, storey: 0, tiles: new Map() })
 const material = new MeshBasicNodeMaterial()
 it('keeps creature uploads finite and within the shared draw buffers during a reach', () => {
-  for (const kind of ['spindle', 'heavy'] as const) {
+  for (const mode of ['spindle', 'ground', 'heavy'] as const) {
+    const kind = mode === 'ground' ? 'spindle' : mode
     const group = new Group(),
       e = new Appearance(kind, { x: 0, z: 0, y: 0, yaw: 0 }, 328, 1)
     const b = new Body(e, group, material)
     const geo = (group.children[0] as Mesh).geometry
     for (let i = 0; i < 40; i++) {
       const f = i / 39
-      b.sighting(e, (kind === 'heavy' ? heavy : spindle)(f * 1.18, f, f), nav, i % 2 === 0, f, 0, 0)
+      b.sighting(
+        e,
+        kind === 'heavy'
+          ? heavy(f * 1.18, f, f)
+          : spindle(f * 1.18, f, f, undefined, mode === 'ground'),
+        nav,
+        i % 2 === 0,
+        f,
+        0,
+        0,
+      )
       const pos = geo.getAttribute('position') as BufferAttribute
       const end = pos.updateRanges[0].count
       expect(end).toBeLessThanOrEqual(pos.array.length)

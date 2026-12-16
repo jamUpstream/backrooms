@@ -208,7 +208,7 @@ async function init() {
         sprint: player.running,
         click: clicked,
         moving,
-        locker: cover.locker,
+        locker: !inMotion && encounters.visits.active ? undefined : cover.locker,
         breath: Math.min(1, 1 - player.stamina + (heartbeat > 0.72 ? 0.13 : 0)),
         hidden,
       },
@@ -610,6 +610,9 @@ async function init() {
   const testKind = el('testKind') as HTMLSelectElement
   const testStatus = el('testStatus')
   const testRange = el('testRange') as HTMLSelectElement
+  const spindleSurface = el('spindleSurface') as HTMLSelectElement
+  const support = () =>
+    spindleSurface.value === 'ceiling' ? ('ceiling' as const) : ('ground' as const)
   const testHold = el('testHold') as HTMLInputElement
   function group(label: string, entries: [string, string][]) {
     const section = document.createElement('optgroup')
@@ -648,6 +651,7 @@ async function init() {
   const describeTest = () => {
     el('listenerOptions').hidden = testKind.value !== 'listener'
     const k = testKind.value
+    el('spindleOptions').hidden = k !== 'spindle'
     for (const button of shortcuts)
       button.setAttribute('aria-pressed', String(button.dataset.preview === k && testHold.checked))
     el('testDistance').hidden = k in sightings && !(hasPreview(k) && testHold.checked)
@@ -657,7 +661,9 @@ async function init() {
         : k === 'heavy'
           ? 'Move to draw its attention. Stay still to lose it.'
           : k === 'spindle'
-            ? 'Needs a long, dark hall. Listen for the call and look at it to stop pursuit.'
+            ? support() === 'ground'
+              ? 'Chases on sight. Aim the flashlight at its head or hide.'
+              : 'Needs a long, dark hall. Look at it to freeze it.'
             : 'Needs darkness. Try Lights Out. Only the Hunting Smiler can catch you.'
       return
     }
@@ -672,7 +678,7 @@ async function init() {
               ? 'Watches from a distance. Never attacks.'
               : 'Uses live behavior. Each spawn replaces your previous test.'
   }
-  testKind.onchange = testHold.onchange = describeTest
+  spindleSurface.onchange = testKind.onchange = testHold.onchange = describeTest
   pairTest.onchange = () => {
     if (pairTest.checked) climbTest.checked = false
     describeTest()
@@ -743,10 +749,10 @@ async function init() {
         emit,
       )
       if (hasPreview(k) && testHold.checked) {
-        const exhibit = preview(f, pose, k, world.seed, Number(testRange.value))
+        const exhibit = preview(f, pose, k, world.seed, Number(testRange.value), support())
         if (!exhibit) {
           testStatus.textContent =
-            k === 'spindle'
+            k === 'spindle' && support() === 'ceiling'
               ? 'Bacteria needs a clear overhead surface. Try an indoor hall.'
               : 'No clear space for a preview here. Face an open aisle.'
           return
@@ -777,11 +783,14 @@ async function init() {
           k,
           world.seed + i * 37,
           true,
+          support(),
         )
         if (!actor) continue
         player.yaw = Math.atan2(pose.x - actor.x, pose.z - actor.z)
         player.pitch = Math.atan2(
-          actor.site.y + (actor.site.wall ? 0 : actor.form.height * 0.55) - pose.y,
+          (actor.roof !== undefined
+            ? actor.roof - actor.form.height * 0.49
+            : actor.site.y + (actor.site.wall ? 0 : actor.form.height * 0.55)) - pose.y,
           Math.hypot(actor.x - pose.x, actor.z - pose.z),
         )
         if (testHold.checked) {
@@ -1715,6 +1724,7 @@ async function init() {
                   step: travel.step,
                   sprint,
                   hidden,
+                  locker: family.list.some((e) => e.inspectTime > 0) ? undefined : cover.locker,
                   click: clicked || player.torch !== lastTorch,
                 },
                 dt,

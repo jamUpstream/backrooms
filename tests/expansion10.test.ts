@@ -102,6 +102,44 @@ it('Bacteria calls once, howls on pursuit and stops mid-lunge under observation'
     expect(peak).toBeLessThan(0.9)
   }
 })
+it('ground Bacteria follows on sight in lit rooms until the beam holds it back', () => {
+  const { nav, p, step, actor, family } = setup()
+  const e = actor('spindle', 9)
+  e.roof = undefined
+  nav.tile(p)!.lamps.push({ x: 6, z: 5, y: 2, power: 4, phase: 0 })
+  expect(darkEnough({ nav }, p)).toBe(false)
+  p.pitch = Math.atan2(2.16 - p.eye, 9)
+  for (let i = 0; i < 10; i++) step()
+  expect(e.observed).toBe(true)
+  expect(e.stride).toBeGreaterThan(0)
+  const d = distance(e, p)
+  p.torch = true
+  for (let i = 0; i < 40; i++) step()
+  expect(distance(e, p)).toBe(d)
+  for (let i = 0; i < 8; i++) step()
+  expect(e.state).toBe('retreat')
+  expect(distance(e, p)).toBeGreaterThan(d)
+  for (let i = 0; i < 40; i++) step()
+  expect(family.list).not.toContain(e)
+})
+it('selects both supports from the seed and fits the larger Heavy under the ceiling', () => {
+  const { nav, p } = setup()
+  const modes = new Set<boolean>()
+  for (let seed = 1; seed <= 100; seed++) {
+    const get = () => new Family().spawn({ nav }, p, 'spindle', seed)!
+    const e = get()
+    expect(get().roof).toBe(e.roof)
+    modes.add(e.roof === undefined)
+    const h = new Family().spawn({ nav }, p, 'heavy', seed)!
+    expect(h.scale).toBeGreaterThanOrEqual(1.12)
+    expect(h.form.height).toBeLessThanOrEqual(nav.tile(h)!.h)
+  }
+  expect(modes.size).toBe(2)
+  for (const c of nav.space.tiles.values()) c.h = 2.65
+  const h = preview({ nav }, p, 'heavy', 88, 5)!.actor
+  expect(h.form.height).toBeLessThan(2.65)
+  expect(h.scale).toBeGreaterThanOrEqual(1.12)
+})
 it('repeats sizes, routes and blind-side spawns with a way out', () => {
   const { nav, p } = setup()
   for (const k of kinds)
@@ -276,7 +314,9 @@ it('preserves all links and ceiling and wall grips over ten simulated minutes', 
   nav.tile(e)!.solids.push({ x: 7.4, z: 3, w: 0.2, d: 3, h: 6.1, a: 0 })
   const contact = wallGrip(e, nav)!
   expect(contact.x).toBeCloseTo(1.3)
-  for (const fn of [heavy, spindle]) {
+  const walking = (stride: number, t: number, reach = 0, _wall?: typeof contact) =>
+    spindle(stride, t, reach, undefined, true)
+  for (const fn of [heavy, spindle, walking]) {
     const rest = fn(0, 0, 0, contact).bones.map(({ a, b }) => norm(offset(b, a)))
     for (let i = 0; i < 36000; i++) {
       const scale = 0.6 + (i % 15) * 0.1,
@@ -286,6 +326,8 @@ it('preserves all links and ceiling and wall grips over ten simulated minutes', 
       if (!pin || Math.abs(6 + pin.x - 7.3) > 1e-7 || pin.y > e.roof!)
         throw Error('wall grip missed')
       const pose = fn(e.stride, t, 0.5 + 0.5 * Math.sin(t), pin)
+      if (fn === walking && Math.abs(Math.min(...pose.feet.map((f) => f.y)) - 0.012) > 1e-7)
+        throw Error('Foot lost ground')
       const joints = new Set([pose.root])
       pose.bones.forEach(({ a, b }, n) => {
         if (

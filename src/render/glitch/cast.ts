@@ -140,7 +140,13 @@ class Shape {
           : k === 'heavy'
             ? heavy(e.stride / s, t, e.reach)
             : k === 'spindle'
-              ? spindle(e.stride / s, e.stride / s, e.reach, wallGrip(e, nav))
+              ? spindle(
+                  e.stride / s,
+                  e.stride / s,
+                  e.reach,
+                  e.roof ? wallGrip(e, nav) : undefined,
+                  !e.roof,
+                )
               : walker(e.stride / s, t, k === 'leaning' ? 0.16 * f : 0)
     this.body.sighting(e, rig, nav, motion, t, power, artifacts, this.view.camera.position)
     const shadow = this.shade!

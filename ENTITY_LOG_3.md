@@ -63,3 +63,10 @@ node qa/seen.mjs wire-final --ten
 node qa/ten-sheet.mjs wire-final
 node qa/seen.mjs ten-confirm-gl --ten --gl
 ```
+
+## 16 December 2026 follow-up, larger lockers and ground pursuit
+
+- In Chrome, `node qa/entity-preview.mjs floor1` placed [ground Bacteria](docs/screenshots/bacteria-ground.jpg), then the suspended form, and the enlarged Heavy in the Yellow Rooms. These were held previews at 5 m. Lit pursuit, freezing, retreat and planted feet were checked in simulation.
+- `node qa/seen.mjs wait1 --ten --locker-visit` and the repeat with `waitgl --ten --locker-visit --gl` used a real garage locker. The harness introduced a nearby Watcher during an eligible stay. It approached, [looked through the slats](docs/screenshots/locker-watcher.jpg) and vanished with the player still hidden. Bell and Listener departures and early exits were tested in simulation. The frequency of visits during unguided play remains unmeasured.
+- `node qa/seen.mjs size-final --ten` and `node qa/ten-sheet.mjs size-final` refreshed both contact sheets above. The staged Medium load of 20 locker doors, two creatures and two Smilers averaged 197.9 FPS held and 199.7 FPS live on the machine above over five seconds each. The camera scare led to recovery 81.3 m away. The overhead silhouette remains hard to distinguish against the dark Motion ceiling.
+- All 295 tests passed, as did type checking and the production build. Comparing seeds 0 through 9999 against 5b29c34 left all 678 rare exit results unchanged.

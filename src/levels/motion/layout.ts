@@ -1,3 +1,4 @@
+import { bankHeight, bayWidth } from '../../props/lockers/placement'
 import { hallAt, borders, fixture } from '../../gen/halls/layout'
 import { hash, random, SIZE, type Rect } from '../../gen/types'
 import { Navigation, type Cell, type Point } from '../../ai/navigation'
@@ -153,7 +154,7 @@ export function patch(seed: number, i: number, j: number) {
           else place('flat', t, end, len, 0.24, a.h)
       }
       if (fixture(a, u, v).shelter) {
-        const bank = place('crate', 9, 9, 0.94, 1.468, 1.846)
+        const bank = place('crate', 9, 9, 0.94, 4 * bayWidth, bankHeight)
         bank.shelter = 'locker'
         bank.bank = { count: 4, double: true, seed: bank.seed }
       }

@@ -1,5 +1,8 @@
 import { reservedExit } from "../../gen/exitSites";
 import { hash, type Rect, type Room } from "../../gen/types";
+export const bayWidth = 0.44;
+export const bankHeight = 2;
+export const ventHeight = 1.676;
 export const bays = (b: Rect) =>
   b.bank?.count ?? Math.max(1, Math.round(b.d / 0.635));
 export const twoRows = (b: Rect) => b.bank?.double ?? b.w >= 0.8;
@@ -72,14 +75,15 @@ export function placeBanks(r: Room, seed: number, worldSeed: number) {
         z,
         a,
         w: double ? 0.94 : 0.47,
-        d: slots * 0.367,
-        h: 1.846,
+        d: slots * bayWidth,
+        h: bankHeight,
         bank: { double, count: slots, seed: id },
       };
       const zone = aisle(q);
       const c = Math.abs(Math.cos(a)),
         s = Math.abs(Math.sin(a));
       if (
+        r.h < bankHeight + 0.01 ||
         Math.abs(zone.x - 6) + (c * zone.w + s * zone.d) / 2 > 5.93 ||
         Math.abs(zone.z - 6) + (c * zone.d + s * zone.w) / 2 > 5.93 ||
         r.solids.some((o) => overlaps(zone, o.bank ? aisle(o) : o)) ||
@@ -99,8 +103,8 @@ export function placeBanks(r: Room, seed: number, worldSeed: number) {
         if (
           wall.prop ||
           wall.shelter ||
-          (wall.h ?? 0) < 1.84 ||
-          Math.max(wall.w, wall.d) < count * 0.367 + 0.04
+          (wall.h ?? 0) < bankHeight ||
+          Math.max(wall.w, wall.d) < count * bayWidth + 0.04
         )
           continue;
         const yaw = wall.a + (wall.w > wall.d ? Math.PI / 2 : 0),
