@@ -244,12 +244,29 @@ export function yellow(r: Room, style: Exclude<Wing, 'classic'>, seed: number) {
     }
     for (const x of [4.59, 7.41]) {
       const z = x < 6 ? 3.46 : 8.54
-      part(x, 1.98, z, 0.24, 0.39, 0.277, ink)
-      glow(x + (x < 6 ? 0.137 : -0.137), 1.98, z, 0.081, 0.32, 0.216, 0.93, 0xff3d14, 4.3)
+      const side = x < 6 ? 1 : -1
+      const wallX = x - side * 0.125
+      part(
+        wallX + side * 0.087,
+        1.98,
+        z,
+        0.264,
+        0.402,
+        0.174,
+        ink,
+        M.Metal,
+        false,
+        true,
+        (side * Math.PI) / 2,
+      ).profile = 'bulkheadLamp'
+      glow(wallX + side * 0.112, 1.98, z, 0.081, 0.32, 0.216, 0.93, 0xff3d14, 4.3).power = 1.46
+      // The lens sits under the cage. Keep the original room light probe.
+      r.lamps[r.lamps.length - 1].x = x + side * 0.137
     }
-    for (const z of [2.43, 9.57]) {
-      part(6, h - 0.16, z, 0.65, 0.313, 0.131, ink)
-      glow(6, h - 0.15, z, 0.552, 0.16, 0.148, 0.54, 0xff4513, 2.4)
+    // The adjacent ceiling tiles at 2.1, 9.3 or 10.5 can hold fluorescent panels.
+    for (const z of [2.7, 9.9]) {
+      part(6, h - 0.15, z, 0.639, 0.302, 0.184, ink).profile = 'redLantern'
+      glow(6, h - 0.15, z, 0.552, 0.16, 0.148, 0.54, 0xff4513, 2.4).power = 1.22
     }
   }
   if (style === 'shutters') {

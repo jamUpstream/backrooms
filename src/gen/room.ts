@@ -1,3 +1,4 @@
+import { emergencyEquipment } from './emergency'
 import { grille, housing } from './ceiling'
 import { reservedExit } from './exitSites'
 import { blindDoor, doorFrame } from './joinery'
@@ -644,6 +645,19 @@ export function room(root: number, cx = 0, cz = 0, level: Level = 0, storey = 0)
     r.oddity = misplaced(r, seed, root)
   if (!vestibule && !themed && !bay && !sink && !voidBay && section === 'classic') graffiti(r, seed)
   fitCover(r, seed, free)
+  if (
+    free &&
+    !area &&
+    !keepSite &&
+    !r.oddity &&
+    section === 'classic' &&
+    (cx || cz) &&
+    level !== 1 &&
+    level !== 4 &&
+    level !== 9 &&
+    level !== 10
+  )
+    emergencyEquipment(r, seed)
   if (pool) basin(r, root)
   for (const b of new Set([...r.boxes, ...r.solids, ...r.lamps, ...r.cuts])) {
     b.x += cx * SIZE

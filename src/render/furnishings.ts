@@ -69,6 +69,11 @@ import ceilingPanel from './models/CL-60.bin?url&inline'
 import stripLight from './models/CL-21.bin?url&inline'
 import twinLight from './models/CL-32.bin?url&inline'
 import supplyVent from './models/CL-58.bin?url&inline'
+import fireBottle from './models/FE-16.bin?url&inline'
+import hoseReel from './models/FE-71.bin?url&inline'
+import alarmBox from './models/FE-11.bin?url&inline'
+import bulkheadLamp from './models/FE-42.bin?url&inline'
+import redLantern from './models/FE-65.bin?url&inline'
 import returnVent from './models/CL-59.bin?url&inline'
 import stairLamp from './models/ST-72.bin?url&inline'
 import ventFrame from './models/AF-92.bin?url&inline'
@@ -168,7 +173,17 @@ function overhead(url: string, w: number, d: number, drop = 0.046) {
   return template(model(url).rotateX(Math.PI), w, drop, d, -drop / 2)
 }
 
+// Wall hardware is authored from the mounting plane toward local +Z.
+function onWall(url: string, w: number, h: number, d: number) {
+  return template(model(url).translate(0, 0, -d / 2), w, h, d, 0)
+}
+
 export const furnishings = {
+  fireBottle: onWall(fireBottle, 0.284, 0.624, 0.19),
+  hoseReel: onWall(hoseReel, 0.67, 0.79, 0.202),
+  alarmBox: onWall(alarmBox, 0.226, 0.806, 0.122),
+  bulkheadLamp: onWall(bulkheadLamp, 0.264, 0.402, 0.174),
+  redLantern: template(redLantern, 0.639, 0.302, 0.184, 0),
   ceilingPanel: overhead(ceilingPanel, 1.2, 0.6),
   stripLight: overhead(stripLight, 1.2, 0.21),
   twinLight: overhead(twinLight, 1.25, 0.383),

@@ -49,6 +49,7 @@ export function builder(r: Room) {
     b.power = power
     b.phase = phase
     r.lamps.push({ x, y: y - 0.05, z, power, phase })
+    return b
   }
   return { part, tube, glow }
 }

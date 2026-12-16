@@ -480,6 +480,21 @@ npm run build
 node qa/collectibles.mjs ceiling --ceiling
 ```
 
+### Emergency fittings
+
+Use **Dev > Rooms & props** to visit the fire extinguisher, hose cabinet, alarm station, caged red light and blackout lantern. These are environmental details. They add no interaction prompts or new sounds.
+
+Hall extinguishers follow the original perimeter placements. A separate seeded roll selects an additional wall fitting in 9% of eligible Yellow Rooms and 16% of eligible office, garage, service and hotel rooms. The generator skips occupied spaces and walls with writing. The units project less than the player's wall clearance. In red corridors the original light power and flicker phases remain. The caged lenses sit closer to the walls and the two-sided lanterns move to clear tiles between ceiling panels.
+
+The first command generates `output/models/Emergency.blend` and `output/models/Emergency.png`. The second bakes the five game meshes. The browser check visits all five with the flashlight off and on.
+
+```sh
+blender --background --factory-startup --python-exit-code 1 --python scripts/models/emergency.py
+blender --background --factory-startup --python-exit-code 1 --python scripts/models/emergency.py -- game
+npm run build
+node qa/collectibles.mjs emergency --emergency
+```
+
 ## Inside the project
 
 Built with strict TypeScript, Three.js, TSL, cannon-es, Web Audio and Vite. Geometry, materials, animation and sound are generated in code. The captures and audio samples in `docs/` are documentation only.

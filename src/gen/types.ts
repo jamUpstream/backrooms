@@ -140,6 +140,11 @@ export const furnishingNames = [
   'twinLight',
   'supplyVent',
   'returnVent',
+  'fireBottle',
+  'hoseReel',
+  'alarmBox',
+  'bulkheadLamp',
+  'redLantern',
 ] as const
 export const propNames = [
   'slide',

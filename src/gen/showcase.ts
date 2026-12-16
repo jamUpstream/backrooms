@@ -1,7 +1,8 @@
 import { findHall } from './halls/layout'
 import { well } from '../water/layout'
 import { supply } from '../player/supplies'
-import { passageAt } from './routes'
+import { passageAt, wing } from './routes'
+import { stationAt } from './emergency'
 import { room } from './room'
 import { objects, oddityRoll } from './misplaced'
 import { roomSet, setCode } from './remnants'
@@ -10,6 +11,11 @@ import { hash, SIZE, type Room, type Level } from './types'
 import { resolve } from '../player/player'
 
 export const exhibits = {
+  fireBottle: ['Fire extinguisher', 0],
+  hoseReel: ['Hose cabinet', 3],
+  alarmBox: ['Alarm station', 7],
+  bulkheadLamp: ['Caged red light', 0],
+  redLantern: ['Blackout lantern', 0],
   ceilingPanel: ['Fluorescent panel', 0],
   deadPanel: ['Unlit panel', 0],
   supplyVent: ['Ceiling diffuser', 0],
@@ -130,6 +136,17 @@ function view(
     }
   }
   switch (key) {
+    case 'fireBottle':
+    case 'hoseReel':
+    case 'alarmBox':
+    case 'bulkheadLamp':
+    case 'redLantern': {
+      const b = r.boxes.find((o) => o.profile === key)
+      if (!b) return
+      if (key === 'redLantern') return face(b.x, b.z, Math.PI - 0.38, 1.34, b.y)
+      const distance = key === 'hoseReel' || key === 'alarmBox' ? 1.16 : 0.85
+      return face(b.x, b.z, b.a + 0.22, distance, b.y)
+    }
     case 'ceilingPanel':
     case 'deadPanel':
     case 'supplyVent':
@@ -475,6 +492,13 @@ export function locateExhibit(
     for (let i = -ring; i <= ring; i++)
       for (let j = -ring; j <= ring; j++) {
         if (Math.max(Math.abs(i), Math.abs(j)) !== ring || skip === i + ',' + j) continue
+        if (
+          (key === 'fireBottle' || key === 'alarmBox' || key === 'hoseReel') &&
+          stationAt(seed, level, i, j)?.key !== key
+        )
+          continue
+        if ((key === 'bulkheadLamp' || key === 'redLantern') && wing(seed, i, j) !== 'blackout')
+          continue
         if (key === 'passageDoor' && passageAt(seed, i, j, level, storey)?.kind !== 'door') continue
         if (lift && passageAt(seed, i, j, level, storey)?.kind !== 'lift') continue
         if (level === 1) {

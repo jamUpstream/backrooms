@@ -1,3 +1,4 @@
+import { wallStation } from '../emergency'
 import { grille, housing } from '../ceiling'
 import { blindDoor } from '../joinery'
 import { loose } from '../loose'
@@ -67,21 +68,15 @@ export function gallery(r: Room, a: Hall, neighbors: number[]) {
     }
     const head = gap > 2 ? 2.64 : 2.11
     if ((key + side) % 4 === 1 && l !== 1 && !dark) {
-      // A single wall-mounted cylinder, rolled base, inspection band, gauge
-      // and a fixed hose. Stay within the jamb's collision clearance.
-      const x = horizontal ? 1.74 : side === 1 ? 11.788 : 0.212
-      const z = horizontal ? (side === 2 ? 11.788 : 0.212) : 1.74
-      line(1.74, 1.21, 0.104, 0.188, 0.68, 0.061, 0x424343, M.Metal, false, true)
-      tube(x, 1.114, z, 0.169, 0.49, 0x982d1d, 'y')
-      part(x, 1.359, z, 0.167, 0.114, 0.167, 0x982d1d).sphere = true
-      for (const y of [0.88, 1.295]) tube(x, y, z, 0.176, 0.021, 0x383535, 'y')
-      tube(x, 1.148, z, 0.171, 0.15, 0xe5d9ae, 'y')
-      tube(x, 1.419, z, 0.051, 0.064, 0xb39860, 'y')
-      line(1.79, 1.474, 0.212, 0.171, 0.024, 0.047, 0x252927, M.Metal, false, true)
-      line(1.74, 1.414, 0.247, 0.065, 0.065, 0.035, 0xf3eacf, M.Metal, false, true)
-      line(1.64, 1.211, 0.213, 0.026, 0.448, 0.026, 0x232426, M.Plastic, false, true)
-      line(1.681, 1.421, 0.213, 0.095, 0.026, 0.026, 0x232426, M.Plastic, false, true)
-      line(1.641, 0.995, 0.219, 0.033, 0.104, 0.034, 0x2a2623, M.Plastic, false, true)
+      const edge = side === 1 || side === 2 ? 11.91 : 0.09
+      wallStation(
+        r,
+        'fireBottle',
+        horizontal ? 1.74 : edge,
+        horizontal ? edge : 1.74,
+        (-side * Math.PI) / 2,
+        key,
+      )
     }
     const span = (12 - gap) / 2
     for (const t of gap ? [span * 0.5, 12 - span * 0.5] : [6]) {
