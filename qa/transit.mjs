@@ -40,7 +40,7 @@ window.probe={
  const l=link(world.seed,i,j,level)
  if(!l||l.kind!==kind||l.to===9||l.side!==sign||l.returns)continue
  if(kind==='vent' && (duct(l).some(c=>c.x!==l.x)||duct(link(world.seed,i,j,l.to)).some(c=>c.x!==l.x)))continue
- const d=kind==='vent'?duct(l).length*1.32+.78:kind==='stairs'?5.23:1.48
+ const d=kind==='vent'?duct(l).length*1.32+.78:kind==='stairs'?5.23:kind==='door'&&sign===1?1.94:1.48
  player.x=l.x;const face=kind==='ladder'?ladderFace(l):sign;player.z=l.z+face*d;player.yaw=face===1?0:Math.PI
  player.pitch=kind==='ladder'?sign*.61:kind==='vent'?-.48:kind==='stairs'?-sign*.41:-.08
  return {...l,d}
@@ -138,7 +138,35 @@ try {
     await p.waitForTimeout(ms)
     await p.keyboard.up(key)
   }
-  if (process.argv.includes('--models')) {
+  if (process.argv.includes('--doors')) {
+    const l = await p.evaluate(() => window.probe.locate('door'))
+    await wait((l) => window.probe.state().ready && window.probe.state().target === l.to, l)
+    const prompt = (action) => p.waitForSelector('#hint:visible:has-text("' + action + ' door")')
+    await prompt('Open')
+    await p.keyboard.press('Space')
+    await prompt('Close')
+    await p.keyboard.down('w')
+    await wait((l) => window.probe.state().level === l.to, l)
+    await p.keyboard.up('w')
+    // Wait until the first-arrival camera has handed back control.
+    await wait((l) => window.probe.state().seen.includes(l.to), l)
+    await p.evaluate((l) => window.probe.approach(l.x, l.z - 1.52, Math.PI, -0.23), l)
+    await p.waitForTimeout(520)
+    await prompt('Close')
+    await snap('reverse-open')
+    await p.keyboard.press('Space')
+    await prompt('Open')
+    await snap('reverse-closed')
+    await hold('w', 1050)
+    assert.equal((await state()).level, l.to)
+    await p.keyboard.press('Space')
+    await prompt('Close')
+    await p.keyboard.down('w')
+    await wait((l) => window.probe.state().level === l.level, l)
+    await p.keyboard.up('w')
+    console.log('Returned through the same door', l.level, l.to, l.level)
+    assert.deepEqual(errors, [])
+  } else if (process.argv.includes('--models')) {
     await p.keyboard.press('Backquote')
     await p.fill('#phrase', 'i am here')
     await p.keyboard.press('Enter')
@@ -676,6 +704,10 @@ try {
         await snap('duct')
         await hold('s', 1850)
         assert.equal((await state()).level, l.level)
+      } else if (k === 'door') {
+        await p.waitForSelector('#hint:has-text("Open door")')
+        await p.keyboard.press('Space')
+        await p.waitForSelector('#hint:has-text("Close door")')
       } else if (k === 'lift') await p.keyboard.press('Space')
       if (k !== 'lift') await p.keyboard.down('w')
       try {

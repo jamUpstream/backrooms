@@ -515,8 +515,8 @@ export class View {
     return Math.round(x * 1000 + 1e-6) + ',' + Math.round(z * 1000 + 1e-6)
   }
   private leaves = new Map<string, Set<(angle: number) => void>>()
-  swing(x: number, z: number, angle: number) {
-    const key = this.hingeKey(x, z)
+  swing(x: number, z: number, angle: number, layer?: T.Object3D) {
+    const key = (layer ? layer.id + '/' : '') + this.hingeKey(x, z)
     for (const move of this.leaves.get(key) ?? []) move(angle)
   }
   add(
@@ -671,7 +671,7 @@ export class View {
         const pivot = doors?.[j]
         if (pivot) {
           const { x, z } = pivot
-          const key = this.hingeKey(x, z)
+          const key = (pivot.timber ? parent.id + '/' : '') + this.hingeKey(x, z)
           let hinge = hinges.get(key)
           if (!hinge) hinges.set(key, (hinge = { x, z, indices: [] }))
           hinge.indices.push(i)
@@ -681,11 +681,7 @@ export class View {
           // Per-face materials replace the generator material, preserving room and stair bits.
           (details[j + 7] % shapeTag) - (baked ? details[j + 7] % 32 : 0),
           details[j + 11],
-          profile === 'liftLeaf'
-            ? Math.cos(details[j + 6])
-            : details[j + 12] >= hingeTag
-              ? 2 + details[j + 12] - hingeTag
-              : 0,
+          profile === 'liftLeaf' ? Math.cos(details[j + 6]) : 0,
         )
         dye.setXYZW(
           i,
@@ -744,7 +740,7 @@ export class View {
       if (kind === 3) props.userData.fine = true
       props.computeBoundingSphere()
       if (profile === 'liftLeaf') props.boundingSphere!.radius += 1
-      if (profile === 'woodLeaf' || profile === 'mortise') props.boundingSphere!.radius += .07
+      if (hinges.size) props.boundingSphere!.radius += 2.1
       parent.add(props)
       groups.push(props)
     }

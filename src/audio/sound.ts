@@ -573,6 +573,42 @@ export class Sound {
     this.burst(open ? 492 : 174, open ? 0.28 : 0.23, 0.23, -0.23, -0.25, open ? 19 : 4, 0.04)
     this.burst(open ? 820 : 302, 0.14, 0.15, -0.24, -0.23, 10, 0.12)
   }
+  woodDoor(cue: import('../player/doors').DoorCue, side: number, front: number) {
+    if (cue === 'knock') {
+      caption('Knocking on wood')
+      for (const delay of [0, 0.21, 0.55]) {
+        this.burst(137, 0.19, 0.34, side, front, 3, delay)
+        this.burst(654, 0.058, 0.15, side, front, 1.7, delay)
+      }
+    } else if (cue === 'latch') {
+      caption('Door latches')
+      this.burst(104, 0.25, 0.29, side, front, 1.4)
+      this.burst(1330, 0.084, 0.2, side, front, 3, 0.039)
+    } else {
+      caption(
+        cue === 'push'
+          ? 'Something pushes the door'
+          : cue === 'open'
+            ? 'Wooden door opens'
+            : 'Wooden door closes',
+      )
+      this.burst(876, 0.078, 0.13, side, front, 4)
+      const duration = cue === 'push' ? 1.65 : 0.62
+      for (let i = 0; i < 6; i++) {
+        const pitch = cue === 'close' ? 540 - 48 * i : 250 + 51 * i
+        this.burst(pitch, duration * 0.31, 0.079, side, front, 24, 0.06 + i * duration * 0.14)
+        this.burst(
+          pitch * 2.05,
+          duration * 0.21,
+          0.033,
+          side,
+          front,
+          32,
+          0.07 + i * duration * 0.14,
+        )
+      }
+    }
+  }
   liftMotor(open: boolean) {
     caption(open ? 'Elevator opening' : 'Elevator closing')
     if (open) {

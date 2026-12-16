@@ -59,7 +59,7 @@ function slabs(room: Room) {
 export interface Batch {
   loose?: Room['loose']
   bodies?: Record<number, number>
-  doors?: Record<number, { x: number; z: number }>
+  doors?: Record<number, { x: number; z: number; timber?: boolean }>
   mooring?: Room['mooring']
   inkUV?: Float32Array
   contacts: Uint8Array
@@ -241,7 +241,8 @@ export function meshRoom(room: Room, near: Room[]): Batch {
       const inv = 127 / Math.max(0.00001, Math.hypot(light[4], light[5], light[6]))
       keys.push(Math.round(127 + light[4] * inv) + 256 * Math.round(127 + light[6] * inv))
       if (b.mobile !== undefined) bodies[details.length] = b.mobile
-      if (b.swing) doors[details.length] = { x: x + b.swing.dx, z: z + b.swing.dz }
+      if (b.timber) doors[details.length] = { x: x + b.timber.dx, z: z + b.timber.dz, timber: true }
+      else if (b.swing) doors[details.length] = { x: x + b.swing.dx, z: z + b.swing.dz }
       details.push(
         x,
         y,
@@ -365,17 +366,7 @@ export function meshRoom(room: Room, near: Room[]): Batch {
           }
           if (m === M.Ceiling && ny < 0)
             py -= 0.009 * Math.sin((px * Math.PI) / 0.6) ** 2 * Math.sin((pz * Math.PI) / 0.6) ** 2
-          const l = bake(
-            px,
-            py,
-            pz,
-            normalX,
-            normalY,
-            normalZ,
-            room.h,
-            localLights,
-            localWalls,
-          )
+          const l = bake(px, py, pz, normalX, normalY, normalZ, room.h, localLights, localWalls)
 
           sample(px, pz, bounce)
           const gain = l[7] * (ny < 0 ? 0.89 : ny > 0 ? 0.44 : 0.64)

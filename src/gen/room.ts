@@ -312,7 +312,7 @@ export function room(root: number, cx = 0, cz = 0, level: Level = 0, storey = 0)
       )
     }
     if (level < 4 && !garage && !pool && !west && left > 2.1 && rng() < 0.105) {
-      blindDoor(r, left * 0.5, 0, 0, office ? 0x886b51 : 0x9d7247, true)
+      blindDoor(r, left * 0.5, 0, 0, office ? 0x886b51 : 0x9d7247, true, seed)
     }
   }
   if (level !== 10 && level !== 4 && !skyline) {

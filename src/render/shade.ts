@@ -563,28 +563,7 @@ export function materials(seed: number, mirror: T.Texture, bed: T.Texture) {
       // Leaves rest at the centre seam. Only the active landing opens.
       const here = positionLocal.xz.sub(shutter.xy).length().lessThan(4)
       const travel = here.select(shutter.z.oneMinus().mul(surface.z), float(0))
-      // The same instance channel carries +/-1 for lift leaves and a
-      // tagged local pivot for the slow swing of wall-mounted doors.
-      const phase = clock
-        .mul(0.041)
-        .add(positionLocal.x.div(12).floor().mul(9.71))
-        .sin()
-        .smoothstep(0.75, 1)
-      // Turn all trim and hardware about the same jamb. Use a relative
-      // z coordinate so a room's world offset does not change the swing.
-      const angle = phase.mul(0.062)
-      const dx = positionLocal.x.mod(12).add(12).mod(12).sub(data.z.sub(2))
-      const dz = positionLocal.z.mod(12).add(12).mod(12).sub(0.173)
-      const sin = angle.sin(),
-        shift = angle.cos().sub(1)
-      mat.positionNode = positionLocal.add(
-        data.z
-          .greaterThan(2)
-          .select(
-            vec3(dx.mul(shift).sub(dz.mul(sin)), 0, dx.mul(sin).add(dz.mul(shift))),
-            vec3(travel, 0, 0),
-          ),
-      )
+      mat.positionNode = positionLocal.add(vec3(travel, 0, 0))
     }
     const detailCoords = (p: T.Node<'vec3'>) =>
       vec3(furnishing ? attribute('uv', 'vec2') : p.xz.add(p.yy), data.x)

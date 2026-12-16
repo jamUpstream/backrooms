@@ -345,7 +345,7 @@ function view(
       const b = r.boxes.find((o) => o.profile === 'woodLeaf' && o.w === 1.133 && Math.abs(o.a) > 1)
       if (!b) return
       const yaw = b.a + Math.PI
-      if (key === 'door') return face(b.x, b.z, yaw - 0.52, 2.18, 1.08)
+      if (key === 'door') return face(b.x, b.z, yaw - 0.52, 1.87, 1.08)
       return face(b.x + 0.475 * Math.cos(b.a), b.z - 0.475 * Math.sin(b.a), yaw - 0.57, 0.87, 0.91)
     }
     case 'blindDoor':
@@ -353,11 +353,10 @@ function view(
       const b = r.boxes.find((o) => o.profile === 'woodLeaf' && o.hinge !== undefined)
       if (!b) return
       if (key === 'doorHinge') return face(b.x - 0.46, b.z + 0.024, 0.34, 0.62, 1.11)
-      return face(b.x, b.z, 0.17, 2.14, 1.06)
+      return face(b.x, b.z, 0.17, 1.83, 1.06)
     }
     case 'passageDoor':
-      if (r.boxes.some((b) => b.profile === 'woodLeaf' && b.d > 1.3))
-        return at(4.45, 9.25, Math.atan2(1.45, 3.25), -0.18)
+      if (r.boxes.some((b) => b.profile === 'woodLeaf' && b.d > 1.3)) return at(3, 7.94, 0, -0.27)
       return
     case 'writing':
     case 'print': {

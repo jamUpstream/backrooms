@@ -144,6 +144,7 @@ export function gallery(r: Room, a: Hall, neighbors: number[]) {
         (-side * Math.PI) / 2,
         0x75432a,
         false,
+        key,
       )
     }
   }

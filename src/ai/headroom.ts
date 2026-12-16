@@ -7,6 +7,8 @@ export type Overhang = Rect & { bottom: number }
 export function overhangs(boxes: readonly Box[]) {
   const out: Overhang[] = []
   for (const b of boxes) {
+    // Runtime collision follows the entire moving door assembly.
+    if (b.timber) continue
     // A single frame mesh surrounds empty space. Project the two jambs
     // and head individually, as the original three-part casing did.
     if (b.profile === 'doorFrame') {

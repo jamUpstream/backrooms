@@ -23,6 +23,16 @@ type Cell = { walls: Rect[]; fixed?: Body[]; props: Prop[] }
 export type Impact = (kind: LooseKind, force: number, at: Point) => void
 
 export class Physics {
+  private panels = new WeakMap<Rect, Body>()
+  poseDoor(slab: Rect) {
+    const body = this.panels.get(slab)
+    if (!body) return
+    body.position.x = slab.x
+    body.position.z = slab.z
+    body.quaternion.setFromEuler(0, slab.a, 0)
+    body.aabbNeedsUpdate = true
+    this.sim.broadphase.dirty = true
+  }
   private sim = new World({ gravity: new Vec3(0, -9.81, 0), allowSleep: true })
   private cells = new Map<string, Cell>()
   private active = new Set<Cell>()
@@ -109,8 +119,12 @@ export class Physics {
       b.quaternion.setFromEuler(0, a, 0)
       this.sim.addBody(b)
       fixed.push(b)
+      return b
     }
-    for (const b of cell.walls) box(b.x, b.z, b.w, b.d, b.h ?? 3, b.a)
+    for (const b of cell.walls) {
+      const body = box(b.x, b.z, b.w, b.d, b.h ?? 3, b.a)
+      if (body && 'timber' in b) this.panels.set(b, body)
+    }
     if (this.water && wetLevels.includes(this.level)) {
       const x = i * 12 + 6,
         z = j * 12 + 6,

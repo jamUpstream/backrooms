@@ -104,13 +104,27 @@ try {
         await key('KeyF')
         await shot(name + '-lit')
         await key('KeyF')
+        if (['door', 'blindDoor', 'passageDoor'].includes(name)) {
+          const use = async (open) => {
+            const prompt = (action) =>
+              p.waitForSelector('#hint:visible:has-text("' + action + ' door")', { timeout: 9000 })
+            await prompt(open ? 'Open' : 'Close')
+            await key('Space')
+            await prompt(open ? 'Close' : 'Open')
+            await shot(name + (open ? '-open' : '-closed'))
+          }
+          await use(name !== 'door')
+          await use(name === 'door')
+          if (name === 'passageDoor') await use(true)
+        }
         if (name === 'passageDoor' && !mobile) {
           const canvas = p.locator('body>canvas').first()
           const from = await canvas.getAttribute('aria-label')
           await p.keyboard.down('w')
           try {
             await p.waitForFunction(
-              (before) => document.querySelector('body>canvas').getAttribute('aria-label') !== before,
+              (before) =>
+                document.querySelector('body>canvas').getAttribute('aria-label') !== before,
               from,
               { timeout: 18000 },
             )

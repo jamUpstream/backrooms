@@ -1,4 +1,4 @@
-import { doorFrame, hinges, lockset } from './joinery'
+import { attachLeaf, doorFrame, hinges, lockset } from './joinery'
 import { elevator } from './elevator'
 import { switchback } from './switchback'
 import { builder } from './build'
@@ -363,6 +363,7 @@ export function passage(r: Room, l: Link, material: M, color: number) {
       const leaf = wall(a, 1.064, b, 0.056, 2.1, 1.408, 0x623723, M.Wood)
       leaf.profile = 'woodLeaf'
       lockset(r, a, 1.03, b + 0.599, -Math.PI / 2, 0.056)
+      attachLeaf(r, leaf, a - 0.026, z + 0.302, 'passage', -Math.PI / 2)
       hinges(r, a - 0.026, z + 0.302, -0.55, [0.231, 1.083, 1.907])
     }
     // Equal hinge clearance on approach prevents a sideways collision

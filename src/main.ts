@@ -81,6 +81,7 @@ import { ObjectiveView } from './render/objective'
 import { notice } from './ui/menus/archive'
 import { archive } from './save/client'
 import { emptyBook, safe, type Run, type Task } from './save/schema'
+import { focusDoor, type DoorSound } from './player/doors'
 import { Deltas, address } from './save/deltas'
 import { ArchiveMenu, picture } from './ui/menus/archive'
 import { Player, resolve } from './player/player'
@@ -141,6 +142,13 @@ async function init() {
     player.submerged = false
     tide = new Tide()
     floods = new Floods(world.water)
+  }
+  const doorSound: DoorSound = (cue, at) => {
+    const dx = at.x - player.x,
+      dz = at.z - player.z,
+      c = Math.cos(player.yaw),
+      s = Math.sin(player.yaw)
+    audio?.woodDoor(cue, dx * c - dz * s, dx * s + dz * c)
   }
   const cover = new Hiding()
   let propEvents = new PropEvents()
@@ -2444,6 +2452,26 @@ async function init() {
             ? 1
             : Math.min(1, player.stamina + dt / (cover.locker ? 18 : 11))
         }
+        // A travel door is rendered and saved only by the positive side.
+        // Use that very same door from the connecting floor as well.
+        const passageDoor =
+          pending?.kind === 'door'
+            ? (pending.side === 1 ? world : standby).doors.find(
+                (d) =>
+                  d.kind === 'passage' &&
+                  Math.hypot(d.closed.x - pending!.x, d.closed.z - pending!.z) < 1,
+              )
+            : undefined
+        const nearbyDoors =
+          passageDoor && pending?.side === -1 ? [...world.doors, passageDoor] : world.doors
+        if (nearbyDoors.length) {
+          const enabled = encounters.mode !== 'off'
+          const actors = enabled ? [...encounters.list, ...family.list] : []
+          const visitors =
+            enabled && encounters.time >= encounters.grace && loadMercy <= 0 && !cover.active
+          for (const leaf of nearbyDoors)
+            leaf.tick(dt, player, actors, doorSound, visitors, world.solids)
+        }
         const occupied = world.tiles.get(at(px, pz))
         const headroom =
           occupied?.overhead.reduce(
@@ -2486,7 +2514,7 @@ async function init() {
                 world.loaded,
                 menu.bob,
                 pending,
-                standby.ready,
+                standby.ready && (pending?.kind !== 'door' || !!passageDoor?.open),
                 world.storey,
                 world.water.sample(px, pz).top,
               )
@@ -2637,6 +2665,16 @@ async function init() {
             !player.exhausted &&
             (held('ShiftLeft') || held('ShiftRight'))
           )
+          const timber =
+            !swimming &&
+            !cover.active &&
+            nearbyDoors.length &&
+            !travel.low &&
+            !hint &&
+            !items.canTake &&
+            !closeToTask()
+              ? focusDoor(nearbyDoors, player, world.solids)
+              : undefined
           if (
             !swimming &&
             !cover.active &&
@@ -2649,6 +2687,12 @@ async function init() {
               once(book.events, events[7])
             }
             hint = tap ? '' : 'Space  /  Answer telephone'
+          } else if (timber) {
+            if (tap) {
+              timber.toggle(doorSound)
+              clicked = true
+            }
+            hint = timber.hint
           } else if (!swimming && !travel.low && !hint && (cover.active || column.top <= 0.76))
             hint = cover.update(
               player,

@@ -155,6 +155,7 @@ export interface Box extends Rect {
   panel?: 'proxy' | 'lockerRight' | 'lockerLeft'
   swing?: { dx: number; dz: number }
   hinge?: number
+  timber?: { dx: number; dz: number; kind: 'room' | 'false' | 'passage'; sweep: number }
   pitch?: number
   sphere?: boolean
   round?: boolean

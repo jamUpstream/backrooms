@@ -11,7 +11,7 @@
   valve,
 } from './fixtures'
 import { pipeFoot, pipeBand } from './services'
-import { hinges, lockset } from './joinery'
+import { attachLeaf, hinges, lockset } from './joinery'
 import { parcel } from './loose'
 import { playground } from './playground'
 import { builder } from './build'
@@ -27,7 +27,7 @@ export function ajar(r: Room, west: boolean, edge: number, code: number) {
   const x = west ? 0.128 : edge + 0.044,
     z = west ? edge + 0.044 : 0.128
   const wood = r.level === 2 ? 0x89715d : code & 4 ? 0x855235 : 0x9b7950
-  part(
+  const leaf = part(
     x + c * 0.567,
     1.038,
     z - s * 0.567,
@@ -39,9 +39,11 @@ export function ajar(r: Room, west: boolean, edge: number, code: number) {
     true,
     false,
     a,
-  ).profile = 'woodLeaf'
-  hinges(r, x, z, west ? -0.46 : 0.46 - Math.PI / 2, [0.246, 1.038, 1.846])
+  )
+  leaf.profile = 'woodLeaf'
   lockset(r, x + c * 1.042, 0.967, z - s * 1.042, a, 0.048)
+  attachLeaf(r, leaf, x, z, 'room', a + (west ? Math.PI / 2 : 0))
+  hinges(r, x, z, west ? -0.46 : 0.46 - Math.PI / 2, [0.246, 1.038, 1.846])
 }
 
 export function graffiti(r: Room, seed: number) {

@@ -30,6 +30,7 @@ self.onmessage = ({ data }: MessageEvent<Job>) => {
       batch,
       x,
       z,
+      leaves: fixed.filter((b) => b.profile === 'woodLeaf' && b.timber),
       solids: center.solids.filter((b) => b.mobile === undefined),
       scene: center.scene,
       supply: supply(seed, center),

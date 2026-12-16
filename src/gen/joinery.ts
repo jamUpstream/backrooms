@@ -1,5 +1,21 @@
 ﻿import { builder } from './build'
-import { M, type Room } from './types'
+import { hash, M, type Room, type Box } from './types'
+
+// Store offsets before the generator adds the room origin. Only the moving
+// pieces belong to this group. The barrels stay bolted to the frame.
+export function attachLeaf(
+  r: Room,
+  leaf: Box,
+  x: number,
+  z: number,
+  kind: NonNullable<Box['timber']>['kind'],
+  sweep: number,
+) {
+  for (let i = r.boxes.indexOf(leaf); i < r.boxes.length; i++) {
+    const part = r.boxes[i]
+    part.timber = { dx: x - part.x, dz: z - part.z, kind, sweep }
+  }
+}
 
 // A casing surrounds empty space. Only walls and the original leaf slab
 // belong to collision, so all dimensions here describe visible geometry.
@@ -59,8 +75,7 @@ export function hinges(r: Room, x: number, z: number, yaw: number, heights: numb
   }
 }
 
-// Blind doors are wall dressings. Keep a dark backing in the gap as the
-// occasional north-wall leaf swings out. Hall doors are fixed on all four walls.
+// The wall behind a false door remains solid when the leaf swings out.
 export function blindDoor(
   r: Room,
   x: number,
@@ -68,6 +83,7 @@ export function blindDoor(
   yaw: number,
   tone: number,
   moving: boolean,
+  seed = 0,
 ) {
   const { part } = builder(r)
   const c = Math.cos(yaw),
@@ -79,19 +95,51 @@ export function blindDoor(
   const u = x + s * depth,
     v = z + c * depth
   const pivot = w / 2 + 0.0035
-  part(
-    x + s * 0.11,
-    h / 2 + 0.012,
-    z + c * 0.11,
-    w + 0.06,
-    h + 0.024,
-    0.024,
-    0x30231a,
-    M.Wood,
-    false,
-    true,
-    yaw,
-  )
+  const back = hash(seed ^ 0x2ad7, r.x * 100 + Math.round(x * 4), r.z * 100 + Math.round(z * 4)) % 6
+  if (back < 3) {
+    // Shallow blind recess. The remaining variants expose the actual wall finish.
+    const panel = (
+      offset: number,
+      y: number,
+      inset: number,
+      width: number,
+      height: number,
+      thick: number,
+      tint: number,
+      m: M,
+    ) =>
+      part(
+        x + offset * c + inset * s,
+        y,
+        z - offset * s + inset * c,
+        width,
+        height,
+        thick,
+        tint,
+        m,
+        false,
+        true,
+        yaw,
+      )
+    panel(
+      0,
+      h / 2 + 0.012,
+      0.103,
+      w + 0.04,
+      h + 0.024,
+      0.012,
+      back === 0 ? 0x100f0d : 0x322b22,
+      M.Wood,
+    )
+    if (back === 0) {
+      for (const side of [-1, 1])
+        panel(side * (w / 2 - 0.026), h / 2 + 0.01, 0.116, 0.051, h, 0.026, tone, M.Wood)
+      for (const y of [0.061, h - 0.042]) panel(0, y, 0.116, w - 0.104, 0.102, 0.026, tone, M.Wood)
+    } else if (back === 1) {
+      for (let i = -2; i <= 2; i++)
+        panel((i * w) / 5, h / 2 + 0.01, 0.114, w / 5 - 0.006, h, 0.012, 0x64513b, M.Wood)
+    }
+  }
   doorFrame(
     r,
     x + s * (depth + 0.024 - casingDepth / 2),
@@ -122,5 +170,6 @@ export function blindDoor(
     )
   }
   lockset(r, u + c * (w / 2 - 0.09), 1.006, v - s * (w / 2 - 0.09), yaw, 0.048, false, leaf.hinge)
+  attachLeaf(r, leaf, u - c * pivot + s * 0.024, v + s * pivot + c * 0.024, 'false', -Math.PI / 2)
   hinges(r, u - c * pivot + s * 0.024, v + s * pivot + c * 0.024, yaw, [0.22, 1.03, h - 0.184])
 }

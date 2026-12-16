@@ -410,17 +410,26 @@ node qa/collectibles.mjs stockroom --stockroom
 
 ### Wooden doors and frames
 
-Use **Dev > Rooms & props** to inspect **Open door**, **Brass lockset**, **Swinging door**, **Door hinges** and **Passage door**. Walk forward from **Passage door** to cross to the linked floor. The occasional wall-mounted door still moves slightly on its own. It is scenery. The door update adds no new controls.
+Face a wooden door from within about two metres. Press **Space** (or your remapped interaction key) or tap the **hand** on mobile. Use it again during the swing to reverse it. If the door stops against you, step clear and it will finish moving. You can aim at the panel or the doorway after it opens.
+
+- **Room doors** start at their original seeded angles. A closed panel blocks movement and sight. The Listener can knock, and the Heavy can knock and then slowly push one open.
+- **False doors** start closed. Some reveal the wallpaper, others a dark recess or boards. You may hear a reply when you open one. The backing stays solid.
+- **Passage doors** start closed. Open one fully, then walk through. You can close it from the other floor once you're clear of the threshold. Both sides share a single door.
+
+The run remembers door positions, including swings in progress, using the same sparse saves as moved props. Lockers, elevators, objective exits and rare exits keep their own rules.
+
+Use **Dev > Rooms & props** to try **Open door**, **Swinging door** (a false door) and **Passage door**, or inspect **Brass lockset** and **Door hinges**.
 
 Four reusable meshes provide the oak panel, lined frame, brass mortise set and butt hinges. The panel fits the existing slab while each lockset retains its size on both faces. The small gap under an open door still accommodates The Underneath. Navigation checks the two jambs and lintel separately to keep the opening clear.
 
-The first command saves `output/models/Doors.blend` and `output/models/Doors.png`. The second bakes the game meshes. The Chrome check inspects each view with the flashlight off and on, then walks through the passage on desktop.
+The first command saves `output/models/Doors.blend` and `output/models/Doors.png`. The second bakes the game meshes. The Chrome checks inspect the doors with the flashlight off and on, operate all three types and test travel in both directions.
 
 ```sh
 blender --background --factory-startup --python-exit-code 1 --python scripts/models/doors.py
 blender --background --factory-startup --python-exit-code 1 --python scripts/models/doors.py -- game
 npm run build
 node qa/collectibles.mjs doors --doors
+node qa/transit.mjs --doors
 ```
 
 ## Inside the project

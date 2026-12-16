@@ -1,3 +1,4 @@
+import { TimberDoor } from '../player/doors'
 import { landingDoor } from '../gen/elevator'
 import { passageAt } from '../gen/routes'
 import { Waters } from '../water/volumes'
@@ -8,7 +9,7 @@ import { hallAt } from '../gen/halls/layout'
 import type { Patch } from '../audio/foley'
 import type { Overhang } from '../ai/headroom'
 import { Group } from 'three/webgpu'
-import type { Level, Rect, Lamp, Cut } from '../gen/types'
+import type { Level, Rect, Lamp, Cut, Box } from '../gen/types'
 import { SIZE } from '../gen/types'
 import type { View } from './view'
 import type { Batch } from './geometry'
@@ -27,8 +28,10 @@ interface Data {
   solids: Rect[]
   lamps: Lamp[]
   batch: Batch
+  leaves: Box[]
 }
-interface Tile extends Omit<Data, 'batch' | 'epoch'> {
+interface Tile extends Omit<Data, 'batch' | 'epoch' | 'leaves'> {
+  doors: TimberDoor[]
   moving: PropBatch
   remove: () => void
 }
@@ -82,6 +85,7 @@ export class World {
   private free: Worker[] = []
   private lastX = Infinity
   private lastZ = Infinity
+  doors: TimberDoor[] = []
   solids: Rect[] = []
   lamps: Lamp[] = []
   storey = 0
@@ -130,13 +134,25 @@ export class World {
       if (distance(px, pz, x, z) < (hallAt(this.seed, x, z) ? 66 : 39)) {
         const link = passageAt(this.seed, x, z, this.level, this.storey)
         if (link?.kind === 'lift') solids.push(landingDoor(link))
+        // Worker structured cloning preserves the identity of a solid leaf.
+        // False doors have no original collision slab of their own.
+        for (const leaf of data.leaves) if (!solids.includes(leaf)) solids.push(leaf)
         const moving = new PropBatch(
           x,
           z,
           this.physics.mount(x, z, solids, batch.loose, cuts),
           batch.contacts,
         )
+        const remove = this.view.add(batch, this.layer, moving)
+        const doors = data.leaves.map(
+          (leaf) =>
+            new TimberDoor(leaf, this.seed, this.changes, this.chunk(x, z), (p, angle) => {
+              this.view.swing(p.x, p.z, angle, this.layer)
+              this.physics.poseDoor(leaf)
+            }),
+        )
         this.tiles.set(key(x, z), {
+          doors,
           x,
           z,
           solids: solids.filter((b) => !b.supportOnly),
@@ -150,7 +166,7 @@ export class World {
           cuts,
           h,
           moving,
-          remove: this.view.add(batch, this.layer, moving),
+          remove,
         })
         this.changes.replay(
           this.chunk(x, z),
@@ -177,6 +193,7 @@ export class World {
     if (!data && Math.abs(this.lastX - px) + Math.abs(this.lastZ - pz) < 0.24) return
     this.lastX = px
     this.lastZ = pz
+    this.doors.length = 0
     this.solids.length = 0
     this.lamps.length = 0
     for (const [id, tile] of this.tiles) {
@@ -191,7 +208,10 @@ export class World {
         this.tiles.delete(id)
         continue
       }
-      if (dist < 9) this.lamps.push(...tile.lamps)
+      if (dist < 9) {
+        this.doors.push(...tile.doors)
+        this.lamps.push(...tile.lamps)
+      }
       if (dist < 2) this.solids.push(...tile.solids)
     }
     if (this.level === this.view.level && this.storey === this.view.storey)
@@ -257,6 +277,7 @@ export class World {
     this.error = ''
     for (const t of this.tiles.values()) t.remove()
     this.tiles.clear()
+    this.doors.length = 0
     this.solids.length = 0
     this.lamps.length = 0
     this.layer.position.y = 0

@@ -28,6 +28,8 @@ Version 1 is the pre-journal format of this expansion. Migration 1 to 2 initiali
 | cover | Null or original entry pose x, y, z, yaw, pitch and roll. Reconstruct the hiding spot from actual geometry. |
 | task | kind, step (number completed), difficulty from 0 to 2, hints in order. Regenerate the objective pocket and targets from these values. |
 | book | distance in metres, places and actors as arrays of id, count, caught, facts and picture, plus events and goods string lists |
-| changes | Sparse array of chunk, id, t and v. Chunk is level/storey/i/j with level 12 reserved for Motion. IDs are prop kind and source index or a door pivot. t orders writes. v contains either x, y, z, quaternion x, y, z, w and optionally soaking seconds, or one hinge angle in radians. |
+| changes | Sparse array of chunk, id, t and v. Chunk is level/storey/i/j with level 12 reserved for Motion. IDs are prop kind and source index or a door pivot. t orders writes. v contains either x, y, z, quaternion x, y, z, w and optionally soaking seconds, a locker hinge angle in radians, or one wooden door state. |
+
+Wooden doors use `wood:<x>:<z>` with hinge coordinates rounded to millimetres. A passage uses the chunk on the positive side for both floors. For phase p from 0 (closed) to 1 (open), store 0 or 1 when stationary, 2 + p when opening, 4 + p when pushed open slowly by the Heavy, and -1 - p when closing. Missing entries use the generated starting position. This uses the existing one-number delta format.
 
 A chunk holds at most 64 changes. The global limit is 2,048. The oldest entry of a distant chunk is removed first when the global budget fills. Pickup records and objective progress live outside this budget. Loose-body velocities, held inputs, active enemies and transient sound playback are deliberately excluded.
