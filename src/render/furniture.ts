@@ -21,6 +21,8 @@ function shapedBox(
   return g
 }
 export const furniture = {
+  // Unit half-circle in the YZ plane. Each end is tangent to a vertical post.
+  poolRail: () => new T.TorusGeometry(1, 0.11, 16, 40, Math.PI).rotateY(Math.PI / 2),
   chairFrame: () =>
     rail(
       [

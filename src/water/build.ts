@@ -44,11 +44,30 @@ export function excavate(r: Room, w: Well) {
       part(6 + 4.74 * side, base - 0.78, z, 0.1, 0.32, 0.69, 0x1a292b)
       glow(6 + 4.68 * side, base - 0.78, z, 0.032, 0.21, 0.56, 1.54, w.pool ? 0x90fbff : 0xc7a761)
     }
-    tube(3 + 0.32 * side, bed + span / 2 + 0.31, 1.43, 0.057, span + 0.62, 0x859595, 'y')
-    for (const end of [base + 0.59, bed + 0.2]) {
-      tube(3 + 0.32 * side, end, 1.27, 0.055, 0.37, 0x859595)
-      tube(3 + 0.32 * side, end, 1.2, 0.134, 0.034, 0x4f605b)
-      tube(3 + 0.32 * side, end, 1.43, 0.072, 0.078, 0xc1c7bc, 'y')
+    // The deck can itself be submerged. Return the handrail to a deck socket
+    // and attach the stringer to the vertical lining only below the rim.
+    const x = 3 + 0.32 * side,
+      rim = 1.2,
+      rail = 1.43,
+      radius = 0.26,
+      foot = rail - 2 * radius,
+      bend = base + 0.6,
+      steel = 0x859595
+    part(x, bend, rail - radius, radius, radius, radius, steel).profile = 'poolRail'
+    for (const z of [foot, rail]) {
+      const bottom = z === foot ? base : bed
+      tube(x, (bend + bottom) / 2, z, 0.057, bend - bottom, steel, 'y')
+      tube(x, bend, z, 0.065, 0.062, 0xb3bdb8, 'y')
+    }
+    tube(x, base + 0.012, foot, 0.154, 0.026, 0x4f605b, 'y')
+    tube(x, base + 0.043, foot, 0.087, 0.06, steel, 'y')
+    for (const dx of [-0.058, 0.058]) tube(x + dx, base + 0.028, foot, 0.017, 0.011, 0xb3bdb8, 'y')
+    const intervals = Math.ceil((span - 0.5) / 2.2)
+    for (let i = 0; i <= intervals; i++) {
+      const y = bed + 0.2 + ((span - 0.5) * i) / intervals
+      tube(x, y, (rim + rail) / 2, 0.048, rail - rim, steel)
+      tube(x, y, rim + 0.014, 0.134, 0.032, 0x4f605b)
+      tube(x, y, rail, 0.072, 0.078, 0xc1c7bc, 'y')
     }
     for (const z of [3.4, 8.6]) {
       const y = r.h - 0.17

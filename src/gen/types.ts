@@ -66,6 +66,7 @@ export const propNames = [
   'mouse',
   'lead',
   'bell',
+  'poolRail',
 ] as const
 export type PropName = (typeof propNames)[number]
 export interface Box extends Rect {
