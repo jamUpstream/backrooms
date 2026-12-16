@@ -73,6 +73,8 @@ import { journal } from './ui/menus/journal'
 import { caught as recordCatch, events, entry, once, observe } from './journal/book'
 import { Vector3 } from 'three/webgpu'
 import { generate, pick } from './objectives/plan'
+import { RoomHints } from './objectives/rooms'
+import { lead } from './objectives/lead'
 import { brief, survey } from './objectives/survey'
 import { advance, first, pocket, same } from './objectives/progress'
 import { ObjectiveView } from './render/objective'
@@ -580,7 +582,6 @@ async function init() {
       difficulty: encounters.mode === 'rare' ? 0 : encounters.mode === 'relentless' ? 2 : 1,
       hints: [],
     }
-    if (!restoring) itinerary()
     cover.reset(swing)
     world.changes = standby.changes = new Deltas()
     if (!restoring && seed !== world.seed) {
@@ -645,6 +646,7 @@ async function init() {
     visibility.value = 5
     propEvents = new PropEvents()
     world.reset(seed, level)
+    if (!restoring) itinerary()
     previewFish = undefined
     waterReset()
     view.setLevel(level, seed)
@@ -1099,9 +1101,11 @@ async function init() {
   let plan = generate(world.seed, task.kind, task.difficulty)
   let escaping = false,
     ringTime = 0
+  let roomHints = new RoomHints()
   const objects = new ObjectiveView()
   view.scene.add(objects.group)
   function itinerary() {
+    roomHints = new RoomHints()
     plan = generate(world.seed, task.kind, task.difficulty)
     ringTime = 0
     autoExit = false
@@ -1685,9 +1689,14 @@ async function init() {
     el('surveyCount').textContent = status.counts.join('    /    ')
     const meter = el('surveyProgress') as HTMLProgressElement
     meter.value = meter.max - status.left
-    el('briefNote').textContent = status.left
-      ? 'See the journal for unvisited areas'
-      : 'All required areas visited'
+    const local = inMotion
+      ? undefined
+      : lead(world.seed, plan, task, runPosition(), status, guidance.value)
+    el('briefNote').textContent = local
+      ? local.action + ' ' + local.clue
+      : status.left
+        ? 'See the journal for unvisited areas'
+        : 'All required areas visited'
   }
   window.addEventListener('keydown', (e) => {
     if (e.code !== 'Tab' || e.altKey || e.metaKey || e.ctrlKey || !canBrief()) return
@@ -2920,14 +2929,39 @@ async function init() {
         !cover.active &&
         !travel.active,
     )
+    const showObjective = !inMotion && !glimpse && !intro.active && !jump && !recovery && !fall
+    if (showObjective) {
+      const previous = roomHints.current
+      const cue = roomHints.update(
+        encounters.nav,
+        plan,
+        task,
+        runPosition(),
+        currentSurvey(),
+        guidance.value,
+        seconds,
+        !loading &&
+          !menu.opened &&
+          !travel.active &&
+          !travel.low &&
+          !cover.active &&
+          !player.photo &&
+          !chapters.active &&
+          !jumps.active &&
+          !chasing(),
+      )
+      if (previous !== roomHints.current && !card.hidden) updateBrief()
+      if (cue && el('runNotice').hidden) notice(cue, 4800)
+    }
     objects.update(
       plan,
       task.step,
       world.seed,
       runPosition(),
       guidance.value,
-      !inMotion && !glimpse && !intro.active && !jump && !recovery && !fall,
+      showObjective,
       sealed,
+      roomHints.spots,
     )
     if (
       !menu.opened &&

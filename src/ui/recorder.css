@@ -288,7 +288,7 @@ body:has(#panel:not([hidden])) :is(#tools, #runNotice) {
     flex: none;
   }
 }
-body:has(#brief:not([hidden])) #runNotice {
+body:has(:is(#brief, #arrival):not([hidden])) #runNotice {
   top: auto;
   bottom: 16vh;
   width: max-content;

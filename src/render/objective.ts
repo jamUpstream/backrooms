@@ -1,4 +1,5 @@
 import * as T from 'three/webgpu'
+import type { Point } from '../ai/navigation'
 import type { Plan } from '../objectives/plan'
 import { trails, same } from '../objectives/progress'
 import type { Floor } from '../save/schema'
@@ -10,6 +11,21 @@ export class ObjectiveView {
   group = new T.Group()
   private key = ''
   private paint = new T.MeshBasicMaterial({ vertexColors: true })
+  private local?: T.Mesh<T.BufferGeometry, T.MeshBasicMaterial>
+  private spots?: Point[]
+  private refreshSpots(seed: number, p: Floor, spots?: Point[]) {
+    if (this.spots === spots) return
+    this.spots = spots
+    this.local?.removeFromParent()
+    this.local?.geometry.dispose()
+    this.local = undefined
+    if (!spots?.length || !this.mesh) return
+    const geometry = stains(seed, p, [], false, spots)
+    if (geometry) {
+      this.local = new T.Mesh(geometry, this.paint)
+      this.mesh.add(this.local)
+    }
+  }
   private marks?: T.BufferGeometry
   private models = new Map<Plan['kind'], T.BufferGeometry>()
   private geom = new T.BoxGeometry()
@@ -25,9 +41,11 @@ export class ObjectiveView {
     hints: string,
     show: boolean,
     sealed = false,
+    spots?: Point[],
   ) {
     this.group.visible = show
     if (!show) return
+    if (hints === 'None') spots = undefined
     const key = [
       plan.kind,
       plan.steps[0].x,
@@ -49,7 +67,8 @@ export class ObjectiveView {
           this.mesh.quaternion.w === 1 &&
           (!same(plan.steps[n], p) || this.mesh.count > 0)))
     )
-      return
+      return this.refreshSpots(seed, p, spots)
+    this.refreshSpots(seed, p)
     this.key = key
     if (this.mesh) {
       this.marks?.dispose()
@@ -133,5 +152,6 @@ export class ObjectiveView {
     }
     mesh.count = count
     mesh.computeBoundingSphere()
+    this.refreshSpots(seed, p, spots)
   }
 }

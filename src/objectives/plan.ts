@@ -15,7 +15,7 @@ export type Stop = Floor & {
 }
 export type Plan = { kind: Kind; steps: Stop[] }
 export const pick = (seed: number) => kinds[hash(seed, 602, 113) % 3]
-const approach = (l: Link) => {
+export const approach = (l: Link) => {
   if (l.kind === 'ladder') return { x: l.x, z: l.z + ladderFace(l) * 1.41 }
   const m = mouth(l)
   return { x: m.x, z: m.z + (l.returns ? -0.82 : l.kind === 'stairs' ? 0.57 : 0.36) * l.side }

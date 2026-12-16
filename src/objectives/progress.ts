@@ -3,7 +3,7 @@ import type { Plan } from './plan'
 import type { Task, Floor } from '../save/schema'
 import type { Point } from '../ai/navigation'
 
-export function same(s: Pick<Floor, 'level' | 'storey'>, f: Floor) {
+export function same(s: Pick<Floor, 'level' | 'storey'>, f: Pick<Floor, 'level' | 'storey'>) {
   return s.level === f.level && s.storey === f.storey
 }
 export function target(plan: Plan, step: number, f: Floor) {
@@ -20,6 +20,7 @@ export function target(plan: Plan, step: number, f: Floor) {
   if (gate?.link && gate.approach)
     return {
       q: gate.approach,
+      link: gate.link,
       label: gate.link.kind + ' to ' + floorName(gate.link.to, gate.link.storey ?? 0),
     }
 }

@@ -43,6 +43,10 @@ The original seeded lift links now occupy recessed, full-height shafts. Face the
 
 Hold **Tab** during play for your current task and survey counts. Release it to clear the view. The journal lists places you still need to visit. The field note, the journal and telephone calls give environmental clues without a compass heading, distance or waypoint. Dark blood smears can mark a stretch of floor. Their orientation is random and the marks break off before the destination.
 
+Some rooms help you pick up the trail again. The current lead on **Tab** and in **Journal > Objective** changes as you search, take a detour, secure an item or finish a survey stop. On another floor, look for the type of passage suggested by the clue. Once the items or calls are complete, the lead favours unvisited areas on your level, then other missing floors and finally the unsealed exit. You can survey in any order.
+
+Subtle selects one room in each two-by-two block and Clear selects two, excluding the starting room. In those rooms short, broken patches of blood can reappear along a walkable route from where you entered. They stop short of the target and skip water and unsafe ground. Occasional reminders wait until you are out of danger. Clear also names the next floor. None disables these leads. The original items, passages, survey requirements and exit stay fixed for your seed.
+
 Escape requires both the seeded task and a full survey. Visit **all 11 main floors, 14 named sublevels and 9 special Yellow Rooms wings** in any order. Visits recorded in older saves count. Each named place counts once, even if you find multiple copies. The procedural floors and rooms can repeat indefinitely, so the survey covers this finite set. Motion, Outside, unnumbered special encounters and extra storeys are optional. The original rare door still gives its excursion, but cannot roll the end credits before completing the run.
 
 - **Fuse chain** requires three ceramic fuses on different floors.

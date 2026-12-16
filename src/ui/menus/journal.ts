@@ -2,6 +2,7 @@ import { wingNames, names } from '../../gen/routes'
 import type { Run } from '../../save/schema'
 import { completion, description, roster } from '../../journal/book'
 import { notes, Pack } from '../../player/supplies'
+import { lead } from '../../objectives/lead'
 import { brief, survey } from '../../objectives/survey'
 import { instructions, first, pocket } from '../../objectives/progress'
 import { place, type Plan } from '../../objectives/plan'
@@ -50,6 +51,8 @@ export function journal(r: Run, plan: Plan, mode: string, done: () => void) {
       const status = survey(b)
       if (!complete) {
         row('Current task', brief(plan, t, status))
+        const local = r.motion ? undefined : lead(r.seed, plan, t, r, status, mode)
+        if (local) row('Current lead', local.action + ' ' + local.clue)
         const main = status.missingFloors.filter((id) => names.includes(id))
         const lower = status.missingFloors
           .filter((id) => !names.includes(id))
