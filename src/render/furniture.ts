@@ -90,8 +90,6 @@ export const furniture = {
       0.022,
     ),
   monitorFace: () => new RoundedBoxGeometry(1, 1, 1, 4, 0.061),
-  caseHalf: () => new RoundedBoxGeometry(1, 1, 1, 5, 0.078),
-  strap: () => new RoundedBoxGeometry(1, 1, 1, 5, 0.058),
   monitorShell: () =>
     shapedBox(0.055, (x, y, z) => {
       const taper = 1 - 0.19 * T.MathUtils.smoothstep(-z, -0.21, 0.43)
@@ -111,28 +109,5 @@ export const furniture = {
         [0.126, 0, -0.255],
       ],
       0.0032,
-    ),
-  bell: () =>
-    new T.LatheGeometry(
-      [
-        [0, -0.5],
-        [0.46, -0.5],
-        [0.5, -0.47],
-        [0.5, -0.39],
-        [0.452, -0.372],
-        [0.44, -0.18],
-        [0.426, -0.045],
-        [0.389, 0.065],
-        [0.331, 0.161],
-        [0.232, 0.231],
-        [0.126, 0.256],
-        [0.054, 0.257],
-        [0.054, 0.39],
-        [0.123, 0.39],
-        [0.123, 0.475],
-        [0.09, 0.5],
-        [0, 0.5],
-      ].map(([x, y]) => new T.Vector2(x, y)),
-      48,
     ),
 }

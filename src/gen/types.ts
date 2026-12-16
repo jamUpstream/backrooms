@@ -67,6 +67,11 @@ export const furnishingNames = [
   'readingLamp',
   'checkoutLane',
   'cashRegister',
+  'bellCart',
+  'porterWheel',
+  'suitcase',
+  'hotelDesk',
+  'serviceBell',
 ] as const
 export const propNames = [
   'slide',
@@ -83,12 +88,9 @@ export const propNames = [
   'piping',
   'trolleyBow',
   'monitorFace',
-  'strap',
-  'caseHalf',
   'monitorShell',
   'mouse',
   'lead',
-  'bell',
   'poolRail',
   ...furnishingNames,
 ] as const

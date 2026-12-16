@@ -293,6 +293,21 @@ npm run build
 node qa/collectibles.mjs lounge --lounge
 ```
 
+### Hotel reception and luggage
+
+In **Dev > Rooms & props**, select **Luggage cart**, **Cart suitcase**, **Loose suitcase**, **Hotel desk** or **Service bell**. The LC-11 cart keeps its two curved rails and four socket mounts. Each LW-18 wheel meets the floor at the original axle position. The loaded SC-63 suitcase scales to the cart and keeps its seed-selected leather colour. The loose version uses the same mesh at its original physics size, including the handle. Only the loose case can move and take on water.
+
+The HD-60 walnut counter faces the central aisle in either hotel layout. The SB-19 service bell rests on the writing pad. The cart, counter and bell remain scenery. Key placement, collision footprints and encounter rules are unchanged.
+
+The first command creates `output/models/Hotel.blend` and `output/models/Hotel.png`. The game export uses the existing curved rails, simplified stitching and shared wheels. The preview checks the five views with the flashlight off and on. Set `TOUCH=1` and `GL=1` for the mobile WebGL 2 preview.
+
+```sh
+blender --background --factory-startup --python-exit-code 1 --python scripts/models/hotel.py
+blender --background --factory-startup --python-exit-code 1 --python scripts/models/hotel.py -- game
+npm run build
+node qa/collectibles.mjs hotel --hotel
+```
+
 ## Inside the project
 
 Built with strict TypeScript, Three.js, TSL, cannon-es, Web Audio and Vite. Geometry, materials, animation and sound are generated in code. The captures and audio samples in `docs/` are documentation only.

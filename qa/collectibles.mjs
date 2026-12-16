@@ -65,25 +65,29 @@ try {
   await p.waitForSelector(mobile ? '#touchHud[data-mode=play]' : '#hud:visible')
   await p.waitForFunction(() => !document.querySelector('canvas[aria-busy=true]'))
   await p.waitForTimeout(2600)
+  const hotel = process.argv.includes('--hotel')
   const lounge = process.argv.includes('--lounge')
   const retail = process.argv.includes('--retail')
   const office = process.argv.includes('--office')
-  if (lounge || retail || office || process.argv.includes('--furniture')) {
-    const exhibits = lounge
-      ? ['sofa', 'lamp', 'loveseat', 'till', 'register']
-      : retail
-        ? ['vending', 'cooler', 'cart']
-        : office
-          ? ['television', 'consoleTV', 'records', 'terminal', 'typing', 'cubicle']
-          : ['chair', 'parcels', 'truck', 'chairs', 'crates', 'storage', 'lockerAisle']
+  const scenery = hotel || lounge || retail
+  if (scenery || office || process.argv.includes('--furniture')) {
+    const exhibits = hotel
+      ? ['hotel', 'luggage', 'case', 'reception', 'serviceBell']
+      : lounge
+        ? ['sofa', 'lamp', 'loveseat', 'till', 'register']
+        : retail
+          ? ['vending', 'cooler', 'cart']
+          : office
+            ? ['television', 'consoleTV', 'records', 'terminal', 'typing', 'cubicle']
+            : ['chair', 'parcels', 'truck', 'chairs', 'crates', 'storage', 'lockerAisle']
     for (const [i, name] of exhibits.entries()) {
       await dev(i === 0)
       await act('[data-exhibit="' + name + '"]')
       await p.waitForSelector('#developer', { state: 'hidden' })
       await p.waitForFunction(() => !document.querySelector('canvas[aria-busy=true]'))
-      if (lounge || retail) await p.waitForSelector('#runNotice', { state: 'hidden' })
+      if (scenery) await p.waitForSelector('#runNotice', { state: 'hidden' })
       await shot(name)
-      if (lounge || retail || (office && name !== 'typing' && name !== 'cubicle')) {
+      if (scenery || (office && name !== 'typing' && name !== 'cubicle')) {
         await key('KeyF')
         await shot(name + '-lit')
         await key('KeyF')

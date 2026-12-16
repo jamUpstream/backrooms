@@ -21,6 +21,11 @@ import cushion from './models/SF-01.bin?url&inline'
 import lamp from './models/LP-62.bin?url&inline'
 import lane from './models/CO-12.bin?url&inline'
 import till from './models/RG-50.bin?url&inline'
+import bellCart from './models/LC-11.bin?url&inline'
+import wheel from './models/LW-18.bin?url&inline'
+import suitcase from './models/SC-63.bin?url&inline'
+import hotelDesk from './models/HD-60.bin?url&inline'
+import serviceBell from './models/SB-19.bin?url&inline'
 import door from './models/LK-02.bin?url&inline'
 
 // Project each face in metres before normalization. Grain then travels
@@ -70,6 +75,11 @@ for (let i = 0; i < triangles.length; i += 3) {
 // references the wooden case so the aerials extend above its physics body.
 const card = model(drawer).scale(1 / 0.744, 1 / 0.305, 1 / 0.039)
 export const furnishings = {
+  bellCart: template(bellCart, 1.138, 1.81, 0.696),
+  porterWheel: template(wheel, 0.178, 0.178, 0.057),
+  suitcase: template(suitcase, 0.636, 0.494, 0.26),
+  hotelDesk: template(hotelDesk, 6.02, 1.168, 1.256),
+  serviceBell: template(serviceBell, 0.186, 0.135, 0.186),
   sofaFrame: template(frame, 2.421, 0.9, 0.83),
   sofaCushion: template(cushion, 0.683, 0.9, 0.83),
   readingLamp: template(lamp, 0.488, 1.71, 0.488),

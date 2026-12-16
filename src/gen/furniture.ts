@@ -94,52 +94,16 @@ export function bellCart(r: Room, x: number, z: number, side: number, code: numb
   const a = (side * Math.PI) / 2
   const finish = code & 2 ? 0xa86732 : 0x7d4534
   r.solids.push({ x, z, w: 0.696, d: 1.138, h: 1.81, a: 0, prop: true })
+  part(x, 0.905, z, 1.138, 1.81, 0.696, brass, M.Metal, false, true, a).profile = 'bellCart'
   for (const sign of [-1, 1]) {
     const u = x + 0.254 * sign
     part(u, 0, z, 1, 1, 1, brass, M.Metal, false, true, a).profile = 'trolleyBow'
-
     for (const t of [-1, 1]) {
-      const v = z + t * 0.489
-      tube(u, 0.299, v, 0.099, 0.039, brass, 'y')
-      if (sign === 1) tube(x, 0.968, v, 0.031, 0.517, brass, 'x')
-      const wz = z + t * 0.419,
-        wx = x + sign * 0.229
-      tube(wx, 0.089, wz, 0.178, 0.057, dark, 'x')
-      tube(wx, 0.089, wz, 0.117, 0.066, steel, 'x')
-      tube(wx, 0.089, wz, 0.041, 0.117, brass, 'x')
-      for (const s of [-1, 1]) part(wx + s * 0.042, 0.142, wz, 0.014, 0.135, 0.088, trim)
-      tube(wx, 0.207, wz, 0.119, 0.044, steel, 'y')
+      tube(u, 0.299, z + t * 0.489, 0.099, 0.039, brass, 'y')
+      tube(x + sign * 0.229, 0.089, z + t * 0.419, 0.178, 0.057, dark, 'x').profile = 'porterWheel'
     }
   }
-  part(x, 0.246, z, 0.687, 0.064, 1.134, dark, M.Plastic).profile = 'padded'
-  part(x, 0.275, z, 0.66, 0.025, 1.111, brass).profile = 'padded'
-  part(x, 0.29, z, 0.64, 0.023, 1.085, 0x6e2027, M.Fabric).profile = 'padded'
-  tube(x, 1.716, z, 0.048, 0.558, brass, 'x')
-  tube(x, 1.713, z, 0.092, 0.082, brass, 'y')
-  part(x, 1.777, z, 0.085, 0.085, 0.085, brass).sphere = true
-  tube(x, 1.515, z, 0.026, 0.788, brass)
-  tube(x, 1.605, z, 0.023, 0.191, brass, 'y')
-  for (const t of [-1, 1]) {
-    tube(x, 1.563, z + t * 0.354, 0.016, 0.108, brass, 'y')
-    tube(x, 1.607, z + t * 0.354, 0.027, 0.517, brass, 'x')
-    part(x, 1.514, z + t * 0.393, 0.046, 0.046, 0.046, brass).profile = 'bead'
-  }
-  // Case halves, binding straps and an inset folding handle.
-  for (const s of [-1, 1]) {
-    part(x + s * 0.077, 0.516, z, 0.155, 0.434, 0.683, finish, M.Fabric).profile = 'caseHalf'
-    for (const t of [-1, 1]) {
-      part(x + 0.156 * s, 0.53, z + 0.31 * t, 0.007, 0.346, 0.011, 0x593824)
-      for (const y of [0.363, 0.675]) tube(x + 0.16 * s, y, z + 0.31 * t, 0.016, 0.011, brass, 'x')
-    }
-  }
-  part(x, 0.516, z, 0.015, 0.426, 0.677, 0x402922)
-  for (const t of [-1, 1]) {
-    const v = z + t * 0.228
-    part(x, 0.516, v, 0.317, 0.441, 0.046, 0x4b2e23, M.Fabric).profile = 'strap'
-    part(x + side * 0.161, 0.552, v, 0.013, 0.061, 0.062, brass)
-    part(x + side * 0.17, 0.552, v, 0.007, 0.04, 0.042, 0x492d21)
-    tube(x, 0.753, z + t * 0.081, 0.021, 0.063, trim, 'y')
-    part(x, 0.732, z + t * 0.081, 0.058, 0.015, 0.042, brass)
-  }
-  tube(x, 0.782, z, 0.026, 0.173, 0x392a20)
+  const height = 0.516
+  part(x, 0.3015 + height / 2, z, 0.683, height, 0.317, finish, M.Fabric, false, true, a).profile =
+    'suitcase'
 }

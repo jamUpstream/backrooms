@@ -119,13 +119,11 @@ export function annex(r: Room, seed: number) {
       light(6, z, h - 0.092, 1.25, level === 5 ? 0xffc679 : 0xbad3ce)
     }
   } else if (level === 8) {
-    // Reception lounge: a single empty bell on the desk, keys still hanging.
-    part(x, 0.539, 6, 1.13, 1.078, 5.88, 0x673721, M.Wood, true, false)
-    part(x, 1.119, 6, 1.256, 0.085, 6.02, 0x916045, M.Wood)
-    for (let j = 0; j < 9; j++)
-      part(x - side * 0.59, 0.548, 3.31 + j * 0.673, 0.061, 0.796, 0.55, 0x784530, M.Wood)
-    for (const y of [0.139, 0.958]) part(x - side * 0.602, y, 6, 0.061, 0.047, 5.891, amber)
-    part(x - side * 0.37, 1.228, 6, 0.186, 0.135, 0.186, amber).profile = 'bell'
+    // Face the guest aisle. Keep the counter collision inside the overhanging lip.
+    const yaw = (-side * Math.PI) / 2
+    r.solids.push({ x, z: 6, w: 1.13, h: 1.078, d: 5.88, a: 0 })
+    part(x, 0.584, 6, 6.02, 1.168, 1.256, 0x673721, M.Wood, false, true, yaw).profile = 'hotelDesk'
+    part(x - side * 0.37, 1.1655 + 0.135 / 2, 6, 0.186, 0.135, 0.186, amber).profile = 'serviceBell'
     bellCart(r, opposite, 5.8 + (code % 7) * 0.076, side, code)
     const u = x + side * 1.47
     part(u, h / 2, 6, 0.218, h, 6.29, 0x5b3321, M.Wood, true, false)

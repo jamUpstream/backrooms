@@ -44,6 +44,9 @@ export const exhibits = {
   records: ['Filing cabinets', 7],
   hotel: ['Luggage cart', 8],
   reception: ['Hotel desk', 8],
+  serviceBell: ['Service bell', 8],
+  case: ['Loose suitcase', 0],
+  luggage: ['Cart suitcase', 8],
   door: ['Open door', 0],
   writing: ['Wall writing', 0],
   print: ['Wall stains', 0],
@@ -86,9 +89,11 @@ function view(r: Room, key: Exhibit, seed: number, taken?: ReadonlySet<string>) 
     }
     case 'television':
     case 'telephone':
+    case 'case':
     case 'chair': {
       const prop = r.loose?.find((p) => p.kind === key)
       if (!prop) return
+      if (key === 'case') return face(prop.x, prop.z, 0.22, 1.09, 0.29)
       if (key === 'television') return face(prop.x, prop.z, 0.27, 1.47, 0.45)
       return key === 'telephone'
         ? face(prop.x, prop.z, 0.29, 0.87, 1.26)
@@ -155,12 +160,20 @@ function view(r: Room, key: Exhibit, seed: number, taken?: ReadonlySet<string>) 
       return b && face(b.x, b.z, 0, 2.1, b.print!.y)
     }
     case 'hotel':
+    case 'luggage': {
+      const cart = r.boxes.find((b) => b.profile === 'bellCart')
+      if (!cart) return
+      return key === 'hotel'
+        ? face(cart.x, cart.z, cart.a + 0.39, 2.16, 0.947)
+        : face(cart.x, cart.z, cart.a + 0.16, 1.12, 0.6)
+    }
+    case 'serviceBell':
     case 'reception': {
-      const b = r.boxes.find((o) => o.profile === 'trolleyBow')
-      if (!b) return
-      if (key === 'hotel') return face(b.x + 0.254, b.z, b.a + 0.39, 2.16, 0.947)
-      const bell = r.boxes.find((o) => o.profile === 'bell')
-      return bell && face(bell.x, bell.z, -b.a, 2.17, 1.3)
+      const desk = r.boxes.find((b) => b.profile === 'hotelDesk')
+      if (!desk) return
+      if (key === 'reception') return face(desk.x, desk.z, desk.a + 0.19, 4.22, 1.05)
+      const bell = r.boxes.find((b) => b.profile === 'serviceBell')
+      return bell && face(bell.x, bell.z, desk.a - 0.26, 0.776, 1.273)
     }
     case 'typing':
     case 'cubicle': {
@@ -201,7 +214,7 @@ export function locateExhibit(
     for (let i = -ring; i <= ring; i++)
       for (let j = -ring; j <= ring; j++) {
         if (Math.max(Math.abs(i), Math.abs(j)) !== ring || skip === i + ',' + j) continue
-        if (key === 'telephone' || key === 'chair' || key === 'television') {
+        if (key === 'telephone' || key === 'case' || key === 'chair' || key === 'television') {
           const n = oddityRoll(seed, level, i, j)
           if (n % 100 >= 19 || objects[(n >>> 9) % objects.length] !== key) continue
         }

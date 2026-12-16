@@ -691,7 +691,7 @@ export class View {
           profile === 'trolleyBow' ||
             profile === 'chairFrame' ||
             profile === 'chairSpine' ||
-            profile === 'bell' ||
+            profile === 'serviceBell' ||
             profile === 'slide' ||
             profile === 'barrel'
             ? -5

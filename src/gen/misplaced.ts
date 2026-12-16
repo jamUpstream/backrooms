@@ -113,39 +113,7 @@ export function misplaced(r: Room, seed: number, root = seed) {
         break
       }
       case 'case': {
-        box(0, 0.218, 0, 0.623, 0.408, 0.242, 0x854e30, M.Fabric)
-        for (const s of [-1, 1]) {
-          box(0.195 * s, 0.213, 0, 0.045, 0.423, 0.251, 0x422c21)
-          for (const h of [0.297, 0.367]) axle(0.195 * s, h, 0.129, 0.01, 0.01, brass)
-          box(0.195 * s, 0.334, 0.138, 0.038, 0.038, 0.006, ink)
-          box(0.195 * s, 0.34, 0.144, 0.008, 0.033, 0.008, brass)
-          box(0.195 * s, 0.01, 0, 0.052, 0.024, 0.175, ink)
-          box(0.195 * s, 0.334, 0.13, 0.051, 0.051, 0.012, brass)
-          box(s * 0.116, 0.447, 0, 0.02, 0.07, 0.026, brass)
-          for (const d of [-1, 1]) box(0.285 * s, 0.218 + d * 0.18, 0, 0.066, 0.065, 0.25, 0x482c24)
-        }
-        box(0, 0.472, 0, 0.245, 0.043, 0.043, 0x38251a).profile = 'handset'
-        for (const side of [-1, 1]) {
-          box(0, 0.22, side * 0.119, 0.615, 0.392, 0.009, 0x6d4126, M.Fabric)
-          box(0, 0.22, side * 0.123, 0.583, 0.357, 0.004, 0x885539, M.Fabric)
-          box(side * 0.308, 0.215, 0.048, 0.009, 0.36, 0.014, brass)
-          box(0, 0.22 + side * 0.196, 0.048, 0.599, 0.011, 0.013, brass)
-          for (const u of [-1, 1]) {
-            axle(0.284 * side, 0.218 + 0.18 * u, 0.129, 0.012, 0.008, brass).profile = 'dial'
-            for (let j = 0; j < 22; j++)
-              box(
-                0.195 * side + 0.016 * u,
-                0.038 + 0.017 * j,
-                0.1265,
-                0.002,
-                0.008,
-                0.002,
-                0xb68957,
-              )
-          }
-          for (let j = 0; j < 2; j++)
-            box(side * 0.109, 0.422, 0.04 + j * 0.012, 0.073, 0.008, 0.01, brass)
-        }
+        box(0, 0.247, 0, 0.636, 0.494, 0.26, 0x854e30, M.Fabric).profile = 'suitcase'
         width = 0.636
         depth = 0.255
         break
