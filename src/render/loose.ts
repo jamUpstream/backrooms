@@ -1,4 +1,4 @@
-import { Matrix4, Quaternion, type InstancedMesh } from 'three/webgpu'
+import { Group, InstancedBufferAttribute, Matrix4, Quaternion, InstancedMesh } from 'three/webgpu'
 import { SIZE } from '../gen/types'
 import type { Prop } from '../physics/props'
 import { RES } from './contact'
@@ -18,6 +18,27 @@ export class PropBatch {
     private base: Uint8Array,
   ) {
     this.fittings = props.map(() => [])
+  }
+  duplicate(id: number) {
+    const group = new Group()
+    const families = new Set(this.fittings[id].map((part) => part.mesh))
+    for (const mesh of families) {
+      const parts = this.fittings[id].filter((part) => part.mesh === mesh)
+      const geo = mesh.geometry.clone()
+      for (const key of ['surface', 'dye']) {
+        const attr = mesh.geometry.getAttribute(key)
+        const copy = new InstancedBufferAttribute(
+          new Float32Array(attr.itemSize * parts.length),
+          attr.itemSize,
+        )
+        parts.forEach((p, i) => copy.copyAt(i, attr as InstancedBufferAttribute, p.index))
+        geo.setAttribute(key, copy)
+      }
+      const clone = new InstancedMesh(geo, mesh.material, parts.length)
+      parts.forEach((part, i) => clone.setMatrixAt(i, part.local))
+      group.add(clone)
+    }
+    return group
   }
   private lift = 0
   moveReceiver(height: number) {

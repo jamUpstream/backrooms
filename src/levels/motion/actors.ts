@@ -18,9 +18,16 @@ export class Company {
     night: number,
     mode: Mode,
     passive: boolean,
+    hostile = true,
   ) {
     const time = tick(t)
-    if (time === this.last && mode !== 'off') return false
+    if (
+      time === this.last &&
+      mode !== 'off' &&
+      (hostile || !this.hunters.length) &&
+      (passive || !this.figures.length)
+    )
+      return false
     this.last = time
     this.danger = 0
     this.figures = []
@@ -44,6 +51,10 @@ export class Company {
         }
       return false
     }
+    if (!hostile) {
+      this.hunters = []
+      return false
+    }
     const { nav } = plan
     const sheltered = (q: Point) =>
       plan.core.items.some((o) => o.kind === 'lamp' && distance(o, q) < 3.35)
@@ -62,7 +73,11 @@ export class Company {
       for (let i = 0; i < 14; i++) {
         const a = p.yaw + (p.rearAngle ?? 0) + Math.sin(i * 7.3 + plan.seed) * 0.72
         const h = { x: p.x + Math.sin(a) * 26, z: p.z + Math.cos(a) * 26 }
-        if (nav.clear(h, h, 0.55) && !this.hunters.some((v) => distance(v, h) < 5)) {
+        if (
+          nav.clear(h, h, 0.55) &&
+          nav.escape(p, h) &&
+          !this.hunters.some((v) => distance(v, h) < 5)
+        ) {
           this.hunters.push({
             ...h,
             target: { x: p.x, z: p.z },

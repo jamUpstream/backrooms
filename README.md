@@ -6,7 +6,7 @@ A first-person exploration game by **jamUpstream**. You wake up on damp carpet u
 
 [![The Yellow Rooms, with fluorescent panels, stained carpet and the creator's signature on the wall](docs/screenshots/start.jpg)](https://backrooms-aj7.pages.dev/)
 
-> **Flashing lights and sudden sounds.** Select **Yes** at the **Reduce flicker?** prompt to soften the lighting effects. You can also disable jump scares and entities in **Encounters**, or enable subtitles and rebind controls.
+> **Flashing lights, glitches and sudden sounds.** Select **Yes** at the **Reduce flicker?** prompt to soften the lighting effects. You can also disable jump scares and entities in **Encounters**, or enable subtitles and rebind controls.
 
 ## Exploring
 
@@ -15,6 +15,34 @@ A first-person exploration game by **jamUpstream**. You wake up on damp carpet u
 - A ringing phone can be answered with **Space**. Listen for a buzz or a laugh before the line goes dead. Watch for falling chairs and cartons sliding off stacks.
 - Listen before you run. The Listener follows noise, the Watcher stops when you look at it, and light holds back the Dark Thing. Hide in a locker or under a desk, or switch entities off for a quiet walk.
 - Collect batteries, almond water and notes. Photograph what you find, including with a detached camera and high-resolution PNG export.
+
+## Being watched in expansion 9
+
+A falling tone, a breath or a dry scrape can give away a hiding place. Use **Esc > Encounters** to set **Entities** to Off, Rare, Normal or Relentless. **Hostile** controls both generations of threats, including Motion's night hunters. **Peekers** controls the seven new harmless sightings. **Passive sightings** still controls the older visitors. **Glitch effects** switches off the image breakup and optional signal noise. The Skipper keeps its audible warning and movement timing.
+
+| Encounter | What to watch for |
+| --- | --- |
+| The Leaning One | A blank face and long arms at the far end of a corridor. Walking toward it or watching it for about three seconds ends the sighting. It disappears by 12 m. |
+| The Peeker | A face slips around a vertical edge. Look at it directly to make it withdraw. |
+| The Gripper | Five fingers curl around a corner. A second scrape can follow the first. A two-second stare or approaching within 3 m makes it let go. |
+| The Underneath | A brief interruption beneath a desk, at a door slit or under furniture and vehicles in Motion. |
+| The Stretch | In darkness, face it to stop it. Find light or hold a flashlight on its face for 2.3 seconds to drive it back. It fades from sight between 10 and 7 m. Listen for footsteps and close breathing. |
+| The Skipper | A crushed, repeating sound precedes each jump by 0.38 seconds. The flashlight slows it. Stay hidden or break sight for 3.4 seconds to shake it. |
+| Static Walker | A broken silhouette advances in short steps. A direct look or approach disperses it. |
+| The Duplicate | A familiar object hangs upside down. It vanishes when you look away. |
+| Missing Patch | A piece of floor loses its material and repairs itself over about two seconds. |
+
+**Access > Reduce glitch and flashing** steadies lights, suppresses catch flashes and leaves 16% of the normal glitch envelope. **Reduce flicker** suppresses glitches and screen scares altogether. The new warning appears once per browser profile when storage is available. The choice of flicker reduction remains available at launch. Enable sound captions for directional cues.
+
+### Placement and testing
+
+- The new director has its own random stream. The seed, floor, loaded geometry, player path and tick sequence determine the result. Attempts begin after 5 seconds for visitors and 24 for threats. A failed search retries later. Successful visitor attempts use intervals around 41, 21 or 10 seconds by difficulty. The new family caps at four visitors and one hunter, alongside the existing cast.
+- Natural spawns start outside the camera cone, with 25 m for threats and 4 m for visitors except hands and low gaps. Hunters require a route and a way out. Continued contact for 0.66 seconds triggers the existing recovery. The regular refuge search checks both families and grants 30 seconds of mercy. Motion keeps its return to the originating world.
+- Designs use scales from 0.4x to 3x, favouring human-sized figures. Reach scales with the rig, speed and pitch vary inversely with the square root of size, and larger bodies sound heavier. The Duplicate retains the source prop's exact dimensions, including on Motion streetlamps. Its seed picks a nearby source and determines sound pitch. Large bodies need headroom. Very small hands can reach through the gap under an ajar door.
+- Office partitions, pillars, door leaves and upper wall edges provide contact planes. The Underneath uses actual clearances. Motion uses the same behaviours with stepped poses and the miniature material in the walkable landscape. The ascent and castle stay clear. The signal holds parts of a captured frame and sorts short runs of pixels locally. Very Low and Ultra Low enlarge the displaced blocks.
+- To inspect a sighting, press backtick, enter `i am here`, then choose **Dev > Test an encounter**. Select an entity, optionally check **Hold in place**, and choose **Spawn ahead**. New sightings use a suitable site and distance automatically. Try a long dark hall for the Stretch, a desk for the Underneath or an office for a corner. Developer placement can turn the camera toward the result. Normal play never does this.
+
+See [the encounter review](ENTITY_LOG_2.md) for reproducible browser runs, hardware and known limits.
 
 ## Controls
 

@@ -13,7 +13,7 @@ const save = (k: string, v: string) => {
     localStorage.setItem('backrooms.' + k, v)
   } catch {}
 }
-export const prefs = { steady: false, captions: false, bgm: true }
+export const prefs = { steady: false, reduceGlitch: false, captions: false, bgm: true }
 export const binds = new Bindings()
 export const action = (e: KeyboardEvent) => binds.action(e.code)
 let expiry = 0

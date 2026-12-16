@@ -109,7 +109,7 @@ function house(k: Kit, o: Piece) {
   }
 }
 
-export function village(plan: Plan, castle = false) {
+export function village(plan: Pick<Plan, 'core'>, castle = false) {
   const k = new Kit()
   for (const o of plan.core.items) {
     if (o.z < -40 !== castle) continue

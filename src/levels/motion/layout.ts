@@ -252,6 +252,12 @@ export class Plan {
           solids: [],
         })
       }
+    for (const items of this.patches.values())
+      for (const b of items)
+        if (b.kind === 'stage') {
+          const cell = this.cells.get(Math.floor(b.x / SIZE) + ',' + Math.floor(b.z / SIZE))
+          if (cell) cell.h = b.h
+        }
     this.cells.get(i * 2 + ',' + j * 2)!.solids = this.solids
     this.nav.sync()
     return true

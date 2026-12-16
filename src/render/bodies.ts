@@ -1,3 +1,5 @@
+import type { Appearance } from '../entities/peekers/family'
+import type { Rig } from '../entities/peekers/rig'
 import { inversion } from '../ai/poolListener'
 import { joint, arm, leg, crawler, type Chain, type Joint } from '../anim/skeleton'
 import { climbFrame, surfacePoint } from '../ai/climb'
@@ -56,6 +58,210 @@ export class Body {
     this.geo.boundingSphere = new T.Sphere(new T.Vector3(0, 1, 0), 1.55)
     this.mesh = new T.Mesh(this.geo, material)
     parent.add(this.mesh)
+  }
+  sighting(
+    e: Appearance,
+    rig: Rig,
+    nav: Navigation,
+    motion: boolean,
+    t: number,
+    glitch: number,
+    artifacts: number,
+  ) {
+    this.entity = e
+    const k = e.species
+    const small = k === 'under'
+    const torn = artifacts > 0 && (k === 'static' || k === 'skipper')
+    const cloth =
+      k === 'static'
+        ? 0x394452
+        : motion
+          ? 0x272035
+          : k === 'stretch'
+            ? 0x312920
+            : k === 'skipper'
+              ? 0x483e38
+              : 0x211f1c
+    const skin = motion
+      ? 0x997154
+      : small
+        ? 0x120e0b
+        : k === 'static'
+          ? 0x556069
+          : k === 'skipper'
+            ? 0x706654
+            : 0x967f68
+    const light = nav.light(e)
+    this.gain = 0.2 + Math.min(0.86, light * 1.24)
+    this.layer = layerTag(nav.space.level, nav.space.storey) * 32
+    this.lightAngle = -e.yaw
+    this.cursor = this.count = 0
+    this.segments = motion ? 10 : 16
+    this.mesh.position.set(e.x, e.site.y, e.z)
+    this.mesh.rotation.set(0, e.yaw, 0)
+    this.mesh.scale.setScalar(e.scale)
+    this.mesh.frustumCulled = true
+    this.geo.boundingSphere!.center.set(0, rig.chest ? 1.2 : 0, 0)
+    this.geo.boundingSphere!.radius = 2.15
+    if (motion && !this.geo.hasAttribute('pigment')) this.geo.setAttribute('pigment', this.dye)
+    for (const { a, b, r, end, role } of rig.bones) {
+      const finger = role === 'finger',
+        color = role === 'foot' ? 0x171512 : role === 'cloth' ? cloth : skin
+      const mid = (u: number, w: number): Section => [
+        a.x + (b.x - a.x) * u,
+        a.y + (b.y - a.y) * u,
+        a.z + (b.z - a.z) * u,
+        w,
+      ]
+      this.cord(
+        color,
+        [
+          mid(-0.03, r * 0.85),
+          mid(0.04, r),
+          mid(0.32, (r * 0.75 + end * 0.25) * 1.06),
+          mid(0.78, end * 0.91),
+          mid(0.96, end),
+          mid(1.03, end * 0.75),
+        ],
+        M.Fabric,
+        finger ? 7 : 11,
+      )
+      this.bulb(color, b.x, b.y, b.z, end, end, end)
+    }
+    if (k === 'gripper' || k === 'peeker') {
+      // A hooded shoulder and a narrow hanging coat continue the neck or
+      // upper arm into the blind side of the partition.
+      const { x, y, z } = rig.root
+      const hem = ((e.site.base ?? 0) - e.site.y) / e.scale
+      this.skin(
+        cloth,
+        [
+          [x, hem + 0.008, z, 0.125, 0.104],
+          [x, hem + 0.076, z, 0.14, 0.11],
+          [x, hem + 0.16, z, 0.126, 0.105],
+          [x, (hem + y) * 0.5, z, 0.115, 0.092],
+          [x, y - 0.28, z, 0.139, 0.106],
+          [x, y - 0.142, z, 0.163, 0.117],
+          [x, y - 0.052, z, 0.157, 0.131],
+          [x, y + 0.028, z, 0.12, 0.097],
+          [x, y + 0.079, z, 0.04, 0.035],
+        ],
+        0.076,
+        M.Fabric,
+        'cowl',
+      )
+      if (k === 'gripper') {
+        this.bulb(skin, -0.046, 0.004, 0.042, 0.045, 0.088, 0.073)
+        for (const pad of rig.tips)
+          this.bulb(0xba9d79, pad.x - 0.009, pad.y, pad.z - 0.009, 0.013, 0.008, 0.004)
+      }
+    }
+    if (rig.chest) {
+      const { x, y, z } = rig.chest
+      this.skin(
+        cloth,
+        [
+          [rig.root.x, rig.root.y - 0.1, 0, 0.045, 0.044],
+          [rig.root.x, rig.root.y, 0, 0.141, 0.085],
+          [rig.root.x, rig.root.y + 0.13, 0, 0.112, 0.076],
+          [(x + rig.root.x) / 2, y - 0.39, 0, 0.106, 0.067],
+          [x, y - 0.245, z, 0.143, 0.091],
+          [x, y - 0.135, z, 0.172, 0.103],
+          [x, y - 0.058, z, 0.178, 0.107],
+          [x, y + 0.007, z, 0.168, 0.088],
+          [x, y + 0.058, z, 0.084, 0.073],
+          [x, y + 0.09, z, 0.055, 0.05],
+        ],
+        0.033,
+        M.Fabric,
+        'chest',
+      )
+      if (k === 'skipper' || motion)
+        for (let i = 0; i < 13; i++)
+          this.bulb(
+            0x8f7956,
+            x + 0.012 * Math.sin(i),
+            y - 0.033 * i,
+            z - 0.103 + 0.002 * i,
+            0.009,
+            0.005,
+            0.007,
+          )
+    }
+    if (rig.face) {
+      const { x, y, z } = rig.face
+      const h = small ? 0.077 : 0.165
+      this.skin(
+        skin,
+        [
+          [x, y - h, z - 0.029, 0.022, 0.035],
+          [x, y - h * 0.86, z - 0.03, 0.068, 0.066],
+          [x, y - h * 0.42, z - 0.012, 0.101, 0.099],
+          [x, y, z, 0.119, 0.121],
+          [x, y + h * 0.46, z + 0.008, 0.121, 0.114],
+          [x, y + h * 0.81, z + 0.015, 0.093, 0.081],
+          [x, y + h, z + 0.016, 0.038, 0.044],
+          [x, y + h * 1.04, z + 0.011, 0.001, 0.001],
+        ],
+        0.004,
+        M.Plastic,
+      )
+      if (!rig.chest)
+        for (const side of [-1, 1]) {
+          const cx = x + side * 0.044
+          this.bulb(0x291f1a, cx, y + 0.004, z - 0.104, 0.038, h * 0.113, 0.019)
+          this.bulb(0x988368, cx, y + 0.003, z - 0.118, 0.019, 0.009, 0.009, M.Plastic)
+          this.bulb(0x100e0c, cx + 0.004, y + 0.004, z - 0.127, 0.012, 0.009, 0.005)
+          this.bulb(0xffe5be, cx + 0.008, y + 0.009, z - 0.131, 0.003, 0.003, 0.002)
+        }
+      if (k === 'stretch') {
+        // The taut seam continues down the throat and sternum.
+        const c = rig.chest!
+        for (const side of [-1, 1])
+          this.cord(0x756252, [
+            [x + side * 0.062, y - 0.113, z - 0.072, 0.013],
+            [x + side * 0.038, y - 0.225, z - 0.052, 0.008],
+            [c.x + side * 0.07, c.y - 0.045, c.z - 0.091, 0.014],
+            [c.x + side * 0.031, c.y - 0.21, c.z - 0.093, 0.006],
+          ])
+      }
+      if (k === 'stretch')
+        this.cord(0x342b28, [
+          [x - 0.078, y, z - 0.097, 0.009],
+          [x, y - 0.011, z - 0.122, 0.012],
+          [x + 0.078, y, z - 0.097, 0.009],
+        ])
+    }
+    if (torn || motion) {
+      const frame = Math.floor(t * 8)
+      for (let i = 0; i < this.cursor; i++) {
+        const y = this.pos.getY(i)
+        const band = Math.floor(y * 19)
+        const noise = Math.sin(17.14 * band + frame * 13.3 + (e.seed % 257))
+        const jitter = Math.sin(i * 71 + frame * 4)
+        if (torn) {
+          const amount = (k === 'static' ? 0.084 : 0.006) * artifacts + glitch * 0.055
+          this.pos.setX(i, this.pos.getX(i) + amount * (noise ** 7 + jitter * 0.12))
+        }
+        const l = motion ? 0.25 + 0.04 * Math.sin(y * 84) : 1
+        const dye = l * (torn ? 0.78 + artifacts * (0.26 * noise + 0.18 * jitter) : 1)
+        this.dye.setXYZ(i, this.dye.getX(i) * dye, this.dye.getY(i) * dye, this.dye.getZ(i) * dye)
+      }
+    }
+    // Compress the skin where it bears on the floor or the corner. The
+    // collision planes are expressed in the same local frame as the IK pins.
+    const corner = k === 'gripper' || k === 'peeker'
+    const floor = corner ? ((e.site.base ?? 0) - e.site.y) / e.scale : 0
+    for (let i = 0; i < this.cursor; i++) {
+      const x = this.pos.getX(i),
+        z = this.pos.getZ(i)
+      if (corner) {
+        if (z >= 0 && x > -0.0016) this.pos.setX(i, 0)
+        else if (x >= 0 && z > -0.0016) this.pos.setZ(i, 0)
+      }
+      if (this.pos.getY(i) < floor + 0.001) this.pos.setY(i, floor)
+    }
+    this.upload()
   }
   private skin(
     color: number,
@@ -123,7 +329,7 @@ export class Body {
         const shade =
           shadeFold *
           (1.01 + 0.096 * crease + 0.048 * Math.cos(a * 8 + y * 33)) *
-          Math.min(1, 0.74 + y * 0.75)
+          Math.max(0.34, Math.min(1, 0.74 + y * 0.75))
         this.dye.setXYZW(id, red * shade, green * shade, blue * shade, 0)
         this.surface.setXYZ(id, m + this.layer, 0.031 + this.gain * Math.max(0.12, l), 0)
         if (id - first >= n) this.join(id, i, n)
@@ -1345,6 +1551,9 @@ export class Body {
         this.normal.setZ(i, (z * f.cos + y * f.sin) * sz)
       }
     }
+    this.upload()
+  }
+  private upload() {
     this.geo.setDrawRange(0, this.count)
     for (const attr of [this.pos, this.normal, this.dye, this.surface, this.index]) {
       attr.clearUpdateRanges()

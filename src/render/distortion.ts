@@ -1,35 +1,6 @@
 import { Vector4 } from 'three/webgpu'
 import { wgslFn, uniform } from 'three/tsl'
 
-// Corrupt small groups of rows at tape speed. Integer loads avoid sampling
-// outside the frame and require no derivatives inside divergent branches.
-export const signalLoss = uniform(0)
-export const tracking =
-  wgslFn(`fn tracking(src:vec3f,uv:vec2f,frame:texture_2d<f32>,t:f32,loss:f32)->vec3f{
- if(loss<.001){return src;}
- let tick=floor(t*17.);
- let size=vec2f(textureDimensions(frame));
- let last=vec2i(size)-1;
- let px=floor(uv*size);
- let row=floor(uv.y*32.+tick*.71);
- let h=fract(sin(row*17.193+tick)*4273.781);
- let scan=fract(sin(px.y*26.57+tick)*2861.49);
- let band=1.-smoothstep(.001,.018,abs(uv.y-fract(tick*.281)));
- let split=smoothstep(.7,.86,h);
- let block=fract(sin(dot(floor(px/vec2f(42.,9.)),vec2f(5.7,11.09))+tick)*1724.94);
- let torn=loss*max(band,split);
- let x=(.083*(h-.85)*split*4.+.061*band*(scan-.22)+.002*(scan-.5))*loss;
- let tap=vec2i(px+size*vec2f(x,select(0.,.018*torn,block>.76)));
- let off=vec2i(1+i32(.009*size.x*torn),0);
- let red=textureLoad(frame,clamp(tap+off,vec2i(0),last),0).r;
- let green=textureLoad(frame,clamp(tap,vec2i(0),last),0).g;
- let blue=textureLoad(frame,clamp(tap-off,vec2i(0),last),0).b;
- let grit=fract(sin(dot(px,vec2f(1.237,93.32))+tick)*8424.76);
- let dropout=select(1.,.24,block>.84 && torn>.2);
- let rgb=vec3f(red,green,blue)*dropout*(.78+.21*scan)+grit*(band*.22+.027*split);
- return mix(src,rgb,loss*.10+torn*.89);
-}`)
-
 // xyzw = pressure, signed intrusion strength, elapsed seconds and seed phase
 export const disturbance = uniform(new Vector4())
 export const bendLens = wgslFn(`fn bendLens(coord:vec2f, fx:vec4f, t:f32)->vec2f{

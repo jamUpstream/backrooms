@@ -176,8 +176,8 @@ fn illuminate(p:vec3f,n:vec3f,eye:vec3f,uvm:vec3f,dye:vec4f,bake:vec4f,dir:vec4f
  let flutter=sin(t*4.+phase)*.5+sin(t*2.153+phase)*.5;
  let cycle=fract((t+phase*73.)/119.);
  let fail=select(0.,smoothstep(.916,.926,cycle)*(1.-smoothstep(.967,.998,cycle)),phase>0.);
- let preheat=select(0.,(.34+.18*sin(87.*t+phase))*(1.-smoothstep(.02,1.4,t)),phase>0.);
- let cut=min(.998,fail+preheat+select(0.,(.045+.035*sin(t*90.)+smoothstep(.87,.98,flutter)*(.42+.39*sin(t*52.))),phase>.001));
+ let preheat=select(0.,(.31+.11*sin(10.*t+phase))*(1.-smoothstep(.02,1.4,t)),phase>0.);
+ let cut=min(.998,fail+preheat+select(0.,(.045+.025*sin(t*10.)+smoothstep(.87,.98,flutter)*(.34+.21*sin(t*10.))),phase>.001));
  let flash=dot(beam,-V);
  let spot=smoothstep(.88,.98,flash)*(1.+1.35*smoothstep(.968,.996,flash)+.22*exp(-abs(flash-.958)*160.));
 
@@ -207,7 +207,7 @@ fn illuminate(p:vec3f,n:vec3f,eye:vec3f,uvm:vec3f,dye:vec4f,bake:vec4f,dir:vec4f
  let row=floor(min(21.,dist)/2.8);
  let start=.09+row*.066;
  let ignition=smoothstep(start,start+.054,at);
- let fault=(1.-steady)*(1.-smoothstep(start+.048,start+.14,at))*step(.45,sin(at*241.+row));
+ let fault=(1.-steady)*(1.-smoothstep(start+.048,start+.14,at))*smoothstep(start,start+.042,at);
  tint*=.24+.76*ignition*(1.-fault*.56);
  if(m==7.){flare=vec3f(.74,.85,.92)*ramp*ignition*(1.-fault*.73);}
  }
@@ -262,7 +262,7 @@ fn illuminate(p:vec3f,n:vec3f,eye:vec3f,uvm:vec3f,dye:vec4f,bake:vec4f,dir:vec4f
    let shaft=inside*(1.-smoothstep(.45,.58+.15*v.y,edge))*exp(-max(0.,v.y)*.55);
    let leak=exp(-abs(v.y)*5.-abs(p.y)*10.)*(1.-smoothstep(.42,.65,abs(v.x)));
    let tick=floor(t*11.);
-   let shutter=select(1.,.79+.21*sin(tick*13.8),day.w>1.5 && steady<.5);
+   let shutter=select(1.,.83+.17*sin(t*10.),day.w>1.5 && steady<.5);
    let stripe=smoothstep(.55,.92,sin(12.*v.x+v.y*5.+tick*.51));
    if(day.w>1.5 && steady<.5){rgb*=1.-.34*stripe*exp(-length(v)*.88);}
    rgb+=vec3f(1.,.54,.19)*alb*shutter*(1.25*leak+day.z*(6.*shaft+.64*exp(-length(v)*.56)));

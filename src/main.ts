@@ -1,4 +1,7 @@
 import { setFatalFalls } from './render/filters'
+import { Family, type Emit } from './entities/peekers/family'
+import { names as sightings, type Species, dangerous } from './entities/peekers/sites'
+import { Apparitions } from './render/glitch/cast'
 import { PropEvents } from './sequences/props'
 import { Hiding } from './player/hiding'
 import { hallAt } from './gen/halls/layout'
@@ -23,7 +26,7 @@ import DuskWorker from './outdoor/worker?worker&inline'
 import type { Scenery } from './outdoor/bake'
 import { ExitDoor } from './outdoor/door'
 import { daylight } from './render/shade'
-import { disturbance, signalLoss } from './render/distortion'
+import { disturbance } from './render/distortion'
 import { Disturbance, mark } from './entities/disturbance'
 import { Encounters, type Kind } from './entities/encounters'
 import { spawnTest, clearTest, specimens } from './entities/testing'
@@ -69,6 +72,11 @@ import { Sound } from './audio/sound'
 import { SIZE, type Rect, type Level, type Landing } from './gen/types'
 async function init() {
   accessibility()
+  let warned = false
+  try {
+    warned = localStorage.getItem('backrooms.signalWarning') === '1'
+  } catch {}
+  el('safety').hidden = warned
   await detectBackend()
   function progress(value: number, stage: string) {
     ;(el('progress') as HTMLProgressElement).value = value
@@ -99,11 +107,65 @@ async function init() {
   }
   loadChapters(world.seed)
   function chasing() {
-    return encounters.list.some((e) => e.enemy && e.state === 'chase')
+    return (
+      encounters.list.some((e) => e.enemy && e.state === 'chase') ||
+      family.list.some((e) => e.enemy && e.state === 'chase')
+    )
   }
 
   let encounters = new Encounters(world)
   const cast = new Cast(view)
+  const family = new Family()
+  const apparitions = new Apparitions(view)
+  const emit: Emit = (actor, cue) => {
+    if (cue !== 'rip' || (effects.glitches.checked && !prefs.steady))
+      audio?.apparition(actor, cue, player)
+  }
+  const clearFamily = () => {
+    family.reset()
+    apparitions.clear()
+  }
+  const options = () => ({
+    mode: encounters.mode,
+    hostile: (el('hostile') as HTMLInputElement).checked,
+    peekers: (el('peekers') as HTMLInputElement).checked,
+  })
+  function field() {
+    return inMotion && motion
+      ? { nav: motion.plan.nav, night: motion.night }
+      : { nav: encounters.nav, exit: level === 0 && !world.storey ? site : undefined }
+  }
+  function watch(dt: number, hidden: boolean) {
+    if (encounters.mode === 'off') return
+    if (inMotion && motion?.ascent.mounted) {
+      if (family.list.length) clearFamily()
+      return
+    }
+    const o = options()
+    if (!o.hostile && !o.peekers) return
+    return family.update(
+      field(),
+      {
+        x: player.x,
+        z: player.z,
+        camera: pose,
+        eye: pose.y,
+        yaw: pose.yaw,
+        pitch: pose.pitch,
+        half: Math.atan(Math.tan((view.camera.fov * Math.PI) / 360) * view.camera.aspect),
+        torch: player.torch,
+        crouch: player.eye < 1.2,
+        step: false,
+        sprint: player.running,
+        click: false,
+        hidden,
+      },
+      dt,
+      o,
+      !inMotion && encounters.time < encounters.grace,
+      emit,
+    )
+  }
   let tension = new Disturbance()
   let deaths = 0,
     catches = 0,
@@ -119,7 +181,11 @@ async function init() {
       }
     | undefined
   function settings(mode: Parameters<Encounters['configure']>[0], visitors: boolean) {
+    encounters.hostileEnabled = options().hostile
     encounters.configure(mode, visitors)
+    family.configure(options())
+    apparitions.clear(mode === 'off')
+    if (inMotion && motion) motion.play(0, player, encounters)
     cast.update(encounters)
     audio?.encounters([], player, false, 0)
   }
@@ -283,6 +349,7 @@ async function init() {
     else chapters.pending = undefined
     resetWater()
     tension.clear()
+    clearFamily()
     const old = world
     propEvents = new PropEvents()
     world = standby
@@ -380,7 +447,9 @@ async function init() {
     credits.hidden = true
     recovery = undefined
     tension = new Disturbance()
+    clearFamily()
     encounters = new Encounters(world, encounters.mode, encounters.visitors)
+    encounters.hostileEnabled = options().hostile
     cast.update(encounters)
     deaths = 0
     setFatalFalls(deaths)
@@ -481,11 +550,13 @@ async function init() {
   const testStatus = el('testStatus')
   const testHold = el('testHold') as HTMLInputElement
   for (const [id, name] of Object.entries(specimens)) testKind.add(new Option(name, id))
+  for (const [id, name] of Object.entries(sightings)) testKind.add(new Option(name, id))
   const climbTest = el('climbTest') as HTMLInputElement
   const pairTest = el('pairTest') as HTMLInputElement
   const describeTest = () => {
     el('listenerOptions').hidden = testKind.value !== 'listener'
     const k = testKind.value
+    el('testDistance').hidden = k in sightings
     testStatus.textContent =
       k === 'echo'
         ? 'Sound only. Walk to hear the echo.'
@@ -511,6 +582,85 @@ async function init() {
     if (!player.developer) return
     if (encounters.mode === 'off') {
       testStatus.textContent = 'Turn on Entities under Encounters to spawn a test.'
+      return
+    }
+    if (testKind.value in sightings) {
+      const k = testKind.value as Species
+      if (
+        (dangerous(k) ? !options().hostile : !options().peekers) ||
+        travel.active ||
+        cover.active ||
+        jump ||
+        player.photo ||
+        recovery ||
+        fall ||
+        motion?.ascent.mounted
+      ) {
+        testStatus.textContent = 'Enable this group and return to open ground.'
+        return
+      }
+      const f = field()
+      f.nav.sync()
+      clearTest(encounters)
+      clearFamily()
+      family.update(
+        f,
+        {
+          ...pose,
+          eye: pose.y,
+          half: 1,
+          torch: false,
+          crouch: false,
+          step: false,
+          sprint: false,
+          click: false,
+          hidden: true,
+        },
+        0,
+        options(),
+        false,
+        emit,
+      )
+      for (let i = 0; i < 14; i++) {
+        const actor = family.spawn(
+          f,
+          {
+            ...pose,
+            eye: pose.y,
+            half: 1,
+            torch: false,
+            crouch: false,
+            step: false,
+            sprint: false,
+            click: false,
+            hidden: false,
+          },
+          k,
+          world.seed + i * 37,
+          true,
+        )
+        if (!actor) continue
+        player.yaw = Math.atan2(pose.x - actor.x, pose.z - actor.z)
+        player.pitch = Math.atan2(
+          actor.site.y + (actor.site.wall ? 0 : actor.form.height * 0.55) - pose.y,
+          Math.hypot(actor.x - pose.x, actor.z - pose.z),
+        )
+        if (testHold.checked) {
+          actor.test = 'hold'
+          actor.reveal = 1
+        }
+        testStatus.textContent = sightings[k] + ' placed.'
+        resume()
+        return
+      }
+      testStatus.textContent = 'No suitable site here. Try another room or longer sightline.'
+      return
+    }
+    if (
+      !options().hostile &&
+      ['listener', 'watcher', 'bell', 'dark', 'wick'].includes(testKind.value)
+    ) {
+      testStatus.textContent = 'Enable Hostile first.'
       return
     }
     if (inMotion) {
@@ -543,6 +693,7 @@ async function init() {
           : 'No clear spot ahead. Face an open stretch of at least 5 m.'
       return
     }
+    clearFamily()
     const d = Math.hypot(actor.x - pose.x, actor.z - pose.z)
     const y =
       kind === 'crawler'
@@ -558,6 +709,7 @@ async function init() {
     resume()
   }
   function removeTest() {
+    clearFamily()
     clearTest(encounters)
     cast.update(encounters)
     describeTest()
@@ -662,9 +814,11 @@ async function init() {
   await frame()
   waking.value.x = intro.active ? 0 : 1
   lamp(world.seed, !intro.owned, 0)
+  if (encounters.mode !== 'off') apparitions.prepare(world, encounters.nav)
   view.draw(0)
   const backend = view.renderer.backend as unknown as { device?: GPUDevice }
   if (backend.device) await backend.device.queue.onSubmittedWorkDone()
+  apparitions.clear()
   await menu.benchmark(backend.device)
   progress(100, 'Ready')
   el('slow').hidden = true
@@ -684,6 +838,9 @@ async function init() {
     el('flickerYes').onclick = () => start(true)
     el('flickerNo').onclick = () => start(false)
     function start(reduce: boolean) {
+      try {
+        localStorage.setItem('backrooms.signalWarning', '1')
+      } catch {}
       const steady = el('steady') as HTMLInputElement
       steady.checked = reduce
       steady.dispatchEvent(new Event('change', { bubbles: true }))
@@ -929,10 +1086,12 @@ async function init() {
         const t = r.time
         grade.value.w = 1 - ease(t, 0.52, 1.42)
         if (!r.voluntary) {
-          waking.value.y = ease(t, 0, 0.58) * (0.76 + 0.21 * Math.sin(t * 32))
+          waking.value.y =
+            ease(t, 0, 0.58) *
+            (0.76 + (prefs.steady || prefs.reduceGlitch ? 0 : 0.13 * Math.sin(t * 12)))
           pose.roll = menu.bob * 0.096 * Math.sin(19 * t)
           pose.yaw = player.yaw + 0.037 * Math.sin(t * 33)
-          player.torch = !prefs.steady && Math.sin(t * 42) + Math.cos(t * 29) > 0.31
+          player.torch = !prefs.steady && !prefs.reduceGlitch && t > 0.18 && t < 0.48
         }
         if (t >= 1.44 && standby.ready) {
           if (inMotion) {
@@ -1136,7 +1295,11 @@ async function init() {
           pitch: player.pitch,
           roll: player.roll,
         }
-        const hit = motion.play(dt, player, encounters)
+        const hidden =
+          !player.torch &&
+          (held('KeyC') || held('ControlLeft') || held('ControlRight')) &&
+          shelter(player, motion.plan.solids, 1)?.kind === 'locker'
+        const hit = motion.play(dt, player, encounters) || watch(dt, !!hidden)
         const stage = hallAt(world.seed, Math.floor(player.x / 12), Math.floor(player.z / 12))
         const home = motion.plan.core.door
         audio?.music(
@@ -1275,7 +1438,7 @@ async function init() {
             refuge(
               world,
               player,
-              encounters.list.filter((e) => e.enemy),
+              [...encounters.list, ...family.list].filter((e) => e.enemy),
               0x7a91 + deaths,
             )
           standby.reset(
@@ -1343,25 +1506,26 @@ async function init() {
                 ? 'Turn off flashlight to hide'
                 : 'Hold C to hide'
           if (encounters.mode !== 'off') {
-            const caught = encounters.update(
-              {
-                x: player.x,
-                z: player.z,
-                camera: pose,
-                eye: pose.y,
-                yaw: pose.yaw,
-                pitch: pose.pitch,
-                half: Math.atan(Math.tan((view.camera.fov * Math.PI) / 360) * view.camera.aspect),
-                torch: player.torch,
-                moving: !cover.active && Math.hypot(player.x - px, player.z - pz) > 0.00001,
-                crouch: crouch || cover.active,
-                step: travel.step,
-                sprint,
-                hidden,
-                click: clicked || player.torch !== lastTorch,
-              },
-              dt,
-            )
+            const caught =
+              encounters.update(
+                {
+                  x: player.x,
+                  z: player.z,
+                  camera: pose,
+                  eye: pose.y,
+                  yaw: pose.yaw,
+                  pitch: pose.pitch,
+                  half: Math.atan(Math.tan((view.camera.fov * Math.PI) / 360) * view.camera.aspect),
+                  torch: player.torch,
+                  moving: !cover.active && Math.hypot(player.x - px, player.z - pz) > 0.00001,
+                  crouch: crouch || cover.active,
+                  step: travel.step,
+                  sprint,
+                  hidden,
+                  click: clicked || player.torch !== lastTorch,
+                },
+                dt,
+              ) || watch(dt, hidden || cover.active || travel.low)
             clicked = false
             lastTorch = player.torch
             playing = !caught
@@ -1374,6 +1538,7 @@ async function init() {
               !travel.low &&
               encounters.time > encounters.grace + 2 &&
               !encounters.warning &&
+              !family.list.some((e) => e.enemy && e.state === 'chase') &&
               intro.dip <= 0
             const hit = tension.update(
               dt,
@@ -1383,7 +1548,7 @@ async function init() {
               safe,
               !prefs.steady && effects.scares.checked,
               effects.distort.checked,
-              !prefs.steady && effects.glitches.checked,
+              false, // Signal glitches now belong exclusively to the entity director.
             )
             const fallen = propEvents.update(
               dt,
@@ -1430,7 +1595,7 @@ async function init() {
               const target = refuge(
                 world,
                 player,
-                encounters.list.filter((e) => e.enemy),
+                [...encounters.list, ...family.list].filter((e) => e.enemy),
                 catches,
               )
               recovery = { time: 0, target, swapped: false }
@@ -1459,8 +1624,8 @@ async function init() {
         else hide()
         pulse = Math.max(0, pulse - dt)
         grade.value.w =
-          pulse > 0 && !prefs.steady
-            ? 1 - 0.3 * Math.abs(Math.sin(pulse * 51))
+          pulse > 0 && !prefs.steady && !prefs.reduceGlitch
+            ? 1 - 0.3 * Math.abs(Math.sin(pulse * 7))
             : Math.min(1, grade.value.w + dt * 4)
       }
     }
@@ -1533,16 +1698,6 @@ async function init() {
       tension.clear()
       if (!intro.active && !recovery) audio?.releaseHush()
     }
-    signalLoss.value =
-      playing &&
-      !player.photo &&
-      !travel.active &&
-      !recovery &&
-      encounters.mode !== 'off' &&
-      !prefs.steady &&
-      effects.glitches.checked
-        ? tension.glitch
-        : 0
     disturbance.value.set(
       tension.bend,
       scare.event(level, tension.variation) ? 0 : tension.side * tension.image,
@@ -1552,7 +1707,6 @@ async function init() {
     if (fright > 0) {
       fright = Math.max(0, fright - dt)
       disturbance.value.set(0.22, Math.min(1, fright * 6), 0.73 - fright, 17)
-      if (!prefs.steady && effects.glitches.checked) signalLoss.value = fright * 0.92
     }
     scare.show(level, tension, playing && !prefs.steady && effects.scares.checked && !player.photo)
     items.update(
@@ -1582,6 +1736,18 @@ async function init() {
     shutter.value = travel.shutter
     if (shot && menu.printScale) view.resize(menu.printScale)
     if (encounters.mode !== 'off') cast.update(encounters)
+    if (recovery || glimpse || fall || jump || chapters.active) {
+      if (family.list.length) clearFamily()
+    } else if (encounters.mode !== 'off') {
+      apparitions.draw(
+        family,
+        world,
+        inMotion ? motion : undefined,
+        field().nav,
+        effects.glitches.checked && !prefs.steady && !player.photo && !menu.opened,
+        effects.reduced.checked,
+      )
+    }
     audio?.simplify(view.quality === 5)
     view.draw(clock, player)
     frames++

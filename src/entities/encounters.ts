@@ -240,6 +240,7 @@ export class Encounters {
   list: Entity[] = []
   time = 0
   grace = 9
+  hostileEnabled = true
   nextThreat = 14
   nextVisitor = 6
   serial = 0
@@ -258,6 +259,10 @@ export class Encounters {
   configure(mode: Mode, visitors: boolean) {
     this.mode = mode
     this.visitors = visitors
+    if (!this.hostileEnabled) {
+      this.warning = 0
+      this.follow = undefined
+    }
     if (mode === 'off') {
       this.nav.reset()
       this.list = []
@@ -266,7 +271,9 @@ export class Encounters {
       return
     }
     let n = 0
-    this.list = this.list.filter((e) => (e.enemy ? ++n <= profiles[mode].limit : visitors))
+    this.list = this.list.filter((e) =>
+      e.enemy ? this.hostileEnabled && ++n <= profiles[mode].limit : visitors,
+    )
   }
   transfer(space: Space, passage: boolean, mercy = false) {
     const hunter = this.list.find((e) => !e.test && e.enemy && e.state === 'chase')
@@ -296,7 +303,12 @@ export class Encounters {
     const tune = profiles[this.mode],
       l = this.space.level
     const enemies = this.list.filter((e) => e.enemy).length
-    if (this.time > this.grace && this.time >= this.nextThreat - 1.1 && enemies < tune.limit) {
+    if (
+      this.hostileEnabled &&
+      this.time > this.grace &&
+      this.time >= this.nextThreat - 1.1 &&
+      enemies < tune.limit
+    ) {
       this.warning = Math.max(0, this.nextThreat - this.time)
       if (this.time >= this.nextThreat) {
         const s = this.seed(),

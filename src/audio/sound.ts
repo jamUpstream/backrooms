@@ -1,5 +1,6 @@
 import { surfacePoint } from '../ai/climb'
 import { caption, prefs } from '../ui/accessibility'
+import { whisper } from './entities/whispers'
 import { Telephone } from './telephone'
 import { Rooms } from './rooms'
 import type { World } from '../render/world'
@@ -511,6 +512,13 @@ export class Sound {
     this.burst(174, 0.267, 0.88, 0, -0.17, 3, 0.076)
     this.burst(2460, 0.134, 0.174, 0, -0.11, 4, 0.088)
     this.burst(455, 0.19, 0.35, 0.1, -0.08, 2, 0.187)
+  }
+  apparition(
+    e: import('../entities/peekers/family').Appearance,
+    cue: import('../entities/peekers/family').Cue,
+    p: Player,
+  ) {
+    whisper(this.ctx, this.bus, this.early, e, cue, p)
   }
   propImpact(
     kind: import('../gen/loose').LooseKind,

@@ -5,7 +5,7 @@ import type { Encounters, Entity } from '../entities/encounters'
 import { distance, type Point } from '../ai/navigation'
 import type { View } from './view'
 
-function falloff() {
+export function falloff() {
   const a = new Uint8Array(64 * 64 * 4)
   for (let j = 0; j < 64; j++)
     for (let i = 0; i < 64; i++) {

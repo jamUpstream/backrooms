@@ -105,7 +105,9 @@ export class Motion extends T.Group {
       f,
       0,
       1 - ease(t, 4.7, 8.8),
-      (exposure - 1) * 0.27 * (prefs.steady ? 0.86 : 0.86 + Math.sin(f * 32) * 0.14),
+      (exposure - 1) *
+        0.27 *
+        (prefs.steady || prefs.reduceGlitch ? 0.86 : 0.86 + Math.sin(f * 10) * 0.11),
     )
   }
   play(dt: number, p: Player, encounters: Encounters) {
@@ -122,6 +124,7 @@ export class Motion extends T.Group {
       this.night,
       this.ascent.mounted ? 'off' : encounters.mode,
       encounters.visitors,
+      encounters.hostileEnabled,
     )
     if (this.lastPose !== t || !this.company.figures.length) {
       this.lastPose = t

@@ -1,10 +1,11 @@
+import { capture } from './glitch/signal'
 import { Shutter } from './shutter'
 import { cameraBlur, previousFrame, shutterTime } from './blur'
 import { webgl, useFallback, stockGL } from './compat'
 import { lensPlate, plateSample, filterUV, sensor, sampleLens } from './filters'
 import { retro, palette } from './retro'
 import { resolution } from '../settings/quality'
-import { intrusion, bendLens, disturbance, tracking, signalLoss } from './distortion'
+import { intrusion, bendLens, disturbance } from './distortion'
 import { FloatingChain } from './divider'
 import type { Wader } from '../player/divider'
 import { foliage } from './foliage'
@@ -311,6 +312,7 @@ export class View {
     passageBlend.value = 0
     aperture.value.w = 0
   }
+  private rawPass!: ReturnType<typeof pass>
   private mainPass!: ReturnType<typeof pass>
   // Compile against the same color and velocity attachments as the live frame.
   prepareExterior(object: T.Group) {
@@ -349,7 +351,7 @@ export class View {
     document.body.prepend(this.renderer.domElement)
     this.scene.background = new T.Color().fromArray(mist.value.toArray())
     if (webgl) {
-      const raw = pass(this.scene, this.camera)
+      const raw = (this.rawPass = pass(this.scene, this.camera))
       raw.renderTarget.texture.type = T.UnsignedByteType
       const chip = plateSample(this.plate.mask, grade)
       const uv = screenUV.add(chip.xy).saturate()
@@ -405,13 +407,7 @@ export class View {
       }) as T.Node<'vec2'>
     const signal = (frame: T.TextureNode, depth: T.TextureNode, uv: T.Node<'vec2'>) =>
       sensor({
-        c: tracking({
-          src: cameraBlur(sampleLens(frame, uv, grade), frame, depth, uv, false),
-          uv,
-          frame,
-          t: clock,
-          loss: signalLoss,
-        }),
+        c: cameraBlur(sampleLens(frame, uv, grade), frame, depth, uv, false),
         q: screenUV,
         uv,
         frame,
@@ -459,7 +455,7 @@ export class View {
       res: screenSize,
       t: clock,
     })
-    const raw = pass(this.scene, this.camera)
+    const raw = (this.rawPass = pass(this.scene, this.camera))
     this.pixels.outputNode = intrusion({
       base: palette({
         c: finish({
@@ -797,7 +793,7 @@ export class View {
     }
     if (src.far !== 150 && this.scene.background instanceof T.Color)
       this.scene.background.fromArray(mist.value.toArray()).lerp(hallSky, hallFade.value)
-    steady.value = Number(prefs.steady)
+    steady.value = Number(prefs.steady || prefs.reduceGlitch)
     shutterTime.value = this.shutter.advance(src, dt, this.photo ? 0 : this.motionBlur)
     previousFrame.value.copy(this.shutter.reprojection)
     farClip.value = src.far
@@ -815,6 +811,10 @@ export class View {
     )
     atmosphere.value = this.mood
     clock.value = t
+    capture(
+      this.renderer,
+      (webgl || this.quality >= 4 ? this.rawPass : this.mainPass).renderTarget.texture,
+    )
     if (webgl) {
       this.pipeline.render()
       return

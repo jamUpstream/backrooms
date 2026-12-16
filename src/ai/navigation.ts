@@ -5,6 +5,7 @@ import { poolDepth } from '../gen/pool'
 export type Point = { x: number; z: number }
 export type Cell = Point & {
   boxes?: Box[]
+  moving?: { props: { spec: import('../gen/loose').Loose }[] }
   overhead?: Overhang[]
   solids: Rect[]
   lamps: Lamp[]
@@ -87,7 +88,7 @@ export class Navigation {
       terrain(seed, level, p.x, p.z, storey) - (level === 1 ? poolDepth(seed, p.x, p.z, storey) : 0)
     )
   }
-  clear(a: Point, b: Point, r = 0.34, eye = 0, height = 0) {
+  clear(a: Point, b: Point, r = 0.34, eye = 0, height = 0, except?: Rect) {
     const left = Math.min(a.x, b.x),
       right = Math.max(a.x, b.x),
       top = Math.min(a.z, b.z),
@@ -116,11 +117,44 @@ export class Navigation {
         const walls = this.bins.get(k)
         if (!walls) continue
         for (const w of walls) {
+          if (w === except) continue
           if (eye && (w.guard || ((w.h ?? 3) < eye && !w.gate && !w.duct))) continue
           const ext = (w.w + w.d) * 0.5 + r
           if (w.x < left - ext || w.x > right + ext || w.z < top - ext || w.z > bottom + ext)
             continue
           if (intersects(a, b, w, r)) return false
+        }
+      }
+    return true
+  }
+  // Include neighbouring ceilings even while the root is in the taller room.
+  fits(a: Point, b: Point, r: number, height: number, except?: Rect) {
+    if (!this.clear(a, b, r, 0, height, except)) return false
+    const left = Math.floor((Math.min(a.x, b.x) - r) / SIZE),
+      right = Math.floor((Math.max(a.x, b.x) + r) / SIZE)
+    const top = Math.floor((Math.min(a.z, b.z) - r) / SIZE),
+      bottom = Math.floor((Math.max(a.z, b.z) + r) / SIZE)
+    for (let i = left; i <= right; i++)
+      for (let j = top; j <= bottom; j++) {
+        const k = i + ',' + j,
+          cell = this.space.tiles.get(k)
+        if (!cell || (this.space.level !== 10 && cell.h < height)) {
+          if (
+            intersects(
+              a,
+              b,
+              { x: (i + 0.5) * SIZE, z: (j + 0.5) * SIZE, w: SIZE, d: SIZE, a: 0 },
+              r,
+            )
+          )
+            return false
+        }
+        // The spatial index already includes a 1.65 m margin for narrower sweeps.
+        if (r > 1.65) {
+          for (const w of this.bins.get(k) ?? [])
+            if (w !== except && intersects(a, b, w, r)) return false
+          for (const w of this.roofs.get(k) ?? [])
+            if (w.bottom < height && intersects(a, b, w, r)) return false
         }
       }
     return true

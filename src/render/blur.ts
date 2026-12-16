@@ -1,3 +1,4 @@
+import { spliceFrame } from './glitch/signal'
 import { Matrix4, type TextureNode, type Node } from 'three/webgpu'
 import { Fn, If, Loop, mix, vec3, float, vec2, vec4, uniform, screenSize } from 'three/tsl'
 import { farClip, shotParams } from './optics'
@@ -15,7 +16,7 @@ export function cameraBlur(
   gl: boolean,
 ) {
   return Fn(() => {
-    const color = source.toVar()
+    const color = spliceFrame(source, frame, uv).toVar()
     If(shotParams.y.greaterThan(0).or(shutterTime.greaterThan(0)), () => {
       const raw = depth.sample(uv).x.toVar()
       // Lens power is measured in inverse metres. A 3 m wall and a 12 m

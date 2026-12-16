@@ -55,7 +55,7 @@
               document.getElementById('slow').hidden = false
           }, 15000)
         </script>
-        <div id="safety">This game contains flashing lights and sudden scares.</div>
+        <div id="safety" hidden>This game contains flashing lights, glitch effects and sudden scares.</div>
         <button id="begin" hidden>Click to begin</button>
         <section
           id="flickerChoice"
@@ -335,6 +335,8 @@
         <section id="aid" hidden>
           <div class="settings-block">
             <h2>Comfort</h2>
+            <label>Reduce glitch and flashing<input id="reduceGlitch" type="checkbox" /></label>
+            <p>Softens tearing and steadies lights. You still hear the warning before a skip.</p>
             <label>Reduce flicker<input type="checkbox" id="steady" /></label>
             <p>Softens light changes and disables signal glitches and sudden screen scares.</p>
             <label>Sound captions<input type="checkbox" id="captions" /></label>
@@ -371,6 +373,8 @@
                 <option value="relentless">Relentless</option>
               </select></label
             >
+            <label>Hostile<input id="hostile" type="checkbox" checked /></label>
+            <label>Peekers<input id="peekers" type="checkbox" checked /></label>
             <label>Passive sightings<input id="visitors" type="checkbox" checked /></label>
             <h2>This run</h2>
             <div class="tally">Fatal falls <output id="deaths">0</output></div>
@@ -379,7 +383,7 @@
           <div class="settings-block">
             <h2>Camera effects</h2>
             <label>Encounter distortion<input id="disturb" type="checkbox" checked /></label>
-            <label>Camera glitches<input id="glitches" type="checkbox" checked /></label>
+            <label>Glitch effects<input id="glitches" type="checkbox" checked /></label>
             <label>Screen jump scares<input id="scares" type="checkbox" checked /></label>
           </div>
         </section>
@@ -414,7 +418,7 @@
               <p>Uses the seed in World. Overrides reset when Dev access closes or you reload.</p>
               <h2>Test an encounter</h2>
               <label>Entity<select id="testKind"></select></label>
-              <label
+              <label id="testDistance"
                 >Distance<select id="testRange">
                   <option value="5">5 m</option>
                   <option value="9" selected>9 m</option>
