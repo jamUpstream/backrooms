@@ -429,9 +429,10 @@ try {
     await p.evaluate(() => window.trial.isolate())
     results.spawns = []
     const kinds = await p
-      .locator('#testKind option')
+      .locator('#testKind optgroup[label="Original encounters"] option')
       .evaluateAll((nodes) => nodes.map((n) => n.value))
-    assert.equal(kinds.length, 10)
+    assert.equal(kinds.length, 12)
+    assert.equal(await p.locator('#testKind option').count(), 26)
     for (const k of kinds) {
       await p.selectOption('#testKind', k)
       await p.setChecked('#testHold', k !== 'witness')

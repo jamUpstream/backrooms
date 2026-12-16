@@ -485,6 +485,25 @@ body:has(#access[open]) #panel {
   margin: 1px 0 0;
   font-size: 12px;
 }
+#newPreviews {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 5px;
+  margin: 9px 0;
+}
+#newPreviews button {
+  grid-column: span 2;
+  padding: 6px 2px;
+  font-size: 12px;
+  line-height: 1.25;
+}
+#newPreviews button:nth-last-child(-n + 2) {
+  grid-column: span 3;
+}
+#newPreviews button[aria-pressed="true"] {
+  color: var(--amber);
+  border-color: currentColor;
+}
 #testActions {
   display: grid;
   grid-template-columns: 3fr 2fr;

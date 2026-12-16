@@ -31,6 +31,7 @@ import { daylight } from './render/shade'
 import { disturbance } from './render/distortion'
 import { Disturbance, mark } from './entities/disturbance'
 import { Encounters, type Kind } from './entities/encounters'
+import { preview, previews, hasPreview } from './entities/creatures/preview'
 import { spawnTest, clearTest, specimens } from './entities/testing'
 import { Cast } from './render/entities'
 import { encounterSettings } from './ui/encounters'
@@ -608,15 +609,58 @@ async function init() {
   const effects = encounterSettings(settings)
   const testKind = el('testKind') as HTMLSelectElement
   const testStatus = el('testStatus')
+  const testRange = el('testRange') as HTMLSelectElement
   const testHold = el('testHold') as HTMLInputElement
-  for (const [id, name] of Object.entries(specimens)) testKind.add(new Option(name, id))
-  for (const [id, name] of Object.entries(sightings)) testKind.add(new Option(name, id))
+  function group(label: string, entries: [string, string][]) {
+    const section = document.createElement('optgroup')
+    section.label = label
+    for (const [id, name] of entries) section.append(new Option(name, id))
+    testKind.append(section)
+  }
+  group(
+    'Smilers and creatures',
+    previews.map((id) => [id, sightings[id]]),
+  )
+  group('Original encounters', Object.entries(specimens))
+  group(
+    'Sightings and glitches',
+    Object.entries(sightings).filter(([id]) => !hasPreview(id)),
+  )
+  testKind.value = 'witness'
+  const shortcuts = previews.map((id) => {
+    const button = document.createElement('button')
+    button.className = 'small'
+    button.textContent = sightings[id]
+    button.title = 'Preview ' + sightings[id] + ' nearby, held in place'
+    button.dataset.preview = id
+    button.onclick = () => {
+      testKind.value = id
+      testHold.checked = true
+      testRange.value = '5'
+      describeTest()
+      el('spawnTest').click()
+    }
+    el('newPreviews').append(button)
+    return button
+  })
   const climbTest = el('climbTest') as HTMLInputElement
   const pairTest = el('pairTest') as HTMLInputElement
   const describeTest = () => {
     el('listenerOptions').hidden = testKind.value !== 'listener'
     const k = testKind.value
-    el('testDistance').hidden = k in sightings
+    for (const button of shortcuts)
+      button.setAttribute('aria-pressed', String(button.dataset.preview === k && testHold.checked))
+    el('testDistance').hidden = k in sightings && !(hasPreview(k) && testHold.checked)
+    if (hasPreview(k)) {
+      testStatus.textContent = testHold.checked
+        ? 'Held preview. Light and mercy restrictions apply only to live tests.'
+        : k === 'heavy'
+          ? 'Move to draw its attention. Stay still to lose it.'
+          : k === 'spindle'
+            ? 'Needs a long, dark hall. Listen for the call and look at it to stop pursuit.'
+            : 'Needs darkness. Try Lights Out. Only the Hunting Smiler can catch you.'
+      return
+    }
     testStatus.textContent =
       k === 'echo'
         ? 'Sound only. Walk to hear the echo.'
@@ -646,8 +690,20 @@ async function init() {
     }
     if (testKind.value in sightings) {
       const k = testKind.value as Species
+      if (!enabled(k, options())) {
+        testStatus.textContent =
+          'Enable ' +
+          (dangerous(k) && !options().hostile
+            ? 'Hostile'
+            : hasPreview(k)
+              ? k === 'heavy' || k === 'spindle'
+                ? 'New creatures'
+                : 'Smilers'
+              : 'Peekers') +
+          ' under Encounters first.'
+        return
+      }
       if (
-        !enabled(k, options()) ||
         travel.active ||
         cover.active ||
         jump ||
@@ -656,7 +712,7 @@ async function init() {
         fall ||
         motion?.ascent.mounted
       ) {
-        testStatus.textContent = 'Enable this group and return to open ground.'
+        testStatus.textContent = 'Leave cover, photo mode or the passage first.'
         return
       }
       if (!inMotion && !testHold.checked && encounters.time < encounters.grace && dangerous(k)) {
@@ -686,6 +742,24 @@ async function init() {
         false,
         emit,
       )
+      if (hasPreview(k) && testHold.checked) {
+        const exhibit = preview(f, pose, k, world.seed, Number(testRange.value))
+        if (!exhibit) {
+          testStatus.textContent =
+            k === 'spindle'
+              ? 'Bacteria needs a clear overhead surface. Try an indoor hall.'
+              : 'No clear space for a preview here. Face an open aisle.'
+          return
+        }
+        const { actor, center, range } = exhibit
+        family.list.push(actor)
+        player.yaw = Math.atan2(pose.x - actor.x, pose.z - actor.z)
+        player.pitch = Math.atan2(center - pose.y, range)
+        testStatus.textContent =
+          sightings[k] + ' placed ' + range.toFixed(1) + ' m ahead. Held in place.'
+        resume()
+        return
+      }
       for (let i = 0; i < 14; i++) {
         const actor = family.spawn(
           f,
@@ -718,7 +792,9 @@ async function init() {
         resume()
         return
       }
-      testStatus.textContent = 'No suitable site here. Try another room or longer sightline.'
+      testStatus.textContent = hasPreview(k)
+        ? 'No live site here. Try a long dark hall or use the preview buttons above.'
+        : 'No suitable site here. Try another room or longer sightline.'
       return
     }
     if (
@@ -737,7 +813,7 @@ async function init() {
       return
     }
     const kind = testKind.value as Kind
-    const range = Number((el('testRange') as HTMLSelectElement).value)
+    const range = Number(testRange.value)
     const climbing = kind === 'listener' && climbTest.checked
     const paired = kind === 'listener' && pairTest.checked
     const actor = spawnTest(

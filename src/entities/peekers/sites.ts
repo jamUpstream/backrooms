@@ -9,7 +9,7 @@ export const names = {
   smiler: 'Watcher Smiler',
   follower: 'Following Smiler',
   hunter: 'Hunting Smiler',
-  spindle: 'The Spindle',
+  spindle: 'Bacteria',
   heavy: 'The Heavy',
   leaning: 'The Leaning One',
   peeker: 'The Peeker',

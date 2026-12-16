@@ -28,6 +28,13 @@ export function pursue(
     if (!e.reveal) return 'gone'
     return
   }
+  // The voice comes from the creature's last position, even while it is frozen.
+  if (spider && !e.blinked && !p.hidden && !e.blocked && darkEnough(f, p)) {
+    e.blinked = true
+    e.sound = 1.48 * Math.sqrt(e.scale)
+    emit(e, 'call')
+  }
+  if (spider) e.sound -= dt
   if (e.frozen) {
     e.lock = 0
     return
@@ -114,10 +121,20 @@ export function pursue(
       e.sound = 3
     }
   }
-  e.sound -= dt
+  if (!spider) e.sound -= dt
+  // Announce the first lunge. Looking back still stops it instantly.
+  if (spider && sensed && e.blinked && e.sound <= 0 && e.path.length) {
+    emit(e, 'howl')
+    e.sound = 9 + (e.seed % 5)
+    e.surgeUntil = e.age + 1.45
+  }
   const rate = Math.min(
     3.45,
-    (pace * (spider ? 0.76 + 1.45 * Math.max(0, Math.sin(e.age * 5.4)) ** 4 : 1.93)) / Math.sqrt(s),
+    (pace *
+      (spider
+        ? (e.age < e.surgeUntil ? 2.19 : 0.76) + 1.45 * Math.max(0, Math.sin(e.age * 5.4)) ** 4
+        : 1.93)) /
+      Math.sqrt(s),
   )
   while (e.path.length && distance(e, e.path[0]) < 0.025) e.path.shift()
   if (e.path.length && distance(e, e.target) > (listen ? 0.12 : 0.64)) {

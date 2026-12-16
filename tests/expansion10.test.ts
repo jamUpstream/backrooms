@@ -1,4 +1,6 @@
 import { it, expect } from 'vitest'
+import { samples } from '../src/audio/entities/whispers'
+import { previews, preview } from '../src/entities/creatures/preview'
 import { Navigation, distance, type Cell } from '../src/ai/navigation'
 import { refuge } from '../src/ai/refuge'
 import { Family, Appearance, type Options } from '../src/entities/peekers/family'
@@ -51,6 +53,55 @@ function setup() {
   return { nav, p, family, actor, step, cues }
 }
 const kinds: Species[] = ['smiler', 'hunter', 'follower', 'spindle', 'heavy']
+it('previews each new actor in light during mercy without enabling live AI', () => {
+  for (const k of previews) {
+    const { family, p, nav, step, cues } = setup()
+    const tile = nav.tile(p)!
+    tile.lamps.push({ x: 6, z: 1, y: 2, power: 4, phase: 0 })
+    const staged = preview({ nav }, p, k, 2417, 5)!
+    expect(staged.range).toBeCloseTo(5)
+    const e = staged.actor
+    expect(darkEnough({ nav }, e)).toBe(false)
+    expect(e.test).toBe('hold')
+    expect(e.species).toBe(k)
+    family.list.push(e)
+    for (let i = 0; i < 70; i++) expect(step(true)).toBeUndefined()
+    expect(family.list).toContain(e)
+    expect(e.stride).toBeCloseTo(0.18 * e.scale)
+    expect(cues).toHaveLength(0)
+    family.configure({ ...config, mode: 'off' })
+    expect(family.list).toHaveLength(0)
+    for (const cell of nav.space.tiles.values()) cell.h = 1
+    expect(preview({ nav }, p, k, 2417, 5)).toBeUndefined()
+  }
+})
+it('Bacteria calls once, howls on pursuit and stops mid-lunge under observation', () => {
+  const { p, step, cues, actor } = setup()
+  const e = actor('spindle', 10)
+  for (let i = 0; i < 45; i++) step()
+  expect(cues).toEqual(['call'])
+  p.yaw = Math.PI
+  for (let i = 0; i < 6; i++) step()
+  expect(cues).toContain('howl')
+  expect(e.surgeUntil).toBeGreaterThan(e.age)
+  const stride = e.stride
+  expect(stride).toBeGreaterThan(0.5)
+  p.yaw = 0
+  for (let i = 0; i < 10; i++) step()
+  expect(e.stride).toBe(stride)
+  p.yaw = Math.PI
+  for (let i = 0; i < 6; i++) step()
+  expect(cues.filter((c) => c === 'howl')).toHaveLength(1)
+  for (const cue of ['call', 'howl'] as const) {
+    const data = samples(e.seed, cue)
+    expect(data.every(Number.isFinite)).toBe(true)
+    const copy = samples(e.seed, cue)
+    expect(data.every((v, i) => v === copy[i])).toBe(true)
+    const peak = Math.max(...data.map(Math.abs))
+    expect(peak).toBeGreaterThan(0.1)
+    expect(peak).toBeLessThan(0.9)
+  }
+})
 it('repeats sizes, routes and blind-side spawns with a way out', () => {
   const { nav, p } = setup()
   for (const k of kinds)

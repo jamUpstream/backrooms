@@ -125,17 +125,17 @@ export function spindle(stride: number, t: number, reach = 0, wall?: Joint) {
     const root = link(spine, j(spine.x + side * 0.115, spine.y - 0.034, spine.z), 0.033, 0.029)
     const leg = bend(
       root,
-      j(side * 0.319, 0.798 + 0.053 * side * Math.sin(a), 0.276),
+      j(side * 0.245 + 0.057, 0.798 + 0.053 * side * Math.sin(a), 0.276),
       0.438,
-      j(side, 0, -0.47),
+      j(side * 0.25, 0, -1),
       0.03,
       0.021,
     )
     const foot = bend(
       leg,
-      j(side * 0.557, 0.04 + 0.135 * Math.sin(Math.PI * u), z),
+      j(side * 0.354, 0.04 + 0.135 * Math.sin(Math.PI * u), z),
       0.505,
-      j(-side, 0.14, 0.38),
+      j(-side * 0.13, 0.14, 1),
       0.022,
       0.012,
     )
@@ -144,7 +144,7 @@ export function spindle(stride: number, t: number, reach = 0, wall?: Joint) {
       shoulder,
       j(side * 0.657, 1.48 + 0.156 * side * Math.cos(a), -0.12),
       0.573,
-      j(side, 0.16, -1),
+      j(side * (side === 1 ? 1 : 0.36), 0.16, -1),
       0.045,
       0.03,
     )
@@ -152,11 +152,11 @@ export function spindle(stride: number, t: number, reach = 0, wall?: Joint) {
       wall && side * wall.x > 0
         ? wall
         : j(
-            side * (0.53 - 0.29 * reach),
-            0.536 + 0.528 * reach,
+            side * (0.624 - 0.29 * reach),
+            0.484 + 0.067 * side + 0.528 * reach,
             -0.263 + 0.128 * Math.sin(t * 1.46 + side) - 0.731 * reach,
           )
-    const wrist = bend(elbow, end, 0.676, j(side * 0.48, 0, -1), 0.032, 0.015)
+    const wrist = bend(elbow, end, 0.676, j(side * (side === 1 ? 0.28 : 0.47), 0, -1), 0.032, 0.015)
     if (end === wall) rig.tips.push(wrist)
     else
       for (let i = -1; i <= 1; i++) {

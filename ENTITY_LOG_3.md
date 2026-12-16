@@ -18,8 +18,17 @@ In Lights Out the harness also places a live hunter in reach, then lets the atta
 | ten2 | Widening the view to include every actor exposed a severe slowdown. The full scene averaged 5.95 FPS with 200.7 ms at the 95th percentile. Dense round fasteners repeated across every door were expensive. Replaced them with low-cost bead and barrel profiles, darkened the plates and softened the eye glow. Switched the capture trigger to elapsed simulation time to catch the smile after the snap even on slow frames. |
 | ten3 | The same held scene reached 198.62 FPS with 8.1 ms at the 95th percentile. Close views still showed seams around the chest and feet. Adjusted the Heavy's toes, stance and torso contours and added a second run with live AI. |
 | ten4 | Measured 199.25 FPS with live AI. Reviewed the flashlight view and the 81.34 m wake. Blended the abdomen and chest, refined the reaching pose and added a browser assertion that a warning precedes removal from cover. |
-| ten-final | Repeated the four Medium scenes and both lower garage tiers. Checked the two group toggles, three comfort modes, vent view, the Heavy's locker inspection, live hunter catch and recovery. No page or console errors. The checked-in sheets use these captures. |
+| ten-final | Repeated the four Medium scenes and both lower garage tiers. Checked the two group toggles, three comfort modes, vent view, the Heavy's locker inspection, live hunter catch and recovery. No page or console errors. |
 | tenGL, ten-confirm-gl and ten-wall-gl | Forced WebGL and repeated the garage views, comfort and group controls, entry, warning and forced exit on the fallback renderer. No page or console errors. |
+
+## Bacteria and Heavy follow-up
+
+The original runs above use the old name Spindle. The picker now calls that creature Bacteria. The internal key stays unchanged. All images on the two linked sheets now come from the follow-up WebGPU run, `wire-final`.
+
+- In `wire1` and `faces1`, the first grin looked too white under the garage flashlight. The knees formed a diamond and the Heavy's elbows looked pieced together. Revised the enamel and sockets, changed the leg IK bend directions and swept continuous geometry across the Heavy's elbows and knees.
+- In `wire2` the garage views confirmed the narrower stance and smoother joints on WebGL. The final WebGPU run repeated the lighting, Motion and low-tier checks with no console errors. The Heavy's teeth still catch strong bloom in the office. The thinnest strands become faint at low resolution.
+- The live Medium sample averaged 193.92 FPS with a 10.0 ms 95th percentile and a 15.5 ms worst frame under the conditions below. Recovery placed the player 81.34 m away.
+- The production Dev panel placed all five held previews at 5 m in the starting room. The separate original-encounter run placed all 12 original subjects. The dropdown has 26 entries. The test suite reached 289 passing tests including preview isolation, seeded calls, pursuit and mid-lunge stopping. Type checking and production build passed.
 
 ## Medium performance
 
@@ -48,7 +57,9 @@ Run `npm ci` once. The game starts with `npm run dev`. The browser scripts build
 npm test -- --maxWorkers=3
 npm run typecheck
 npm run build
-node qa/seen.mjs ten-final --ten
-node qa/ten-sheet.mjs ten-final
+node qa/entity-preview.mjs final
+node qa/entities.mjs picker --specimens
+node qa/seen.mjs wire-final --ten
+node qa/ten-sheet.mjs wire-final
 node qa/seen.mjs ten-confirm-gl --ten --gl
 ```

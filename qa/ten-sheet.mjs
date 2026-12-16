@@ -6,7 +6,7 @@ const rows = [
   ['Locker bank', 'locker'],
   ['Through the vents', 'vent'],
   ['The Heavy', 'heavy'],
-  ['The Spindle', 'spindle'],
+  ['Bacteria', 'spindle'],
   ['Hunting Smiler', 'hunter'],
   ['Camera scare', 'jump'],
 ]

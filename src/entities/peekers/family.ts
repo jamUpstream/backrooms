@@ -23,6 +23,7 @@ import {
 } from './sites'
 
 export class Appearance extends Entity {
+  surgeUntil = 0
   inspectTime = 0
   checked = false
   doorTime = 0
@@ -64,6 +65,8 @@ export class Appearance extends Entity {
   }
 }
 export type Cue =
+  | 'call'
+  | 'howl'
   | 'breath'
   | 'creak'
   | 'scrape'

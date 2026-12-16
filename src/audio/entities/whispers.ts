@@ -4,6 +4,8 @@ import { hash, random } from '../../gen/types'
 import { caption } from '../../ui/accessibility'
 
 const labels = {
+  call: 'A voice repeats two broken syllables',
+  howl: 'A shrill howl rushes closer',
   pulse: 'A breath catches beside you',
   hum: 'A low wavering hum',
   giggle: 'A thin rising giggle',
@@ -21,6 +23,8 @@ export function samples(seed: number, cue: Cue) {
   const rng = random(hash(seed, 98, 29)),
     rate = 16000
   const time = {
+    call: 1.32,
+    howl: 1.14,
     pulse: 1.6,
     hum: 1.68,
     giggle: 1.14,
@@ -53,6 +57,23 @@ export function samples(seed: number, cue: Cue) {
       if (i < 1216) data[i] = hold * Math.sin((Math.PI * repeat) / 1216)
       else data[i] = data[repeat]
       continue
+    }
+    if (cue === 'call' || cue === 'howl') {
+      // Two resonances above a rough glottal pulse. The second syllable
+      // rises like a question. A noisy high register takes over on pursuit.
+      const howl = cue === 'howl'
+      const syllable =
+        Math.exp(-(((u - 0.25) / 0.145) ** 2)) + Math.exp(-(((u - 0.68) / 0.205) ** 2))
+      const pitch = howl
+        ? 182 + 197 * Math.sin(Math.PI * u) + 26 * Math.sin(67 * t)
+        : 104 + 58 * u + 9 * Math.sin(16 * t)
+      phase += (2 * Math.PI * hz * pitch * (1 + filtered * 0.045)) / rate
+      const pulse = Math.sin(phase + 0.34 * Math.sin(phase * 0.5))
+      const throat =
+        Math.sin(phase * 3 + 1.62 * pulse) + 0.58 * Math.sin(phase * 7 + 1.4 * Math.sin(t * 8))
+      v = howl
+        ? 0.19 * throat + 0.1 * pulse + 0.19 * filtered + 0.046 * n
+        : syllable * (0.16 * pulse + 0.112 * throat + 0.21 * filtered) + 0.061 * filtered
     }
     if (cue === 'breath') v = filtered * 0.89 + n * 0.018
     if (cue === 'tone') v = 0.18 * Math.sin(hz * (2160 * t - 1390 * t * t))
@@ -101,7 +122,8 @@ export function whisper(
   pan.positionX.value = x * Math.cos(a) - z * Math.sin(a)
   pan.positionZ.value = x * Math.sin(a) + z * Math.cos(a)
   pan.positionY.value = e.site.y - p.eye
-  pan.refDistance = cue === 'thump' ? 18 : cue === 'skip' ? 9 : 5
+  pan.refDistance =
+    cue === 'call' || cue === 'howl' ? 16 : cue === 'thump' ? 18 : cue === 'skip' ? 9 : 5
   pan.rolloffFactor = 0.69
   gain.gain.value =
     (cue === 'thump'
