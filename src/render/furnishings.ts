@@ -43,6 +43,11 @@ import transformer from './models/TX-17.bin?url&inline'
 import bushing from './models/PB-19.bin?url&inline'
 import toggle from './models/WS-13.bin?url&inline'
 import outlet from './models/SO-12.bin?url&inline'
+import cone from './models/TC-66.bin?url&inline'
+import bollard from './models/BP-10.bin?url&inline'
+import gateMotor from './models/BG-11.bin?url&inline'
+import gateArm from './models/BA-15.bin?url&inline'
+import charger from './models/EV-75.bin?url&inline'
 import door from './models/LK-02.bin?url&inline'
 
 // Project each face in metres before normalization. Grain then travels
@@ -101,6 +106,12 @@ for (let i = 0; i < triangles.length; i += 3) {
 // references the wooden case so the aerials extend above its physics body.
 const card = model(drawer).scale(1 / 0.744, 1 / 0.305, 1 / 0.039)
 export const furnishings = {
+  cone: template(cone, 0.376, 0.662, 0.38),
+  bollard: template(bollard, 0.224, 1, 0.224),
+  gateMotor: template(gateMotor, 0.49, 1.08, 0.53),
+  // The arm pivots at axle height. The charger mounts at the pillar face.
+  gateArm: template(gateArm, 1.54, 0.116, 0.099, 0),
+  charger: template(charger, 0.477, 0.754, 0.35, 0),
   switchboard: template(cabinetBank, 1.61, 2.04, 0.67),
   transformer: template(transformer, 1.33, 1.67, 2.11),
   bushing: template(bushing, 0.218, 0.444, 0.218),

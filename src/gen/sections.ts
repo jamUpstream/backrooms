@@ -215,38 +215,11 @@ export function sectionRoom(r: Room, seed: number, area: Sublevel) {
       part(x, h - 0.147, 6, 0.81, 0.293, 11.98, 0x70757a, M.Concrete, false, false)
       overhead(r, x - s * 0.68, h - 0.2, 0.23, 0x2451a3)
       const a = z - s * 1.67
-      block(x, a, 0.49, 1.08, 0.53, 0x444c55, M.Metal)
-      // Barrier motor, stamped steel access cover, axle and rubber skirt.
-      part(x, 0.049, a, 0.538, 0.098, 0.569, 0x22272c)
-      part(x, 1.094, a, 0.506, 0.062, 0.544, 0x727d87)
-      const face = x - s * 0.25
-      part(face, 0.505, a, 0.019, 0.77, 0.431, 0x1a2327)
-      part(face - s * 0.009, 0.505, a, 0.021, 0.745, 0.408, 0x768493)
-      part(face - s * 0.026, 0.695, a, 0.022, 0.118, 0.267, 0x20242a)
-      part(face - s * 0.042, 0.695, a, 0.011, 0.016, 0.18, 0x090b0b)
-      tube(face - s * 0.019, 0.56, a + 0.109, 0.047, 0.034, 0xb9b6af, 'x')
-      for (let i = 0; i < 6; i++)
-        part(face - s * 0.022, 0.225 + i * 0.034, a, 0.021, 0.015, 0.232, 0x30353a)
-      for (const t of [-1, 1]) {
-        part(x, 1.01, a + t * 0.27, 0.41, 0.08, 0.03, 0xe29538)
-        tube(x, 0.83, a + t * 0.273, 0.213, 0.054, 0x222932)
-        tube(x, 0.83, a + t * 0.309, 0.172, 0.043, 0x727979)
-        tube(x, 0.83, a + t * 0.335, 0.069, 0.034, 0x2e3439)
-        for (let i = 0; i < 4; i++)
-          tube(
-            x + 0.065 * Math.cos(i * 1.571),
-            0.83 + 0.065 * Math.sin(i * 1.571),
-            a + t * 0.334,
-            0.016,
-            0.018,
-            cream,
-          )
-      }
-      part(x + s * 0.897, 0.754, a, 1.322, 0.043, 0.054, 0x252a2c, M.Plastic)
-      part(x + s * 1.555, 0.827, a, 0.057, 0.138, 0.128, 0x222628, M.Plastic)
-      part(x + s * 0.79, 0.83, a, 1.54, 0.116, 0.099, cream, M.Metal, true)
-      for (let i = 0; i < 4; i++)
-        part(x + s * (0.37 + i * 0.34), 0.83, a, 0.155, 0.12, 0.107, 0xb8472e)
+      // Turn the service door toward the aisle and keep the original two footprints.
+      const yaw = s < 0 ? Math.PI : 0
+      part(x, 0.54, a, 0.49, 1.08, 0.53, 0x444c55, M.Metal, true, true, yaw).profile = 'gateMotor'
+      part(x + s * 0.79, 0.83, a, 1.54, 0.116, 0.099, cream, M.Metal, true, true, yaw).profile =
+        'gateArm'
       lamp(x - s * 1.44, z, h - 0.12, s > 0 ? 0x75f9ff : 0x96aaff, 1.66)
     } else if (k === 'garden') {
       const a = x - s * 0.51

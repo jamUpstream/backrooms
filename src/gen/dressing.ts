@@ -123,33 +123,16 @@ export function dress(r: Room, seed: number, reserved: boolean) {
   }
   if (l === 3) {
     for (const dx of [-0.46, 0.46]) {
-      tube(x + dx, 0.493, 0.31, 0.147, 0.98, 0xf3af21, 'y')
-      tube(x + dx, 0.032, 0.31, 0.224, 0.057, dark, 'y')
-      for (const y of [0.62, 0.804]) tube(x + dx, y, 0.31, 0.152, 0.092, 0x343533, 'y')
-      tube(x + dx, 0.979, 0.31, 0.147, 0.044, 0xd9921f, 'y').profile = 'dial'
-      for (let i = 0; i < 5; i++)
-        tube(
-          x + dx + 0.092 * Math.sin(i * 1.2566),
-          0.064,
-          0.31 + 0.092 * Math.cos(i * 1.2566),
-          0.021,
-          0.013,
-          steel,
-          'y',
-        )
-      for (const y of [0.571, 0.853]) tube(x + dx, y, 0.31, 0.153, 0.008, 0xecc672, 'y')
+      part(x + dx, 0.5, 0.31, 0.224, 1, 0.224, 0xf3af21).profile = 'bollard'
       r.solids.push({ x: x + dx, z: 0.31, w: 0.184, d: 0.184, h: 1, a: 0 })
     }
     if (rnd() < 0.45) {
       const start = r.boxes.length
-      part(x, 0.028, 0.36, 0.376, 0.054, 0.38, dark, M.Plastic, true)
-      tube(x, 0.357, 0.36, 0.281, 0.61, 0xe6570f, 'y', M.Plastic).profile = 'cone'
-      tube(x, 0.37, 0.36, 0.19, 0.109, 0xffedd6, 'y', M.Plastic).profile = 'stripe'
-      for (const dx of [-0.153, 0.153])
-        for (const dz of [-0.151, 0.151])
-          tube(x + dx, 0.056, 0.36 + dz, 0.025, 0.003, 0x171817, 'y')
-      tube(x, 0.059, 0.36, 0.294, 0.011, 0xb73810, 'y')
+      const cone = part(x, 0.332, 0.36, 0.376, 0.662, 0.38, 0xe6570f, M.Plastic)
+      cone.profile = 'cone'
       loose(r, start, 'cone', x, 0.001, 0.36)
+      // Reserve only the rubber foot until the physics body takes over.
+      r.solids.push({ x, z: cone.z, w: cone.w, d: cone.d, h: 0.054, a: 0, mobile: cone.mobile })
     }
   }
   if ((l === 0 || l === 7 || l === 9) && rnd() < 0.076) {

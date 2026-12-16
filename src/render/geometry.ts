@@ -87,8 +87,6 @@ const custom = {
   wellington: 6,
   padded: 7,
   rubberBall: 8,
-  cone: 9,
-  stripe: 10,
   cap: 11,
   dial: 12,
   icicle: 13,
@@ -205,6 +203,9 @@ export function meshRoom(room: Room, near: Room[]): Batch {
       // Desk and cabinet centres are inside their own shadow volumes.
       // Sample the light just above the casing or worktop.
       const enclosed =
+        b.profile === 'gateMotor' ||
+        b.profile === 'gateArm' ||
+        b.profile === 'bollard' ||
         b.profile === 'switchboard' ||
         b.profile === 'hotelDesk' ||
         b.profile === 'typingDesk' ||

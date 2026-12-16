@@ -42,10 +42,24 @@ export function annex(r: Room, seed: number) {
       part(u, 0.124, z, 1.47, 0.248, 4.97, 0xa8a797, M.Concrete, true, false)
       part(u, h / 2, z, 0.648, h, 0.655, 0x888786, M.Concrete, false, false)
       part(u, 0.91, z, 0.658, 0.25, 0.67, amber, M.Plastic)
-      for (const end of [-1, 1]) {
-        tube(u, 0.69, z + end * 2, 0.154, 0.95, amber, 'y')
-        for (const y of [0.887, 1.01]) tube(u, y, z + end * 2, 0.159, 0.059, iron, 'y')
-      }
+      // Keep the cable above the plinth and face both units into the aisle.
+      const inward = Math.sign(6 - u)
+      part(
+        u + inward * 0.324,
+        1.623,
+        z,
+        0.477,
+        0.754,
+        0.35,
+        bone,
+        M.Metal,
+        false,
+        true,
+        (inward * Math.PI) / 2,
+      ).profile = 'charger'
+      const height = 1.165 - 0.248
+      for (const end of [-1, 1])
+        part(u, 0.248 + height / 2, z + end * 2, 0.224, height, 0.224, amber).profile = 'bollard'
       for (let j = -3; j <= 3; j++)
         part(
           u + Math.sign(u - 6) * 1.41,

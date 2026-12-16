@@ -354,7 +354,7 @@ export class Menu {
             return
           }
           this.lastExhibit = { seed, key, id: spot.id }
-          this.jump(spot.level, spot)
+          this.jump(spot.level, spot, undefined, spot.storey)
         })
         b.dataset.exhibit = key
         return b

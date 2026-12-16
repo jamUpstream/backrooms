@@ -336,6 +336,19 @@ npm run build
 node qa/collectibles.mjs electrical --electrical
 ```
 
+### Parking Garage and Blue Deck
+
+In **Dev > Rooms & props**, choose **Traffic cone**, **Bollards**, **Charging station** or **Charging island** to visit the Parking Garage. **Blue Deck barrier** takes you to B1. The two station cabinets on each pair of islands face the centre aisle. Their tethered plugs, card readers and displays are scenery. The barriers stay closed and retain their lane footprints. The cones still use the original weighted physics bodies, including in flooded rooms.
+
+The first command saves the Blender scene and render as `output/models/Garage.blend` and `output/models/Garage.png`. The second rebuilds five shared game meshes. After building, the last command checks all five views in Chrome with the flashlight off and on.
+
+```sh
+blender --background --factory-startup --python-exit-code 1 --python scripts/models/garage.py
+blender --background --factory-startup --python-exit-code 1 --python scripts/models/garage.py -- game
+npm run build
+node qa/collectibles.mjs garage --garage
+```
+
 ## Inside the project
 
 Built with strict TypeScript, Three.js, TSL, cannon-es, Web Audio and Vite. Geometry, materials, animation and sound are generated in code. The captures and audio samples in `docs/` are documentation only.

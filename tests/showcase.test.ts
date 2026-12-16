@@ -14,7 +14,7 @@ it('finds clear, repeatable developer views of generated rooms and furniture', (
       if (!p) throw new Error('Unreachable ' + key + ' ' + seed)
       if (seed === 2417) expect(locateExhibit(seed, key)).toEqual(p)
       const [i, j] = p.id.split(',').map(Number)
-      const r = room(seed, i, j, p.level)
+      const r = room(seed, i, j, p.level, p.storey)
       expect(r.solids.some((s) => resolve({ ...p }, s, 0.34))).toBe(false)
       expect(r.cuts).toHaveLength(0)
       expect(Number.isFinite(p.yaw + p.pitch)).toBe(true)

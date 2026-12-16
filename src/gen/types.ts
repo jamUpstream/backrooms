@@ -89,6 +89,11 @@ export const furnishingNames = [
   'bushing',
   'wallSwitch',
   'outlet',
+  'cone',
+  'bollard',
+  'gateMotor',
+  'gateArm',
+  'charger',
 ] as const
 export const propNames = [
   'slide',
@@ -140,8 +145,6 @@ export interface Box extends Rect {
     | 'wellington'
     | 'padded'
     | 'rubberBall'
-    | 'cone'
-    | 'stripe'
     | 'cap'
     | 'dial'
     | 'icicle'

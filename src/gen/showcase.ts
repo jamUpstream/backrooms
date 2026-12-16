@@ -35,6 +35,11 @@ export const exhibits = {
   waiting: ['Waiting room', 2, 'waiting'],
   vending: ['Soda machine', 2, 'waiting'],
   cooler: ['Water cooler', 2, 'waiting'],
+  cone: ['Traffic cone', 3],
+  bollard: ['Bollards', 3],
+  charger: ['Charging station', 3],
+  island: ['Charging island', 3],
+  barrier: ['Blue Deck barrier', 3],
   tunnel: ['Road tunnel', 4, 'tunnel'],
   intercom: ['Intercom', 4, 'tunnel'],
   plant: ['Plant room', 5, 'plant'],
@@ -150,6 +155,27 @@ function view(r: Room, key: Exhibit, seed: number, taken?: ReadonlySet<string>) 
     }
     case 'cooler':
       return at(7.53, 6.005, 0.357, -0.635)
+    case 'cone':
+    case 'bollard': {
+      const b = r.boxes.find((o) => o.profile === key && o.z - baseZ < 0.5)
+      if (!b) return
+      return key === 'cone'
+        ? face(b.x, b.z, 0.24, 1.22, 0.38)
+        : face(b.x + 0.46, b.z, 0.37, 1.88, 0.55)
+    }
+    case 'charger':
+    case 'island': {
+      const unit = r.boxes.find((b) => b.profile === 'charger')
+      if (!unit) return
+      return key === 'charger'
+        ? face(unit.x, unit.z, unit.a - 0.31, 1.63, 1.39)
+        : face(unit.x, unit.z, unit.a + 0.53, 3.98, 1.07)
+    }
+    case 'barrier': {
+      const box = r.boxes.find((b) => b.profile === 'gateMotor')
+      if (!box) return
+      return face(box.x + 0.59 * Math.cos(box.a), box.z, box.a - 0.37, 2.63, 0.68)
+    }
     case 'cabinet':
     case 'meter':
     case 'breakers': {
@@ -272,6 +298,7 @@ export function locateExhibit(
   taken?: ReadonlySet<string>,
 ) {
   const [, level, scene] = exhibits[key] as readonly [string, Level, Room['scene']?]
+  const storey = key === 'barrier' ? -1 : 0
   for (let ring = 1; ring <= 64; ring++)
     for (let i = -ring; i <= ring; i++)
       for (let j = -ring; j <= ring; j++) {
@@ -283,11 +310,11 @@ export function locateExhibit(
         if (scene && roomSet(setCode(seed, level, i, j), level) !== scene) continue
         if (level === 7 && officePlan(seed, i, j) !== plans[key as keyof typeof plans]) continue
         if (level === 8 && hash(seed ^ (level * 761), i, j) % 10 > 3) continue
-        const r = room(seed, i, j, level)
+        const r = room(seed, i, j, level, storey)
         if ((scene && r.scene !== scene) || r.hall || r.cuts.length) continue
         const p = view(r, key, seed, taken)
         if (!p || Math.abs(p.x - i * SIZE - 6) > 5.6 || Math.abs(p.z - j * SIZE - 6) > 5.6) continue
         if (!r.solids.some((s) => resolve({ ...p }, s, 0.34)))
-          return { level, ...p, id: i + ',' + j }
+          return { level, storey, ...p, id: i + ',' + j }
       }
 }
