@@ -206,7 +206,14 @@ export class View {
   private plate = lensPlate()
   private dividers = new Set<FloatingChain>()
   private available = Array.from({ length: slots }, (_, i) => i)
-  mains = new Set<T.Mesh<T.BufferGeometry, T.MeshBasicNodeMaterial>>()
+  mains = new Set<T.Mesh>()
+  private surfaceMaterial(mesh: T.Mesh) {
+    // Draw only the water triangles with alpha when there is no refraction pass.
+    mesh.material =
+      mesh.geometry.groups.length && (webgl || this.quality >= 4)
+        ? [this.mats[0], this.mats[3]]
+        : this.mats[0]
+  }
   mats = materials(25, this.mirror.texture, this.bed.texture)
   mood = 0.76
   quality = 1
@@ -492,6 +499,7 @@ export class View {
     this.shutter.reset()
     const pixels = this.quality >= 4
     retro.value = pixels ? this.quality - 3 : 0
+    for (const mesh of this.mains) this.surfaceMaterial(mesh)
     const canvas = this.renderer.domElement
     canvas.style.imageRendering = pixels ? 'pixelated' : 'auto'
     if (pixels) {
@@ -522,6 +530,7 @@ export class View {
     {
       vertices,
       indices,
+      waterIndices = 0,
       details,
       keys,
       contacts: mask,
@@ -570,7 +579,12 @@ export class View {
       new T.BufferAttribute(new Float32Array(vertices.length / stride).fill(slot), 1),
     )
     geo.setIndex(new T.BufferAttribute(indices, 1))
+    if (waterIndices) {
+      geo.addGroup(0, indices.length - waterIndices, 0)
+      geo.addGroup(indices.length - waterIndices, waterIndices, 1)
+    }
     const main = new T.Mesh(geo, this.mats[0])
+    this.surfaceMaterial(main)
     this.mains.add(main)
     main.geometry.computeBoundingSphere()
     parent.add(main)

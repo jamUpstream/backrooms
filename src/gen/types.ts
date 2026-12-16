@@ -70,6 +70,7 @@ export const propNames = [
 ] as const
 export type PropName = (typeof propNames)[number]
 export interface Box extends Rect {
+  waterDepth?: number
   y: number
   h: number
   m: M

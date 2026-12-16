@@ -14,17 +14,65 @@ type Burst = (
   occluded?: boolean,
   height?: number,
 ) => void
+function describe(e: Entity) {
+  switch (e.kind) {
+    case 'watcher':
+      return 'Heavy footsteps'
+    case 'passerby':
+      return 'Soft footsteps'
+    case 'echo':
+      return 'Footsteps echo'
+    case 'listener':
+      if (e.splash) return 'Heavy splash'
+      if (e.drop) return 'Something drops from above'
+      if (e.roof) return 'Scrabbling overhead'
+      return e.climb ? 'Scraping on the wall' : 'Scrabbling'
+    case 'wick':
+      return 'Fluttering wings'
+    case 'bell':
+      return 'Two bell tones'
+    case 'dark':
+      return 'Low rumbling'
+    case 'crawler':
+      return 'Ceiling scrape'
+    case 'drifter':
+      return 'Faint ringing'
+    case 'sitter':
+      return 'Quiet creak'
+    case 'standing':
+      return 'Low drone'
+  }
+}
+
 export function voices(list: Entity[], p: Point & { yaw: number }, step: boolean, play: Burst) {
   const c = Math.cos(p.yaw),
     s = Math.sin(p.yaw)
+  let cue: { actor: Entity; text: string; range: number; motion: boolean } | undefined
   for (const e of list) {
+    if (e.kind === 'witness') continue
     const source = e.climb ? surfacePoint(e, 0, 0.35 * e.form.y) : undefined
     const dx = (source ?? e).x - p.x,
       dz = (source ?? e).z - p.z
     const x = dx * c - dz * s,
       z = dz * c + dx * s
     const urgent = e.state === 'chase' || e.state === 'stalk'
-    if (e.kind === 'echo' ? !step : e.sound > e.age) continue
+    // Only a planted foot makes a step. Match the gait phases in the rig.
+    const last = e.heardStride
+    e.heardStride = e.stride
+    const moving = e.stride !== last
+    const foot = e.kind === 'watcher' || e.kind === 'passerby'
+    const motion = foot || e.kind === 'crawler' || (e.kind === 'listener' && !e.splash && !e.drop)
+    if (e.frozen || (motion && !moving)) continue
+    if (foot) {
+      const half = (e.kind === 'watcher' ? 0.54 : 0.56) * e.form.z
+      if (Math.floor(last / half) === Math.floor(e.stride / half)) continue
+    } else if (e.kind === 'echo' ? !step : e.sound > e.age) continue
+    const range = Math.hypot(x, z)
+    if (range < (cue?.range ?? 18)) {
+      const where =
+        Math.abs(z) > Math.abs(x) ? (z > 0 ? 'behind' : 'ahead') : x > 0 ? 'right' : 'left'
+      cue = { actor: e, text: describe(e) + ' / ' + where, range, motion }
+    }
     const n = (hash(e.seed, Math.floor(e.age * 100), 17) % 100) / 100
     const weight = e.form.large ? Math.min(1.72, Math.sqrt(Math.max(e.form.y, e.form.x))) : 1
     const emit = (f: number, d: number, g: number, q = 1, delay = 0) =>
@@ -46,7 +94,7 @@ export function voices(list: Entity[], p: Point & { yaw: number }, step: boolean
               : -0.37,
       )
     e.sound = e.age + 0.85 + n * 0.62
-    if (e.enemy && urgent && Math.hypot(x, z) < 6 && !e.frozen) {
+    if (e.enemy && urgent && moving && !foot && range < 6) {
       emit(106, 0.221, 0.84, 2.2)
       emit(79, 0.27, 0.67, 2.8, 0.163)
     }
@@ -83,8 +131,8 @@ export function voices(list: Entity[], p: Point & { yaw: number }, step: boolean
         e.sound = e.age + (urgent ? 0.92 : 2.74)
         break
       case 'watcher':
-        emit(91, 1.38, 1.23, 2)
-        emit(704, 1.12, e.frozen ? 0.11 : 0.36, 0.77, 0.13)
+        emit(91, 0.24, 1.18, 2)
+        emit(704, 0.14, 0.31, 0.77)
         break
       case 'dark':
         emit(64, 1.51, 1.53, 3)
@@ -100,7 +148,6 @@ export function voices(list: Entity[], p: Point & { yaw: number }, step: boolean
         break
       case 'passerby':
         emit(279, 0.41, 0.51)
-        e.sound = e.age + 0.72
         break
       case 'sitter':
         emit(1310, 0.47, 0.18, 18)
@@ -113,4 +160,5 @@ export function voices(list: Entity[], p: Point & { yaw: number }, step: boolean
         break
     }
   }
+  return cue
 }

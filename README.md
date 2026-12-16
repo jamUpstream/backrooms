@@ -27,13 +27,17 @@ In World settings, choose Normal (40 seconds), Generous (70 seconds) or Unlimite
 - Flooding events in World settings affect new events. Normal first checks after 224 to 558 seconds on the floor. Rare doubles the delay. Off leaves existing water in place. An eligible interior cell gives 14 seconds of warning, fills over 60 to 180 seconds, holds for 153 seconds and drains for 76 seconds, sometimes leaving 38 cm. Water pressure slows cover doors. Rising water forces an exit from cover before it can submerge the player. The solver reserves breathable headroom. Each flood is local to its room.
 - The Drift retreats from approach. The Lurker crosses beneath deep water. When the drain rattles, swim away from the Undertow or break contact behind the hood. A Long Swimmer follows splashing. Hold still, leave the water or aim the torch at it. The Water creatures switch is under Encounters. Hostile and Entities Off still apply.
 - A save retains breath, vertical position, drift velocity, tunnel progress, room water levels and soaking time. Active creatures reset on load. Grabs and captures defer saves. Quest equipment stays anchored, including over water. Its original pickup position is independent of loose props.
-- In developer mode use **Water** to go to a basin, stage a flood or fill the current room, enable unlimited air, or preview a specimen. Creature previews are harmless and excluded from journal sightings. Enable Entities and Water creatures to see them. Developer flooding bypasses normal scheduling.
+- In developer mode use **Water** to go to a basin, stage a flood or fill the current room, enable unlimited air, or preview a specimen. Creature previews are harmless and excluded from journal sightings. Enable Entities and Water creatures to see them. Developer flooding bypasses normal scheduling. Pool Rooms and permanent basins reject extra floods, including overlapping flood layers from older saves.
 
 See [water review and limitations](WATER_LOG.md) and [save format](docs/SAVE_FORMAT.md).
 
+Very Low and Ultra Low use translucent water with depth tint, ripples and simplified highlights. Selecting either preset sets vignette to 100% and exposure to -1 EV. Both sliders remain adjustable. Switching back restores the previous higher-tier values.
+
+Sound captions follow the current room, water depth and the direction of nearby creature sounds. Watcher and Passerby footsteps follow their stride, so a stationary figure stays quiet.
+
 ### Water on the camera
 
-Surfacing leaves beads that refract the scene, join together and run down the glass. A fast surface stroke, heavy wading splash or nearby falling object can throw smaller amounts onto the lens at any viewing angle. Turn off **Camera > Lens effects** to disable the spray. Steady camera reduces its density. The refraction and bead simulation are adapted from Stillwater. Water audio uses generated impact noise, bubble resonances, alternating strokes, depth filtering and drips.
+Surfacing leaves beads that refract the scene, join together and run down the glass. Only resurfacing after submersion wets the lens. Wading, swimming at the surface and nearby impacts leave the lens dry. Turn off **Camera > Lens effects** to disable the spray. Steady camera reduces its density. The refraction and bead simulation are adapted from Stillwater. Water audio uses generated impact noise, bubble resonances, alternating strokes, depth filtering and drips.
 
 ### Elevators
 

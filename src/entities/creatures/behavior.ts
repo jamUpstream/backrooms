@@ -106,7 +106,7 @@ export function pursue(
     return
   }
   if (!e.target) return
-  if (e.state !== 'chase' && e.state !== 'investigate') emit(e, spider ? 'scrape' : 'thump')
+  if (spider && e.state !== 'chase' && e.state !== 'investigate') emit(e, 'scrape')
   e.set(listen ? 'investigate' : 'chase')
   const r = e.form.radius,
     h = e.form.height,
@@ -122,12 +122,7 @@ export function pursue(
       h,
       suspended ? (_a, q) => !darkEnough(f, q) || ceiling(f, q, s) !== e.roof : undefined,
     )
-    if (!spider && e.path.length === 0 && d > 2 && e.sound <= 0) {
-      emit(e, 'thump')
-      e.sound = 3
-    }
   }
-  if (!spider) e.sound -= dt
   // The howl marks a short rush. A steady beam still halts the ground form.
   if (spider && sensed && e.blinked && e.sound <= 0 && e.path.length) {
     emit(e, 'howl')

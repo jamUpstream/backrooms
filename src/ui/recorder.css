@@ -288,9 +288,16 @@ body:has(#panel:not([hidden])) :is(#tools, #runNotice) {
     flex: none;
   }
 }
-body:has(:is(#brief, #arrival):not([hidden])) #runNotice {
+body:has(#airReadout:not([hidden])) #subtitle {
+  bottom: calc(15% + 42px);
+}
+body:has(#brief:not([hidden])) #runNotice {
   top: auto;
-  bottom: 16vh;
+  bottom: calc(15vh + 90px);
+}
+body:has(#arrival:not([hidden])) #runNotice {
+  top: calc(11vh + 48px);
+  bottom: auto;
   width: max-content;
 }
 @media (forced-colors: active) {

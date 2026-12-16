@@ -17,13 +17,21 @@ export const prefs = { steady: false, reduceGlitch: false, captions: false, bgm:
 export const binds = new Bindings(true)
 export const action = (e: KeyboardEvent) => binds.action(e.code)
 let expiry = 0
-export function caption(text: string, duration = 2200) {
+let captionOwner: object | undefined
+export function clearCaption(owner?: object) {
+  if (owner && owner !== captionOwner) return
+  clearTimeout(expiry)
+  captionOwner = undefined
+  get('subtitle').hidden = true
+}
+export function caption(text: string, duration = 2200, owner?: object) {
   if (!prefs.captions) return
+  captionOwner = owner
   const node = get('subtitle')
   node.textContent = text
   node.hidden = false
   clearTimeout(expiry)
-  expiry = window.setTimeout(() => (node.hidden = true), duration)
+  expiry = window.setTimeout(() => clearCaption(), duration)
 }
 export function accessibility() {
   document.body.classList.remove('pending')

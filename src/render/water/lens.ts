@@ -2,13 +2,8 @@ import { hash, random } from '../../gen/types'
 import { film } from './refraction'
 import { waterEye } from './optics'
 export class Lens {
-  private spray = 0
-  private cooldown = 0
-  splash(amount: number) {
-    if (this.cooldown <= 0) this.spray = Math.max(this.spray, amount)
-  }
   reset() {
-    this.spray = this.cooldown = this.surface = 0
+    this.surface = 0
     this.under = false
     film(0, 0, 0, 1, 0, true, false, false)
   }
@@ -43,14 +38,14 @@ export class Lens {
     enabled: boolean,
   ) {
     waterEye.value.set(+under, Math.max(0, depth), dark ? 0.29 : 1, tier >= 4 ? 0 : 1)
+    // Only a submerged camera can leave a film. Wakes and physics impacts
+    // stay on the water surface.
+    const emerged = this.under && !under && enabled
     if (this.under !== under) {
-      this.surface = 0.29
-      if (!under) this.spray = 1
+      this.surface = enabled ? 0.29 : 0
       this.under = under
     }
-    film(seed, dt, pitch, aspect, this.spray, !enabled || under, dark, steady)
-    this.cooldown = this.spray ? 0.38 : Math.max(0, this.cooldown - dt)
-    this.spray = 0
+    film(seed, dt, pitch, aspect, Number(emerged), !enabled || under, dark, steady)
     const c = this.pen
     this.node.style.display = under || this.surface > 0 ? 'block' : 'none'
     if (this.node.style.display === 'none') return

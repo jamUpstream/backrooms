@@ -5,7 +5,7 @@ import { caption } from '../../ui/accessibility'
 
 const labels = {
   call: 'A voice repeats two broken syllables',
-  howl: 'A shrill howl rushes closer',
+  howl: 'A shrill howl',
   pulse: 'A breath catches beside you',
   hum: 'A low wavering hum',
   giggle: 'A thin rising giggle',
@@ -140,7 +140,11 @@ export function whisper(
   pan.connect(early)
   src.start()
   caption(
-    labels[cue] +
+    (cue === 'scrape' && e.species === 'spindle'
+      ? e.roof !== undefined
+        ? 'Scraping overhead'
+        : 'Scraping across the floor'
+      : labels[cue]) +
       (Math.abs(pan.positionX.value) < 1.2
         ? ''
         : pan.positionX.value > 0

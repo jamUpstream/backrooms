@@ -133,6 +133,7 @@ async function init() {
     world.water.floods = rows
     swim.reset()
     lens.reset()
+    audio?.pressure.reset()
     air.air = 1
     player.submerged = false
     tide = new Tide()
@@ -764,7 +765,9 @@ async function init() {
           f.peak = 1.54
           f.time = f.rise + 14
         } else floodCue(f)
-      }
+      } else if (level === 1 || world.water.at(player.x, player.z)) {
+        notice('This room already has water. Choose a dry room to start a flood.')
+      } else notice('The ceiling is too low for a safe flood.')
       resume()
     }
   const testKind = el('testKind') as HTMLSelectElement
@@ -2440,7 +2443,6 @@ async function init() {
           bodyWake(x, z, clock, n)
           const dist = Math.hypot(player.x - x, player.z - z)
           if (dist < 10) audio?.slosh(n * 0.43)
-          if (dist < 2.3 && n > 0.23) lens.splash(Math.min(0.52, n * 0.58) * (1 - dist / 2.3))
         })
         if (next === undefined)
           world.simulate(
@@ -2471,8 +2473,6 @@ async function init() {
             leaveWake(player.x, player.z, clock, player.wakeStrength, player.yaw)
           if (player.displacement > 0) {
             bodyWake(player.x, player.z, clock, player.displacement)
-            if (swimming && player.running) lens.splash(0.12)
-            else if (!swimming && player.displacement > 0.65) lens.splash(0.17)
             if (!swimming && !travel.step && player.displacement > player.immersion)
               audio?.slosh(player.displacement * 0.42)
           }
@@ -3081,7 +3081,8 @@ async function init() {
         submerged,
         air.air,
         () => {
-          if (!recovery) audio?.splash()
+          if (!recovery && !jump && !glimpse && !inMotion)
+            audio?.splash(submerged ? 'Plunge underwater' : 'Breaking the surface')
         },
         swim.active ? Math.hypot(swim.vx, swim.vz, swim.vy) : 0,
         waterEyeDepth,

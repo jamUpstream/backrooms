@@ -13,6 +13,7 @@ export function excavate(r: Room, w: Well) {
     lining = w.pool ? M.Tile : M.Concrete,
     color = w.pool ? 0x97c6c3 : 0x646653
   const { m: finish, color: paint } = r.boxes[0]
+  r.boxes[0].waterDepth = w.depth
   if (!w.pool) r.boxes[0].m = M.Water
   for (const b of r.boxes)
     if (w.pool && b.h > 1.6 && Math.abs(b.y - b.h * 0.5) < 0.01) {

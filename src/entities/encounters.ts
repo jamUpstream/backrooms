@@ -87,6 +87,7 @@ export class Entity {
   wait = 0
   quiet = 100
   stride = 0
+  heardStride = 0
   yaw = 0
   lock = 0
   alpha = 1

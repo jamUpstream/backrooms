@@ -18,7 +18,7 @@ export function useFallback() {
 // Portable fragment path. Reuse the generator's light probes, atlas and
 // portal coordinates. No depth copies, floating point MRTs or compute passes.
 export const surfaceGL =
-  glslFn(`vec3 indoor(vec3 p,vec3 eye,vec3 n,vec3 uvm,vec4 paint,vec4 dye,vec4 bake,vec3 tint,vec3 haze,vec3 beyond,vec3 torch,vec4 gate,vec4 span,float limit,float hall,float time,float steady,vec4 lamp0,vec4 lamp1,vec4 wake){
+  glslFn(`vec3 indoor(vec3 p,vec3 eye,vec3 n,vec3 uvm,vec4 paint,vec4 dye,vec4 bake,vec3 tint,vec3 haze,vec3 beyond,vec3 torch,vec4 gate,vec4 span,float limit,float hall,float time,float steady,vec4 lamp0,vec4 lamp1,vec4 wake,vec2 decks){
  float tag=mod(floor((uvm.z+.1)/32.),32.);
  bool remote=abs(tag-span.z)>.45;
  if(gate.w!=0.){
@@ -60,7 +60,15 @@ export const surfaceGL =
      spec+=lamp.w*pow(max(.0,dot(reflected,normalize(lamp.xyz-p))),119.);
    }
    float caustic=pow(clamp(1.-abs(.41*drift.x+.48*drift.y),0.,1.),8.);
-   rgb=L*(vec3(.026,.16,.195)*(.41+bake.x+bake.y+.16*caustic+.33*beam)+.045*edge+.47*spec);
+   float deck=remote?decks.y:decks.x;
+   bool pool=mod(tag,16.)==1.;
+   vec3 scatter=pool&&deck==-2.?vec3(.16,.006,.008):pool&&deck==-1.?vec3(.009,.045,.053):vec3(.026,.16,.165);
+   vec2 cell=abs(fract(q/12.)-.5)*12.;
+   float deep=dye.w>1.?1.-smoothstep(4.7,4.86,max(cell.x,cell.y)+N.x*.32):0.;
+   vec2 joint=abs(fract((q-v.xz*.42/(.84+abs(v.y))+N.xz*.54)*3.333)-.5);
+   float grout=smoothstep(.455,.495,max(joint.x,joint.y))*(1.-smoothstep(2.,7.,d));
+   vec3 bed=scatter*(.34+bake.x+bake.y)*(.32+(1.-deep*.76)*(1.-.26*grout+.27*caustic));
+   rgb=L*(mix(bed,scatter*.52+vec3(.064),edge)+.095*beam+.17*spec+.10*abs(ripple));
  }
  return mix(rgb*mix(1.,exp(-.037*max(0.,d-8.)),hall),mix(haze,vec3(.003,.004,.006),hall),smoothstep(limit*.38,max(.1,limit),d));
 }`)
@@ -80,7 +88,11 @@ export const stockGL =
  if(g.x==5.)stock=col*vec3(.78,1.04,.98)*(.95+.05*sin(q.y*600.));
  col=mix(col,stock,g.z)+noise*.065*lens.y*sqrt(y);
  col=col*(1.-.79*chip.z)+vec3(.82,.92,1.)*chip.w*(1.12*sqrt(y)+.51*y);
- if(retro>.5){float levels=retro>1.5?24.:56.;col=floor(col*levels+noise+.5)/levels;}
+ if(retro>.5){
+   float levels=retro>1.5?45.:80.;
+   vec3 mapped=pow(max(col,vec3(0.)),vec3(.45455));
+   col=pow(max(vec3(0.),floor(mapped*levels+.5+noise*.67)/levels),vec3(2.2));
+ }
  float lid=(1.-smoothstep(wake.x*.72-.12,wake.x*.72+.04,abs(xy.y)+xy.x*xy.x*.31))*smoothstep(0.,.58,wake.x);
  return lid*max(col,vec3(0.))*g.w;
 }`)

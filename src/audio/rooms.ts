@@ -1,7 +1,7 @@
 import { hash } from '../gen/types'
 import type { World } from '../render/world'
 import type { Player } from '../player/player'
-import { caption, prefs } from '../ui/accessibility'
+import { caption, clearCaption, prefs } from '../ui/accessibility'
 
 export function scoreCell(seed: number, level: number, x: number, z: number) {
   const k = hash(seed ^ 0x78a3 ^ level, Math.floor(x / 24), Math.floor(z / 24))
@@ -55,6 +55,7 @@ export class Rooms {
     osc.stop(now + length + 0.01)
   }
   silence() {
+    clearCaption(this)
     this.feedback.gain.setTargetAtTime(0, this.c.currentTime, 0.08)
     this.low.gain.setTargetAtTime(0, this.c.currentTime, 0.12)
     this.music.gain.setTargetAtTime(0, this.c.currentTime, 0.12)
@@ -79,6 +80,7 @@ export class Rooms {
         0.5,
       )
     const tune = prefs.bgm && scoreCell(w.seed, w.level, p.x, p.z)
+    if (!tune) clearCaption(this)
     this.music.gain.setTargetAtTime(tune ? 1 : 0, now, 0.34)
     if (tune && now >= this.note) {
       const [root, k] = tune
@@ -87,7 +89,7 @@ export class Rooms {
       this.tone(f * 2.003, 4, 0.006, 0.04, this.music, 0.4)
       this.tone(f * 3, 3, 0.002, 0.011, this.music, 0.034)
       this.note = now + 2.25 + k * 0.31
-      if (this.beat % 8 === 1) caption('Faint music')
+      if (this.beat % 8 === 1) caption('Faint music', 2200, this)
     }
   }
 }

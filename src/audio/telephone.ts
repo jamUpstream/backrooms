@@ -3,7 +3,7 @@ import { hash, random, type Rect } from '../gen/types'
 import type { World } from '../render/world'
 import type { Player } from '../player/player'
 import type { PropBatch } from '../render/loose'
-import { caption, prefs } from '../ui/accessibility'
+import { caption, clearCaption, prefs } from '../ui/accessibility'
 
 const rate = 22050
 const tau = 2 * Math.PI
@@ -132,6 +132,7 @@ export class Telephone {
   reset() {
     const call = this.call
     if (call) {
+      clearCaption(call)
       call.source.stop()
       call.pan.disconnect()
       call.moving.moveReceiver(0)
@@ -219,6 +220,7 @@ export class Telephone {
       caption(
         'Telephone ringing ' + (side > 1 ? 'on the right' : side < -1 ? 'on the left' : 'nearby'),
         2000,
+        call,
       )
     }
     const ring = t % cadence

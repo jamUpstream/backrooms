@@ -169,7 +169,23 @@ export class Menu {
       this.governor.dismiss()
       el('suggest').hidden = true
     }
+    const vignette = input('vignette'),
+      exposure = input('exposure')
+    let standard = { vignette: vignette.value, exposure: exposure.value }
+    let currentTier = -1
     const update = () => {
+      const tier = labels.findIndex((v) => v === quality.value)
+      if (tier !== currentTier) {
+        if (tier >= 4) {
+          if (currentTier < 4) standard = { vignette: vignette.value, exposure: exposure.value }
+          vignette.value = vignette.max
+          exposure.value = '-1'
+        } else if (currentTier >= 4) {
+          vignette.value = standard.vignette
+          exposure.value = standard.exposure
+        }
+        currentTier = tier
+      }
       for (const node of document.querySelectorAll<HTMLInputElement>('input[type=range]')) {
         const suffix =
           node.id === 'turnDelay'
@@ -215,8 +231,8 @@ export class Menu {
       if (!input('optics').checked) lens.value.x = lens.value.z = lens.value.w = 0
       view.camera.fov = +input('fov').value
       view.camera.updateProjectionMatrix()
-      if (view.quality !== labels.findIndex((v) => v === quality.value)) {
-        view.quality = labels.findIndex((v) => v === quality.value)
+      if (view.quality !== tier) {
+        view.quality = tier
         view.resize()
       }
       this.resolution()

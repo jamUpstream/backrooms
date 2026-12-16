@@ -1,6 +1,6 @@
 import { hash, type Level } from '../gen/types'
 import { openPit, passageAt, pit, floorSeed, ceiling } from '../gen/routes'
-import { type Flood, Waters } from './volumes'
+import { type Flood, Waters, well } from './volumes'
 export type Frequency = 'off' | 'rare' | 'normal'
 export type Safety = { noSource?: boolean; chase: boolean; scene: boolean; hidden: boolean }
 import { safeTime } from './safety'
@@ -32,6 +32,12 @@ export class Floods {
   elapsed = 0
   due: number
   constructor(public water: Waters) {
+    // Older developer saves may have a second water plane over a permanent basin.
+    water.floods = water.floods.filter(
+      (f) =>
+        f.level !== 1 &&
+        !well(water.seed, f.level, f.storey, Math.floor(f.x / 12), Math.floor(f.z / 12)),
+    )
     this.due = this.interval(0)
   }
   private interval(n: number) {
@@ -43,11 +49,10 @@ export class Floods {
     const { seed, level, storey, floods } = this.water,
       i = Math.floor(x / 12),
       j = Math.floor(z / 12)
+    if (level === 1 || this.water.at(x, z)) return
     if (
       !force &&
       (level === 10 ||
-        level === 1 ||
-        this.water.at(x, z) ||
         passageAt(seed, i, j, level, storey) ||
         openPit(seed, i, j, level, storey) ||
         (level < 4 && pit(floorSeed(seed, storey), i, j)))

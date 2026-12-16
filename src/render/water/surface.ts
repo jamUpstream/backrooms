@@ -67,7 +67,7 @@ export class Surface {
           : near,
       undefined,
     )
-    a.visible = under && !s.air && !f
+    a.visible = under && !s.air && (!f || inside(f, x, z) >= 6)
     if (a.visible) {
       a.position.set(Math.floor(x / 12) * 12 + 6, s.top - 0.008, Math.floor(z / 12) * 12 + 6)
       const span = s.w && !s.w.pool ? basinRadius / 6 : 1
@@ -108,8 +108,8 @@ export class Surface {
         const swell = site
           ? T.MathUtils.smoothstep(Math.hypot(f.x + u - site.x, f.z - v - site.z), 0.65, 1.5)
           : 1
-        p.setZ(i, edge >= 6 ? -height : low ? 0 : wave * Math.min(height * 0.4, 0.025) * swell)
-        const l = edge > 5.5 ? 1.72 : 1 + wave * 0.14 + (low ? (i % 2) * 0.08 : 0)
+        p.setZ(i, edge >= 6 ? -height : wave * Math.min(height * 0.4, low ? 0.014 : 0.025) * swell)
+        const l = edge > 5.5 ? 1.72 : 1 + wave * (low ? 0.24 : 0.14)
         c.setXYZ(i, l, l, l)
       }
       p.needsUpdate = c.needsUpdate = true

@@ -55,6 +55,11 @@ export class Pressure {
     o.start(t)
     o.stop(t + seconds + 0.01)
   }
+  reset() {
+    this.wet = false
+    this.beat = this.paddle = this.bubbles = this.boom = 0
+    this.filter.frequency.setTargetAtTime(21000, this.ctx.currentTime, 0.04)
+  }
   update(
     seed: number,
     dt: number,

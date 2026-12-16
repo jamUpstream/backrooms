@@ -1,7 +1,8 @@
-import { surfacePoint } from '../ai/climb'
-import { caption, prefs } from '../ui/accessibility'
+import { ambientCue, lampCue } from './ambience'
+import { caption, clearCaption, prefs } from '../ui/accessibility'
 import { whisper } from './entities/whispers'
 import { Telephone } from './telephone'
+import { at } from '../ai/navigation'
 import { Rooms } from './rooms'
 import type { World } from '../render/world'
 import type { Scene } from '../sequences/arrival'
@@ -24,6 +25,7 @@ import type { Player } from '../player/player'
 export class Sound {
   private ctx = new AudioContext()
   private hushed = false
+  private movement?: Entity
   encounters(list: Entity[], p: Player, step: boolean, warning: number) {
     const hush = warning > 0.04 && warning < 0.92
     if (hush !== this.hushed) {
@@ -31,54 +33,28 @@ export class Sound {
       this.hushed = hush
       this.ear.frequency.setTargetAtTime(hush ? 64 : 21000, this.ctx.currentTime, 0.068)
     }
-    if (prefs.captions && this.ctx.currentTime > this.subtitle) {
-      const actor = list.find(
-        (e) =>
-          e.age >= e.sound &&
-          Math.hypot(e.x - p.x, e.z - p.z) < 18 &&
-          (e.enemy || e.kind === 'crawler' || (e.kind === 'echo' && step)),
-      )
-      if (actor) {
-        const source = actor.climb ? surfacePoint(actor) : actor
-        const x = source.x - p.x,
-          z = source.z - p.z,
-          a = p.yaw + p.rearAngle
-        const side = x * Math.cos(a) - z * Math.sin(a)
-        const dir = x * Math.sin(a) + z * Math.cos(a)
-        const where =
-          Math.abs(dir) > Math.abs(side)
-            ? dir > 0
-              ? 'behind'
-              : 'ahead'
-            : side > 0
-              ? 'right'
-              : 'left'
-        caption(
-          (actor.kind === 'crawler'
-            ? 'Ceiling scrape'
-            : actor.kind === 'wick'
-              ? 'Fluttering wings'
-              : actor.kind === 'bell'
-                ? 'Two bell tones'
-                : actor.kind === 'listener'
-                  ? actor.splash
-                    ? 'Heavy splash'
-                    : actor.roof
-                      ? 'Scrabbling overhead'
-                      : actor.climb
-                        ? 'Scraping on tiles'
-                        : 'Scrabbling'
-                  : actor.kind === 'dark'
-                    ? 'Low rumbling'
-                    : 'Footsteps') +
-            ' / ' +
-            where,
-        )
-        this.subtitle = this.ctx.currentTime + 2
-      }
+    if (
+      this.movement &&
+      (this.movement.frozen ||
+        this.movement.stride === this.movement.heardStride ||
+        !list.includes(this.movement))
+    ) {
+      clearCaption(this.movement)
+      this.movement = undefined
+      this.subtitle = 0
     }
-    if (list.length)
-      voices(list, { x: p.x, z: p.z, yaw: p.yaw + p.rearAngle }, step, this.burst.bind(this))
+    if (!list.length) return
+    const cue = voices(
+      list,
+      { x: p.x, z: p.z, yaw: p.yaw + p.rearAngle },
+      step,
+      this.burst.bind(this),
+    )
+    if (cue && prefs.captions && this.ctx.currentTime >= this.subtitle) {
+      this.movement = cue.motion ? cue.actor : undefined
+      caption(cue.text, cue.motion ? 950 : 1500, this.movement)
+      this.subtitle = this.ctx.currentTime + (cue.motion ? 0.7 : 1.35)
+    }
   }
   releaseHush() {
     if (!this.hushed) return
@@ -280,6 +256,9 @@ export class Sound {
   reset(seed: number, level: Level, storey = 0) {
     if (!this.air) this.resetBreathing(seed)
     this.phone.reset()
+    clearCaption()
+    this.movement = undefined
+    this.subtitle = 0
     this.rooms.silence()
     this.area = sublevel(level, storey)
     this.room = ''
@@ -578,8 +557,8 @@ export class Sound {
     this.burst(236, 0.22, 0.51, 0, 0, 0.84)
     this.ear.frequency.setTargetAtTime(305, this.ctx.currentTime, 0.074)
   }
-  splash() {
-    caption('Water splashes')
+  splash(cue = 'Water splashes') {
+    caption(cue, 1400)
     this.burst(127, 0.74, 0.58, 0, -0.2, 0.81)
     this.burst(1650, 1.03, 0.28, 0.24, -0.23, 0.85)
     this.burst(3500, 0.74, 0.15, -0.29, -0.26, 1.1, 0.17)
@@ -668,7 +647,7 @@ export class Sound {
         Math.sin(t * 4 + l.phase) + Math.sin(t * 2.153 + l.phase) > 1.79
       ) {
         this.burst(2450, 0.064, 0.123, dx * c - dz * s, dz * c + dx * s, 1.2)
-        caption('Fluorescent click', 1050)
+        if (now > this.subtitle) caption(lampCue(this.level, this.area?.key), 1050)
         this.lastClick = now
       }
     }
@@ -708,7 +687,7 @@ export class Sound {
       osc.frequency.setTargetAtTime(tone * [1, 2, 3, 4, 6, 12][i], now, 0.84),
     )
     if (now > this.next) {
-      if (this.level === 5) {
+      if (this.level === 5 && !p.submerged) {
         if (this.ctx.currentTime > this.subtitle) caption('Pipe dripping', 1200)
         const x = this.rng() * 5 - 2.5
         this.burst(1550, 0.26, 0.45, x, -2, 26)
@@ -716,8 +695,8 @@ export class Sound {
         this.next = now + 0.65 + this.rng() * 2.12
         return
       }
-      if (this.level === 9 && !this.area) {
-        const beacon = nearestPassage(this.seed, p.x, p.z, this.level, 104)
+      if (this.level === 9 && !this.area && !p.submerged) {
+        const beacon = nearestPassage(this.seed, p.x, p.z, this.level, 104, world?.storey)
         const rx = (beacon?.x ?? 6) - p.x,
           rz = (beacon?.z ?? 6) - p.z,
           d = Math.max(1, Math.hypot(rx, rz) / 5)
@@ -728,8 +707,18 @@ export class Sound {
         this.next = now + 0.58 + Math.min(1.55, d * 0.11)
         return
       }
-      caption('Distant knock')
-      this.burst(280 + this.rng() * 950, 1.95, 0.24, (this.rng() - 0.5) * 12, -8, 8)
+      const tile = world?.tiles.get(at(p.x, p.z))
+      const cue = ambientCue(
+        this.level,
+        this.area?.key,
+        tile?.scene,
+        world?.water.sample(p.x, p.z).depth ?? 0,
+        p.submerged,
+      )
+      const pitch = cue.hz * (0.9 + this.rng() * 0.2)
+      const side = (this.rng() - 0.5) * 12
+      this.burst(pitch, cue.duration, 0.24, side, -8, cue.q)
+      if (now > this.subtitle) caption(cue.text, Math.max(1050, cue.duration * 1000))
       this.next = now + 19 + this.rng() * 34
     }
   }

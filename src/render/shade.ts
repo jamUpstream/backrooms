@@ -247,7 +247,7 @@ fn illuminate(p:vec3f,n:vec3f,eye:vec3f,uvm:vec3f,dye:vec4f,bake:vec4f,dir:vec4f
  var rgb=alb*((indirect+lightColor*diffuse)*(1.-metal*.56)+white)*bump.z;
  rgb+=min(vec3f(1.5),F*G*D)*lightColor*diffuse;
  // A curved or beveled fitting should catch a strip of light along its rim.
- if((dye.a>=2. && m!=7.) || dye.a< -2.5){
+ if((dye.a>=2. && m!=7. && m!=8.) || dye.a< -2.5){
    let tag=max(0.,dye.a-2.);
    let xz=select(vec2f(.41,.33),(vec2f(tag%256.,floor(tag/256.))-127.)/127.,dye.a>0.);
    let key=normalize(vec3f(xz.x,sqrt(max(.001,1.-dot(xz,xz))),xz.y));
@@ -337,8 +337,30 @@ fn illuminate(p:vec3f,n:vec3f,eye:vec3f,uvm:vec3f,dye:vec4f,bake:vec4f,dir:vec4f
       +select(vec3f(.62,.93,.96),vec3f(1.,.16,.11),sanguine)*(.166*max(0.,distortion.z)+glint*.15+.14*length(distortion.xy));
    rgb*=1.+max(-.4,min(0.,distortion.z)*.77);
    if(pixels>.5){
-     let grain=fract(dot(floor(p.xz*36.),vec2f(.75488,.56984)));
-     rgb=scatter*(.87+.26*grain)+.034*glint;
+     // Single-pass water. Refract the tiled shelf, attenuate it at the lip
+     // of a real basin, and deform reflected light with the live wake field.
+     let ripple=distortion.xy;
+     let cell=abs(fract(p.xz/12.)-.5)*12.;
+     let plunge=select(0.,1.-smoothstep(4.70,4.86,max(cell.x,cell.y)+ripple.x*1.3),dye.w>1.);
+     let bottom=p.xz-V.xz*.42/(.84+facing)+ripple*3.6;
+     let joint=abs(fract(bottom*3.333)-.5);
+     let grout=smoothstep(.455,.495,max(joint.x,joint.y))*(1.-smoothstep(2.,7.,dist));
+     let caustic=pow(max(0.,1.-abs(ripple.x+ripple.y)*82.),5.);
+     let irradiance=clamp(.27+bake.x+bake.y,.23,1.65);
+     let shallow=(1.-plunge*.76)*(1.-.26*grout+.27*caustic);
+     let bedlight=scatter*irradiance*(.55+shallow)*(.65+.35*lightColor);
+     let rnormal=normalize(vec3f(ripple.x*6.,1.,ripple.y*6.));
+     let bounce=reflect(-V,rnormal);
+     var shine=0.;
+     for(var j=0;j<2;j++){
+       let lamp=select(lampA,lampB,j==1);
+       let delta=lamp.xyz-p;
+       shine+=lamp.w*pow(max(.0,dot(bounce,normalize(delta))),64.)/(3.+dot(delta,delta));
+     }
+     let sheen=pow(clamp(1.-abs(bounce.y-.27),.0,1.),12.);
+     let skim=environment*lightColor*(.34+.33*irradiance)+scatter*(.66+sheen*.42);
+     rgb=mix(bedlight,skim,fresnel)+white*.095+lightColor*(.12*glint+.34*shine)
+       +select(vec3f(.42,.73,.68),vec3f(.62,.09,.055),sanguine)*max(0.,distortion.z)*.47;
    }
    if(id!=1.){
      let rim=abs(fract(p.xz/12.)-vec2f(.5))*12.;
@@ -346,10 +368,10 @@ fn illuminate(p:vec3f,n:vec3f,eye:vec3f,uvm:vec3f,dye:vec4f,bake:vec4f,dir:vec4f
      rgb+=vec3f(.12,.22,.21)*edgeFoam*(.85+.15*sin(t*2.+p.z*31.));
    }
  }
- if(m==3.&&q.y<.001&&(id==3.||id==4.)&&n.y>.9){
+ if(pixels<.5&&m==3.&&q.y<.001&&(id==3.||id==4.)&&n.y>.9){
  rgb=mix(rgb,reflection,(1.-transition)*(.03+.39*smoothstep(.61,.88,dirt.a)));
  }
- if(m==4.){rgb+=.052*reflection*(1.-nv);}
+ if(m==4.&&pixels<.5){rgb+=.052*reflection*(1.-nv);}
 
 
  if(m==5.||m==15.){
@@ -498,7 +520,7 @@ const plantTint = wgslFn(`fn bladeColor(base:vec4f,st:vec2f,dist:f32)->vec4f{
 }`)
 export function materials(seed: number, mirror: T.Texture, bed: T.Texture) {
   const [base, bump] = maps(seed)
-  return [0, 1, 2].map((index) => {
+  return [0, 1, 2, 3].map((index) => {
     const detail = index === 1
     const mat = new T.MeshBasicNodeMaterial()
     const data = attribute('surface', 'vec3'),
@@ -510,6 +532,19 @@ export function materials(seed: number, mirror: T.Texture, bed: T.Texture) {
             plain.rgb.mul(texture(wallInk(), print.xy).depth(int(print.z.add(0.5))).rgb),
             plain.w,
           )
+    if (index === 3) {
+      mat.transparent = true
+      mat.depthWrite = false
+      const view = cameraPosition.sub(positionWorld).normalize()
+      const grazing = view.y.abs().oneMinus().pow(3)
+      const cell = positionWorld.xz.div(12).fract().sub(0.5).abs().mul(12)
+      const pool = cell.x
+        .max(cell.y)
+        .smoothstep(4.65, 4.85)
+        .oneMinus()
+        .mul(plain.w.smoothstep(0.55, 2))
+      mat.opacityNode = grazing.mul(0.33).add(pool.mul(0.24)).add(0.38).min(0.92)
+    }
     if (!detail)
       mat.positionNode = positionLocal.add(
         vec3(
@@ -570,6 +605,7 @@ export function materials(seed: number, mirror: T.Texture, bed: T.Texture) {
         lamp0: cones[0],
         lamp1: cones[1],
         wake: wakes[0],
+        decks: deckPair,
       }) as T.Node<'vec3'>
       mat.colorNode = submerged(reflectedSmile(mat.colorNode as T.Node<'vec3'>), torch, clock)
       return mat

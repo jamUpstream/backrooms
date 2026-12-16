@@ -66,6 +66,7 @@ export interface Batch {
   contacts: Uint8Array
   vertices: Float32Array
   indices: Uint32Array
+  waterIndices?: number
   keys: Uint16Array
   details: Float32Array
 }
@@ -108,6 +109,7 @@ export function meshRoom(room: Room, near: Room[]): Batch {
     bounce = [0, 0, 0]
   const verts: number[] = [],
     idx: number[] = [],
+    water: number[] = [],
     details: number[] = [],
     keys: number[] = []
   const prints = room.boxes.some((b) => b.print) ? ([] as number[]) : undefined
@@ -115,6 +117,7 @@ export function meshRoom(room: Room, near: Room[]): Batch {
   const bodies: Record<number, number> = {}
   const doors: Batch['doors'] = {}
   for (const b of slabs(room)) {
+    const triangles = b.m === M.Water ? water : idx
     const { x, y, z, w, h, d, a, color, m } = b,
       c = Math.cos(a),
       s = Math.sin(a)
@@ -330,7 +333,7 @@ export function meshRoom(room: Room, near: Room[]): Batch {
             rgb[0] * (1 + bleed * (bounce[0] - ambient)),
             rgb[1] * (1 + bleed * (bounce[1] - ambient)),
             rgb[2] * (1 + bleed * (bounce[2] - ambient)),
-            b.power || 0,
+            m === M.Water ? (b.waterDepth ?? 0.5) : b.power || 0,
             ...l,
           )
           prints?.push(
@@ -340,7 +343,7 @@ export function meshRoom(room: Room, near: Room[]): Batch {
           )
           if (i < nu && j < nv) {
             const p = first + j * (nu + 1) + i
-            idx.push(p, p + 1, p + nu + 1, p + 1, p + nu + 2, p + nu + 1)
+            triangles.push(p, p + 1, p + nu + 1, p + 1, p + nu + 2, p + nu + 1)
           }
         }
     }
@@ -356,6 +359,9 @@ export function meshRoom(room: Room, near: Room[]): Batch {
         face(1, 0, 0, 0, 0, -t, w, d, h)
     }
   }
+  const indices = new Uint32Array(idx.length + water.length)
+  indices.set(idx)
+  indices.set(water, idx.length)
   return {
     bodies,
     receiver,
@@ -365,7 +371,8 @@ export function meshRoom(room: Room, near: Room[]): Batch {
     mooring: room.mooring,
     contacts: contactMask(room, near),
     vertices: new Float32Array(verts),
-    indices: new Uint32Array(idx),
+    indices,
+    waterIndices: water.length,
     keys: new Uint16Array(keys),
     details: new Float32Array(details),
   }
