@@ -684,7 +684,7 @@ export class View {
           profile === 'liftLeaf'
             ? Math.cos(details[j + 6])
             : details[j + 12] >= hingeTag
-              ? details[j + 12] - hingeTag
+              ? 2 + details[j + 12] - hingeTag
               : 0,
         )
         dye.setXYZW(
@@ -744,6 +744,7 @@ export class View {
       if (kind === 3) props.userData.fine = true
       props.computeBoundingSphere()
       if (profile === 'liftLeaf') props.boundingSphere!.radius += 1
+      if (profile === 'woodLeaf' || profile === 'mortise') props.boundingSphere!.radius += .07
       parent.add(props)
       groups.push(props)
     }

@@ -59,6 +59,10 @@ import poolLight from './models/PL-69.bin?url&inline'
 import poolGrate from './models/PG-10.bin?url&inline'
 import bathBottle from './models/PB-24.bin?url&inline'
 import soapCase from './models/SC-16.bin?url&inline'
+import woodLeaf from './models/WD-11.bin?url&inline'
+import doorFrame from './models/WD-13.bin?url&inline'
+import mortise from './models/WD-07.bin?url&inline'
+import doorHinge from './models/WD-12.bin?url&inline'
 import handTruck from './models/HT-25.bin?url&inline'
 import rackPost from './models/GS-64.bin?url&inline'
 import rackBack from './models/GS-18.bin?url&inline'
@@ -139,6 +143,10 @@ for (let i = 0; i < triangles.length; i += 3) {
 // references the wooden case so the aerials extend above its physics body.
 const card = model(drawer).scale(1 / 0.744, 1 / 0.305, 1 / 0.039)
 export const furnishings = {
+  woodLeaf: template(woodLeaf, 1.133, 2.037, 0.048),
+  doorFrame: template(doorFrame, 1.33, 2.1525, 0.266),
+  mortise: template(mortise, 0.067, 0.067, 0.067, 0),
+  doorHinge: template(doorHinge, 0.026, 0.126, 0.026, 0),
   // The truck origin is between its uprights. Shelf and ticket heights reference the rail.
   handTruck: template(handTruck, 0.606, 1.27, 0.622),
   rackPost: template(rackPost, 0.96, 1.912, 0.064),

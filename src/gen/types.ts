@@ -115,6 +115,10 @@ export const furnishingNames = [
   'rackBack',
   'rackShelf',
   'shelfTicket',
+  'woodLeaf',
+  'doorFrame',
+  'mortise',
+  'doorHinge',
 ] as const
 export const propNames = [
   'slide',

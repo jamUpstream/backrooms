@@ -66,6 +66,7 @@ try {
   await p.waitForFunction(() => !document.querySelector('canvas[aria-busy=true]'))
   await p.waitForTimeout(2600)
   const galleries = {
+    doors: ['door', 'doorHandle', 'blindDoor', 'doorHinge', 'passageDoor'],
     stockroom: ['truck', 'truckWheel', 'market', 'shelving', 'priceRail'],
     elevator: ['elevator', 'callButton', 'cabin', 'destinationPanel'],
     pools: [
@@ -103,6 +104,22 @@ try {
         await key('KeyF')
         await shot(name + '-lit')
         await key('KeyF')
+        if (name === 'passageDoor' && !mobile) {
+          const canvas = p.locator('body>canvas').first()
+          const from = await canvas.getAttribute('aria-label')
+          await p.keyboard.down('w')
+          try {
+            await p.waitForFunction(
+              (before) => document.querySelector('body>canvas').getAttribute('aria-label') !== before,
+              from,
+              { timeout: 18000 },
+            )
+          } finally {
+            await p.keyboard.up('w')
+          }
+          console.log('Walked through', from, 'to', await canvas.getAttribute('aria-label'))
+          await shot('through-door')
+        }
         continue
       }
       if (!office && name !== 'storage' && name !== 'lockerAisle') continue

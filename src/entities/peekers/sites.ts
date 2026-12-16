@@ -103,7 +103,15 @@ export function anchors(f: Field, k: Species, s: number, b: Rect) {
     y - high / 2 >= 0.019 &&
     y - high / 2 < 0.04 &&
     s <= 0.68
-  if (!motion && (box.pitch || box.round || box.arch || box.sphere || box.profile || box.swing))
+  if (
+    !motion &&
+    (box.pitch ||
+      box.round ||
+      box.arch ||
+      box.sphere ||
+      (box.profile && box.profile !== 'woodLeaf') ||
+      box.swing)
+  )
     return sites
   if (low) {
     if (

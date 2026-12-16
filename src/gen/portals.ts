@@ -1,3 +1,4 @@
+import { doorFrame, hinges, lockset } from './joinery'
 import { elevator } from './elevator'
 import { switchback } from './switchback'
 import { builder } from './build'
@@ -338,10 +339,6 @@ export function passage(r: Room, l: Link, material: M, color: number) {
     H = 2.18
   for (const d of [-1, 1]) {
     wall(x + d * (w / 2 + 0.44), h / 2, z, 0.88, h, 0.38)
-    if (k !== 'wall') {
-      part(x + d * (w / 2 + 0.035), H / 2, z + s * 0.145, 0.117, H, 0.29, 0x502c21, M.Wood)
-      part(x + d * (w / 2 + 0.1), H / 2, z + s * 0.292, 0.024, H, 0.042, brass)
-    }
   }
   part(x, (h + H) / 2, z, w, h - H, 0.38, color, material, false, false)
   if (k === 'wall') {
@@ -357,41 +354,22 @@ export function passage(r: Room, l: Link, material: M, color: number) {
         0x4d4133,
       )
   } else {
-    part(x, H, z + s * 0.149, w + 0.244, 0.1, 0.298, dark)
-    {
-      // The portal displays both levels. Only the positive half owns the
-      // open slab. Its hinge sits just clear of the casing on that side.
-      if (s === 1) {
-        const a = x - 0.673,
-          b = z + 1.008
-        wall(a, 1.064, b, 0.056, 2.1, 1.408, 0x623723, M.Wood)
-        for (const face of [-1, 1]) {
-          for (const y of [0.504, 1.586]) {
-            part(a + face * 0.031, y, b, 0.009, 0.784, 1.112, 0x72432b, M.Wood)
-            for (const edge of [-1, 1]) {
-              part(a + face * 0.035, y + edge * 0.403, b, 0.017, 0.025, 1.159, 0x8c5434, M.Wood)
-              part(a + face * 0.035, y, b + edge * 0.568, 0.017, 0.799, 0.024, 0x854929, M.Wood)
-            }
-          }
-          const knob = b + 0.599
-          part(a + face * 0.036, 1.016, knob, 0.014, 0.203, 0.075, 0x886439)
-          tube(a + face * 0.052, 1.03, knob, 0.068, 0.018, brass, 'x')
-          tube(a + face * 0.076, 1.03, knob, 0.026, 0.052, 0x896739, 'x')
-          part(a + face * 0.109, 1.03, knob, 0.063, 0.061, 0.063, brass).sphere = true
-          tube(a + face * 0.046, 0.96, knob, 0.015, 0.009, dark, 'x')
-          for (const y of [0.935, 1.097]) tube(a + face * 0.045, y, knob, 0.007, 0.006, brass, 'x')
-        }
-        for (const y of [0.231, 1.083, 1.907]) {
-          part(a - 0.031, y, z + 0.336, 0.009, 0.117, 0.114, 0x947244)
-          tube(a - 0.031, y, z + 0.299, 0.025, 0.133, brass, 'y')
-        }
-      }
-      // Equal hinge clearance on approach prevents a sideways collision
-      // correction when walking through from the unhinged side.
-      r.solids.push({ x: x - 0.675, z: z + s * 0.16, w: 0.086, d: 0.34, a: 0, h: 2.12 })
-      part(x, 2.4, z + s * 0.199, 0.415, 0.139, 0.054, 0x4d4431)
-      glow(x, 2.4, z + s * 0.245, 0.33, 0.08, 0.087, 0.95, 0xf6c281)
+    doorFrame(r, x, z + s * 0.149, 0, w + 0.174, 2.22, 0.298, 0x784931)
+    // The portal displays both levels. Only the positive half owns the
+    // open slab. Its hinge sits just clear of the casing on that side.
+    if (s === 1) {
+      const a = x - 0.673,
+        b = z + 1.008
+      const leaf = wall(a, 1.064, b, 0.056, 2.1, 1.408, 0x623723, M.Wood)
+      leaf.profile = 'woodLeaf'
+      lockset(r, a, 1.03, b + 0.599, -Math.PI / 2, 0.056)
+      hinges(r, a - 0.026, z + 0.302, -0.55, [0.231, 1.083, 1.907])
     }
+    // Equal hinge clearance on approach prevents a sideways collision
+    // correction when walking through from the unhinged side.
+    r.solids.push({ x: x - 0.675, z: z + s * 0.16, w: 0.086, d: 0.34, a: 0, h: 2.12 })
+    part(x, 2.4, z + s * 0.199, 0.415, 0.139, 0.054, 0x4d4431)
+    glow(x, 2.4, z + s * 0.245, 0.33, 0.08, 0.087, 0.95, 0xf6c281)
   }
   back(w + 1, H / 2, H)
 }

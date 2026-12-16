@@ -7,6 +7,25 @@ export type Overhang = Rect & { bottom: number }
 export function overhangs(boxes: readonly Box[]) {
   const out: Overhang[] = []
   for (const b of boxes) {
+    // A single frame mesh surrounds empty space. Project the two jambs
+    // and head individually, as the original three-part casing did.
+    if (b.profile === 'doorFrame') {
+      const w = (b.w * 88) / 1330,
+        bottom = (b.h * 2065.5) / 2152.5
+      for (const side of [-1, 1]) {
+        const t = (side * (b.w - w)) / 2
+        out.push({
+          x: b.x + t * Math.cos(b.a),
+          z: b.z - t * Math.sin(b.a),
+          a: b.a,
+          w,
+          d: b.d,
+          bottom: 0,
+        })
+      }
+      out.push({ x: b.x, z: b.z, a: b.a, w: b.w, d: b.d, bottom })
+      continue
+    }
     const c = Math.abs(Math.cos(b.pitch ?? 0)),
       s = Math.abs(Math.sin(b.pitch ?? 0))
     const half = (b.h * c + b.d * s) / 2

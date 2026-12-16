@@ -100,6 +100,9 @@ export const stride = 21
 // Keep the authored primitives for layout, navigation and shelter tests. Emit
 // one render instance per rigid body or leaf, plus the seeded door accessories.
 function furniturePart(b: Box, room: Room, emitted: Set<number>): Box | undefined {
+  // Through-level doors have world-axis collision slabs extending along Z.
+  // Turn only the render instance so the hinge end faces the frame.
+  if (b.profile === 'woodLeaf' && b.d > b.w) return { ...b, w: b.d, d: b.w, a: -Math.PI / 2 }
   // The generator retains the worktop slab for desk and item placement.
   if (b.profile === 'typingDesk') {
     const h = b.y + b.h / 2
@@ -198,10 +201,12 @@ export function meshRoom(room: Room, near: Room[]): Batch {
         Math.abs(o.x - x) < 7 + (w + d + o.w + o.d) / 2 &&
         Math.abs(o.z - z) < 7 + (w + d + o.w + o.d) / 2,
     )
-    if (b.detail) {
+    // Door slabs remain solid geometry for navigation and light probes.
+    if (b.detail || b.profile === 'woodLeaf') {
       // Desk and cabinet centres are inside their own shadow volumes.
       // Sample the light just above the casing or worktop.
       const enclosed =
+        b.profile === 'woodLeaf' ||
         b.profile === 'gateMotor' ||
         b.profile === 'gateArm' ||
         b.profile === 'bollard' ||
@@ -244,7 +249,7 @@ export function meshRoom(room: Room, near: Room[]): Batch {
         // Encode extra instancing families in the size signs, without
         // inflating the transferable per-instance data or changing bounds.
         !b.profile && b.round ? -w : w,
-        b.sphere || b.profile === 'vessel' ? -h : h,
+        (b.sphere && b.profile !== 'mortise') || b.profile === 'vessel' ? -h : h,
         b.profile ? -d : d,
         a,
         m +

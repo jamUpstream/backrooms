@@ -84,6 +84,10 @@ export const exhibits = {
   case: ['Loose suitcase', 0],
   luggage: ['Cart suitcase', 8],
   door: ['Open door', 0],
+  doorHandle: ['Brass lockset', 0],
+  doorHinge: ['Door hinges', 0],
+  blindDoor: ['Swinging door', 0],
+  passageDoor: ['Passage door', 0],
   writing: ['Wall writing', 0],
   print: ['Wall stains', 0],
 } as const
@@ -336,10 +340,25 @@ function view(
       const b = r.solids.find((s) => s.prop && s.h === 1.74)
       return b && face(b.x, b.z, 1.34, 1.08, 1.376)
     }
-    case 'door': {
-      const b = r.boxes.find((o) => o.w === 1.133 && o.h === 2.037 && Math.abs(o.a) > 1)
-      return b && face(b.x, b.z, 0.33, 2.2, 1.08)
+    case 'door':
+    case 'doorHandle': {
+      const b = r.boxes.find((o) => o.profile === 'woodLeaf' && o.w === 1.133 && Math.abs(o.a) > 1)
+      if (!b) return
+      const yaw = b.a + Math.PI
+      if (key === 'door') return face(b.x, b.z, yaw - 0.52, 2.18, 1.08)
+      return face(b.x + 0.475 * Math.cos(b.a), b.z - 0.475 * Math.sin(b.a), yaw - 0.57, 0.87, 0.91)
     }
+    case 'blindDoor':
+    case 'doorHinge': {
+      const b = r.boxes.find((o) => o.profile === 'woodLeaf' && o.hinge !== undefined)
+      if (!b) return
+      if (key === 'doorHinge') return face(b.x - 0.46, b.z + 0.024, 0.34, 0.62, 1.11)
+      return face(b.x, b.z, 0.17, 2.14, 1.06)
+    }
+    case 'passageDoor':
+      if (r.boxes.some((b) => b.profile === 'woodLeaf' && b.d > 1.3))
+        return at(4.45, 9.25, Math.atan2(1.45, 3.25), -0.18)
+      return
     case 'writing':
     case 'print': {
       const b = r.boxes.find(
@@ -407,6 +426,7 @@ export function locateExhibit(
     for (let i = -ring; i <= ring; i++)
       for (let j = -ring; j <= ring; j++) {
         if (Math.max(Math.abs(i), Math.abs(j)) !== ring || skip === i + ',' + j) continue
+        if (key === 'passageDoor' && passageAt(seed, i, j, level, storey)?.kind !== 'door') continue
         if (lift && passageAt(seed, i, j, level, storey)?.kind !== 'lift') continue
         if (level === 1) {
           // Still water keeps the camera clear of the current during a close-up.

@@ -1,4 +1,5 @@
 import { reservedExit } from './exitSites'
+import { blindDoor, doorFrame } from './joinery'
 import { ajar, graffiti, remnants } from './remnants'
 import { fitCover } from './cover'
 import { hallAt, lobbyAt } from './halls/layout'
@@ -299,54 +300,19 @@ export function room(root: number, cx = 0, cz = 0, level: Level = 0, storey = 0)
         code % 10 < 5
       )
         ajar(r, west, left, code)
-      for (const edge of [left, right]) {
-        part(
-          west ? 0 : edge,
-          1.03275,
-          west ? edge : 0,
-          west ? 0.255 : 0.086,
-          2.0655,
-          west ? 0.086 : 0.255,
-          office ? 0x777779 : 0x967949,
-        )
-      }
-      part(
+      doorFrame(
+        r,
         west ? 0 : center,
-        2.109,
         west ? center : 0,
-        west ? 0.266 : gap + 0.09,
-        0.087,
-        west ? gap + 0.09 : 0.266,
+        west ? -Math.PI / 2 : 0,
+        gap + 0.09,
+        2.1525,
+        0.266,
         office ? 0x777779 : 0x967949,
       )
     }
     if (level < 4 && !garage && !pool && !west && left > 2.1 && rng() < 0.105) {
-      const x = left * 0.5
-      const wood = office ? 0x886b51 : 0x9d7247
-      part(x, 1.055, 0.113, 1.069, 2.11, 0.029, 0x30231a, M.Wood)
-      for (const edge of [-1, 1]) {
-        part(x + edge * 0.503, 1.023, 0.142, 0.074, 2.046, 0.059, 0x785235, M.Wood)
-        part(x + edge * 0.484, 1.023, 0.174, 0.012, 2.046, 0.009, wood, M.Wood)
-      }
-      part(x, 2.085, 0.142, 1.081, 0.078, 0.059, 0x785235, M.Wood)
-      part(x, 2.067, 0.174, 1.003, 0.013, 0.009, wood, M.Wood)
-      const leaf = r.boxes.length
-      part(x, 1.022, 0.1475, 0.913, 2.024, 0.022, wood, M.Wood)
-      for (const side of [-1, 1]) {
-        part(x + side * 0.401, 1.022, 0.16, 0.012, 1.906, 0.005, 0x67492b, M.Wood)
-        part(x, 1.022 + side * 0.95, 0.16, 0.814, 0.012, 0.005, 0x67492b, M.Wood)
-      }
-      part(x, 0.109, 0.161, 0.87, 0.155, 0.005, 0x81755c, M.Metal)
-      part(x + 0.352, 0.974, 0.166, 0.055, 0.19, 0.013, 0x887457, M.Metal)
-      part(x + 0.352, 1.006, 0.192, 0.028, 0.031, 0.045, 0xb59861, M.Metal)
-      part(x + 0.298, 1.006, 0.214, 0.136, 0.022, 0.022, 0xe2bd73, M.Metal)
-      part(x + 0.352, 0.93, 0.175, 0.013, 0.023, 0.007, 0x231e18, M.Metal)
-      for (const b of r.boxes.slice(leaf)) b.hinge = x - 0.46
-      for (const y of [0.22, 1.03, 1.84]) {
-        const pin = part(x - 0.46, y, 0.173, 0.018, 0.018, 0.11, 0xb9965e, M.Metal)
-        pin.pitch = Math.PI / 2
-        pin.round = true
-      }
+      blindDoor(r, left * 0.5, 0, 0, office ? 0x886b51 : 0x9d7247, true)
     }
   }
   if (level !== 10 && level !== 4 && !skyline) {

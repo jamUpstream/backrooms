@@ -1,3 +1,4 @@
+import { blindDoor } from '../joinery'
 import { loose } from '../loose'
 import { sublevel } from '../sublevels'
 import { plantBed } from '../garden'
@@ -136,10 +137,14 @@ export function gallery(r: Room, a: Hall, neighbors: number[]) {
         phase: 0,
       })
     } else if (l === 8 || key % 3 === 0) {
-      line(6, 1.13, 0.12, 1.15, 2.26, 0.11, trim, M.Wood)
-      line(6, 1.08, 0.18, 0.96, 2.16, 0.04, 0x75432a, M.Wood)
-      line(6.35, 1.02, 0.22, 0.14, 0.049, 0.12, 0xdeac49, M.Metal, false, true)
-      line(6, 1.77, 0.212, 0.21, 0.102, 0.026, 0xb79a60, M.Metal, false, true)
+      blindDoor(
+        r,
+        horizontal ? 6 : side === 1 ? 12 : 0,
+        horizontal ? (side === 2 ? 12 : 0) : 6,
+        (-side * Math.PI) / 2,
+        0x75432a,
+        false,
+      )
     }
   }
   const { shelter, column, partition } = fixture(a, i, j)

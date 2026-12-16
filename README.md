@@ -408,6 +408,21 @@ npm run build
 node qa/collectibles.mjs stockroom --stockroom
 ```
 
+### Wooden doors and frames
+
+Use **Dev > Rooms & props** to inspect **Open door**, **Brass lockset**, **Swinging door**, **Door hinges** and **Passage door**. Walk forward from **Passage door** to cross to the linked floor. The occasional wall-mounted door still moves slightly on its own. It is scenery. The door update adds no new controls.
+
+Four reusable meshes provide the oak panel, lined frame, brass mortise set and butt hinges. The panel fits the existing slab while each lockset retains its size on both faces. The small gap under an open door still accommodates The Underneath. Navigation checks the two jambs and lintel separately to keep the opening clear.
+
+The first command saves `output/models/Doors.blend` and `output/models/Doors.png`. The second bakes the game meshes. The Chrome check inspects each view with the flashlight off and on, then walks through the passage on desktop.
+
+```sh
+blender --background --factory-startup --python-exit-code 1 --python scripts/models/doors.py
+blender --background --factory-startup --python-exit-code 1 --python scripts/models/doors.py -- game
+npm run build
+node qa/collectibles.mjs doors --doors
+```
+
 ## Inside the project
 
 Built with strict TypeScript, Three.js, TSL, cannon-es, Web Audio and Vite. Geometry, materials, animation and sound are generated in code. The captures and audio samples in `docs/` are documentation only.

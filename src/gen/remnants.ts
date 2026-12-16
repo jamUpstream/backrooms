@@ -11,6 +11,7 @@
   valve,
 } from './fixtures'
 import { pipeFoot, pipeBand } from './services'
+import { hinges, lockset } from './joinery'
 import { parcel } from './loose'
 import { playground } from './playground'
 import { builder } from './build'
@@ -25,46 +26,22 @@ export function ajar(r: Room, west: boolean, edge: number, code: number) {
     s = Math.sin(a)
   const x = west ? 0.128 : edge + 0.044,
     z = west ? edge + 0.044 : 0.128
-  function piece(
-    u: number,
-    y: number,
-    v: number,
-    w: number,
-    h: number,
-    d: number,
-    color: number,
-    m = M.Wood,
-    solid = false,
-  ) {
-    return part(x + c * u + s * v, y, z - s * u + c * v, w, h, d, color, m, solid, !solid, a)
-  }
   const wood = r.level === 2 ? 0x89715d : code & 4 ? 0x855235 : 0x9b7950
-  const brass = 0xb3985d
-  piece(0.567, 1.038, 0, 1.133, 2.037, 0.048, wood, M.Wood, true)
-  for (const y of [0.246, 1.038, 1.846]) {
-    const pin = piece(0, y, 0, 0.026, 0.026, 0.126, brass, M.Metal)
-    pin.round = true
-    pin.pitch = Math.PI / 2
-  }
-  for (const sign of [-1, 1]) {
-    for (const [y, h] of [
-      [0.505, 0.64],
-      [1.47, 0.87],
-    ]) {
-      piece(0.567, y, 0.025 * sign, 0.854, h, 0.005, 0x563724)
-      piece(0.567, y, 0.029 * sign, 0.805, h - 0.05, 0.008, wood)
-      for (const side of [-1, 1]) {
-        piece(0.567 + side * 0.438, y, 0.033 * sign, 0.029, h + 0.049, 0.018, wood)
-        piece(0.567, y + side * (h / 2 + 0.012), 0.033 * sign, 0.85, 0.028, 0.018, wood)
-      }
-    }
-    piece(1.042, 0.94, 0.032 * sign, 0.075, 0.214, 0.014, brass, M.Metal)
-    piece(1.042, 0.967, 0.061 * sign, 0.041, 0.041, 0.059, 0x675133, M.Metal).round = true
-    piece(1.042, 0.967, 0.103 * sign, 0.069, 0.069, 0.058, brass, M.Metal).sphere = true
-    piece(1.042, 0.883, 0.041 * sign, 0.008, 0.025, 0.006, 0x28201a, M.Metal)
-  }
-  piece(1.135, 0.955, 0, 0.007, 0.154, 0.035, brass, M.Metal)
-  piece(1.148, 0.966, 0, 0.023, 0.021, 0.019, brass, M.Metal)
+  part(
+    x + c * 0.567,
+    1.038,
+    z - s * 0.567,
+    1.133,
+    2.037,
+    0.048,
+    wood,
+    M.Wood,
+    true,
+    false,
+    a,
+  ).profile = 'woodLeaf'
+  hinges(r, x, z, west ? -0.46 : 0.46 - Math.PI / 2, [0.246, 1.038, 1.846])
+  lockset(r, x + c * 1.042, 0.967, z - s * 1.042, a, 0.048)
 }
 
 export function graffiti(r: Room, seed: number) {
