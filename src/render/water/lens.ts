@@ -1,7 +1,17 @@
 import { hash, random } from '../../gen/types'
+import { film } from './refraction'
 import { waterEye } from './optics'
 export class Lens {
-  private film = 0
+  private spray = 0
+  private cooldown = 0
+  splash(amount: number) {
+    if (this.cooldown <= 0) this.spray = Math.max(this.spray, amount)
+  }
+  reset() {
+    this.spray = this.cooldown = this.surface = 0
+    this.under = false
+    film(0, 0, 0, 1, 0, true, false, false)
+  }
   private under = false
   private surface = 0
   private node = document.createElement('canvas')
@@ -28,15 +38,21 @@ export class Lens {
     tier: number,
     dark: boolean,
     steady: boolean,
+    pitch: number,
+    aspect: number,
+    enabled: boolean,
   ) {
     waterEye.value.set(+under, Math.max(0, depth), dark ? 0.29 : 1, tier >= 4 ? 0 : 1)
     if (this.under !== under) {
       this.surface = 0.29
-      this.film = under ? 0 : 4
+      if (!under) this.spray = 1
       this.under = under
     }
+    film(seed, dt, pitch, aspect, this.spray, !enabled || under, dark, steady)
+    this.cooldown = this.spray ? 0.38 : Math.max(0, this.cooldown - dt)
+    this.spray = 0
     const c = this.pen
-    this.node.style.display = under || this.film > 0 || this.surface > 0 ? 'block' : 'none'
+    this.node.style.display = under || this.surface > 0 ? 'block' : 'none'
     if (this.node.style.display === 'none') return
     if (this.seed !== seed) {
       this.seed = seed
@@ -49,24 +65,17 @@ export class Lens {
       ])
     }
     this.surface = Math.max(0, this.surface - dt)
-    this.film = Math.max(0, this.film - dt)
+
     c.clearRect(0, 0, 800, 450)
-    const a = this.film / 4
-    if (a > 0) {
-      c.fillStyle = 'rgba(155,202,198,' + a ** 6 * 0.22 + ')'
-      c.fillRect(0, 0, 800, 450)
-    }
-    for (let i = 0; i < (under ? (tier >= 4 ? 38 : 146) : 39); i++) {
+    for (let i = 0; under && i < (tier >= 4 ? 38 : 146); i++) {
       const [u, v, s, h] = this.points[i],
         bubble = i % 11 === 0
-      const x = under ? u + Math.sin(clock * 0.67 + h) * 13 : u
-      const y = under
-        ? ((((v - clock * (bubble ? 63 : 11) * s) % 550) + 550) % 550) - 50
-        : v + (1 - a) ** 2 * s * 114
-      const r = under ? s * (bubble ? 3.7 : 1.25) : s * a * 10
+      const x = u + Math.sin(clock * 0.67 + h) * 13
+      const y = ((((v - clock * (bubble ? 63 : 11) * s) % 550) + 550) % 550) - 50
+      const r = s * (bubble ? 3.7 : 1.25)
       c.beginPath()
-      c.ellipse(x, y, r, r * (under ? 1 : 1.22), h, 0, Math.PI * 2)
-      if (under && !bubble) c.fillStyle = 'rgba(194,240,219,' + (dark ? 0.12 : 0.28) + ')'
+      c.ellipse(x, y, r, r, h, 0, Math.PI * 2)
+      if (!bubble) c.fillStyle = 'rgba(194,240,219,' + (dark ? 0.12 : 0.28) + ')'
       else {
         const g = c.createRadialGradient(x, y, 0, x, y, Math.max(0.01, r))
         g.addColorStop(0, 'rgba(10,20,17,0)')

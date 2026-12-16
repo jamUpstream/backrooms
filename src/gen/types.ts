@@ -38,6 +38,7 @@ export interface Rect {
   steam?: boolean
   prop?: boolean
   gate?: boolean
+  liftDoor?: boolean
   duct?: boolean
   plunge?: Landing
   fatal?: boolean

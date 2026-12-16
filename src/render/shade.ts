@@ -114,7 +114,7 @@ const floorPoint = wgslFn(`fn floorPoint(p:vec3f,key:f32,span:vec4f)->vec3f{
 }`)
 export const arrivalLight = uniform(new T.Vector4(1, 1, 1, -1))
 export const daylight = uniform(new T.Vector4())
-export const shutter = uniform(0)
+export const shutter = uniform(new T.Vector3(0, 0, 1))
 export const aperture = uniform(new T.Vector4()),
   windowSize = uniform(new T.Vector4()),
   beyondLight = uniform(new T.Vector3()),
@@ -512,7 +512,20 @@ export function materials(seed: number, mirror: T.Texture, bed: T.Texture) {
           )
     if (!detail)
       mat.positionNode = positionLocal.add(
-        vec3(dye.w.lessThan(-1).select(dye.w.add(3).mul(shutter), float(0)), 0, 0),
+        vec3(
+          plain.w
+            .lessThan(-1)
+            .select(
+              plain.w
+                .add(3)
+                .mul(
+                  positionLocal.xz.sub(shutter.xy).length().lessThan(4).select(shutter.z, float(1)),
+                ),
+              float(0),
+            ),
+          0,
+          0,
+        ),
       )
     else {
       const phase = clock

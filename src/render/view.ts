@@ -1,4 +1,5 @@
 import { capture } from './glitch/signal'
+import { wetCamera } from './water/refraction'
 import { Shutter } from './shutter'
 import { cameraBlur, previousFrame, shutterTime } from './blur'
 import { webgl, useFallback, stockGL } from './compat'
@@ -358,12 +359,16 @@ export class View {
       const chip = plateSample(this.plate.mask, grade)
       const uv = screenUV.add(chip.xy).saturate()
       this.pipeline.outputNode = stockGL({
-        c: cameraBlur(
-          sampleLens(raw.getTextureNode('output'), uv, grade),
+        c: wetCamera(
           raw.getTextureNode('output'),
-          raw.getTextureNode('depth'),
           uv,
-          true,
+          cameraBlur(
+            sampleLens(raw.getTextureNode('output'), uv, grade),
+            raw.getTextureNode('output'),
+            raw.getTextureNode('depth'),
+            uv,
+            true,
+          ),
         ),
         q: screenUV,
         g: grade,
@@ -409,7 +414,7 @@ export class View {
       }) as T.Node<'vec2'>
     const signal = (frame: T.TextureNode, depth: T.TextureNode, uv: T.Node<'vec2'>) =>
       sensor({
-        c: cameraBlur(sampleLens(frame, uv, grade), frame, depth, uv, false),
+        c: wetCamera(frame, uv, cameraBlur(sampleLens(frame, uv, grade), frame, depth, uv, false)),
         q: screenUV,
         uv,
         frame,

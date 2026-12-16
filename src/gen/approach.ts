@@ -13,6 +13,7 @@ import {
 } from './routes'
 
 export const approaches = {
+  lift: 'Elevator',
   vent: 'Wall vent',
   stairwell: 'Level stairwell',
   upstairs: 'Stairs up',
@@ -60,7 +61,10 @@ export function findApproach(
     } else {
       if (!link) return
       const { side, offset } = link
-      if (kind === 'vent' || kind === 'longVent') {
+      if (kind === 'lift') {
+        if (link.kind !== 'lift') return
+        point = { x, z: link.z + 4.86, yaw: 0, pitch: -0.19 }
+      } else if (kind === 'vent' || kind === 'longVent') {
         if (link.kind !== 'vent' || (kind === 'longVent' && duct(link).length < 6)) return
         const m = mouth(link)
         point = { x: m.x, z: m.z + side * 2.03, yaw: side === 1 ? 0 : Math.PI, pitch: -0.58 }

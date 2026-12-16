@@ -130,6 +130,7 @@ async function init() {
   function waterReset(rows: Flood[] = []) {
     world.water.floods = rows
     swim.reset()
+    lens.reset()
     air.air = 1
     player.submerged = false
     tide = new Tide()
@@ -2424,7 +2425,9 @@ async function init() {
         player.keys.delete('Space')
         world.setSwimming(swim.y, (x, z, n) => {
           bodyWake(x, z, clock, n)
-          if (Math.hypot(player.x - x, player.z - z) < 10) audio?.slosh(n * 0.43)
+          const dist = Math.hypot(player.x - x, player.z - z)
+          if (dist < 10) audio?.slosh(n * 0.43)
+          if (dist < 2.3 && n > 0.23) lens.splash(Math.min(0.52, n * 0.58) * (1 - dist / 2.3))
         })
         if (next === undefined)
           world.simulate(
@@ -2455,11 +2458,14 @@ async function init() {
             leaveWake(player.x, player.z, clock, player.wakeStrength, player.yaw)
           if (player.displacement > 0) {
             bodyWake(player.x, player.z, clock, player.displacement)
-            if (!travel.step && player.displacement > player.immersion)
+            if (swimming && player.running) lens.splash(0.12)
+            else if (!swimming && player.displacement > 0.65) lens.splash(0.17)
+            if (!swimming && !travel.step && player.displacement > player.immersion)
               audio?.slosh(player.displacement * 0.42)
           }
         }
         if (travel.sound) audio?.passage(travel.sound)
+        if (!swimming && !cover.active && travel.motor) audio?.liftMotor(travel.motor === 'open')
         audio?.breathe(dt, player, !travel.active)
         const surface = travel.step
           ? contact(
@@ -2970,7 +2976,7 @@ async function init() {
     view.photo = player.photo
     if (player.torch) cam.getWorldDirection(torch.value)
     else torch.value.set(0, 0, 0)
-    shutter.value = travel.shutter
+    shutter.value.set(travel.landing?.x ?? 0, travel.landing?.z ?? 0, travel.shutter)
     if (shot && menu.printScale) view.resize(menu.printScale)
     if (encounters.mode !== 'off') cast.update(encounters)
     if (recovery || glimpse || fall || jump || chapters.active) {
@@ -3011,22 +3017,34 @@ async function init() {
       point.y,
       point.z,
     )
+    const waterEyeDepth = world.water.sample(point.x, point.z, point.y).top - point.y
     lens.update(
       waterTime,
       clock,
       world.seed,
       submerged,
-      world.water.sample(point.x, point.z, point.y).top - point.y,
+      waterEyeDepth,
       air.air,
       view.quality,
       world.storey === -1 && !player.torch,
       prefs.steady,
+      point.pitch,
+      cam.aspect,
+      (el('optics') as HTMLInputElement).checked && !jump && !glimpse && !recovery && !inMotion,
     )
     waterMenu.show(submerged && !player.photo, air.air)
     if (!menu.opened)
-      audio?.pressure.update(world.seed, dt, submerged, air.air, () => {
-        if (!recovery) audio?.splash()
-      })
+      audio?.pressure.update(
+        world.seed,
+        dt,
+        submerged,
+        air.air,
+        () => {
+          if (!recovery) audio?.splash()
+        },
+        swim.active ? Math.hypot(swim.vx, swim.vz, swim.vy) : 0,
+        waterEyeDepth,
+      )
     audio?.simplify(view.quality === 5)
     view.draw(clock, player)
     if (!menu.opened && !document.hidden) {

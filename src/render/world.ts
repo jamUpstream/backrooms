@@ -1,3 +1,5 @@
+import { landingDoor } from '../gen/elevator'
+import { passageAt } from '../gen/routes'
 import { Waters } from '../water/volumes'
 import { Physics, type Impact } from '../physics/scene'
 import { PropBatch } from './loose'
@@ -125,6 +127,8 @@ export class World {
       const { x, z, batch, solids, lamps, cuts, overhead, surfaces, h } = data
       this.pending.delete(key(x, z))
       if (distance(px, pz, x, z) < (hallAt(this.seed, x, z) ? 66 : 39)) {
+        const link = passageAt(this.seed, x, z, this.level, this.storey)
+        if (link?.kind === 'lift') solids.push(landingDoor(link))
         const moving = new PropBatch(
           x,
           z,

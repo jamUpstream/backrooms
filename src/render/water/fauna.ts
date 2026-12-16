@@ -74,7 +74,15 @@ export class Fauna {
         this.tint
           .setHex(b.color)
           .multiplyScalar(
-            eye ? (e.kind === 'lurker' ? 0.34 : 1.34) : e.kind === 'lurker' ? 0.36 : 0.63,
+            eye
+              ? e.kind === 'lurker'
+                ? 0.2
+                : 0.86
+              : e.kind === 'lurker'
+                ? 0.13
+                : e.kind === 'swimmer'
+                  ? 0.19
+                  : 0.25,
           )
           .lerp(fog, 1 - Math.exp(-0.073 * distance))
         for (let k = 0; k < rings; k++) {
@@ -142,4 +150,4 @@ export class Fauna {
 }
 const north = new T.Vector3(0, 0, 1),
   east = new T.Vector3(1, 0, 0),
-  fog = new T.Color(0x25525a)
+  fog = new T.Color(0x14393f)

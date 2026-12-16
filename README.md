@@ -29,6 +29,14 @@ In World settings, choose Normal (40 seconds), Generous (70 seconds) or Unlimite
 
 See [water review and limitations](WATER_LOG.md) and [save format](docs/SAVE_FORMAT.md).
 
+### Water on the camera
+
+Surfacing leaves beads that refract the scene, join together and run down the glass. A fast surface stroke, heavy wading splash or nearby falling object can throw smaller amounts onto the lens at any viewing angle. Turn off **Camera > Lens effects** to disable the spray. Steady camera reduces its density. The refraction and bead simulation are adapted from Stillwater. Water audio uses generated impact noise, bubble resonances, alternating strokes, depth filtering and drips.
+
+### Elevators
+
+The original seeded lift links now occupy recessed, full-height shafts. Face the closed doors and tap **Space** to call the elevator. Once the doors open, walk inside and press **Space** again to ride. The outer panel gives the current level and the cabin panel shows the destination. The doors reopen after travel, stay open while the threshold is occupied and close when you walk away. Use **Dev > Teleport to passage > Elevator** to find a real landing.
+
 ## Finding the way out
 
 Hold **Tab** during play for your current task and survey counts. Release it to clear the view. The journal lists places you still need to visit. The field note, the journal and telephone calls give environmental clues without a compass heading, distance or waypoint. Dark blood smears can mark a stretch of floor. Their orientation is random and the marks break off before the destination.
@@ -123,7 +131,7 @@ See [the encounter review](ENTITY_LOG_2.md) for reproducible browser runs, hardw
 | Move and look | WASD and mouse, or arrow keys to look |
 | Sprint / crouch | Hold Shift / C |
 | Lean / look back | Q or E / hold right mouse or R |
-| Pick up, answer a phone, hide, or use a lift | Space |
+| Pick up, answer a phone, hide, call or ride an elevator | Space |
 | Skip a sequence | Hold Space |
 | Flashlight / inventory | F / I |
 | Discovery journal | J |

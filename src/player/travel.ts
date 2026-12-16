@@ -1,3 +1,4 @@
+import { threshold } from '../gen/elevator'
 import { sublevel } from '../gen/sublevels'
 import { poolDepth } from '../gen/pool'
 import { type Level, type Rect } from '../gen/types'
@@ -48,9 +49,62 @@ export class Traversal {
   hint = ''
   step = false
   sound?: Link['kind']
+  private lift?: Link
+  private aperture = 0
+  private hold = 0
+  motor?: 'open' | 'close'
+  get landing() {
+    return this.lift
+  }
+  private blocks(b: Rect) {
+    return (
+      !b.liftDoor ||
+      !(
+        this.lift &&
+        this.aperture >= 0.98 &&
+        b.x === this.lift.x &&
+        Math.abs(b.z - this.lift.z - threshold) < 0.01
+      )
+    )
+  }
+  private operate(p: Player, dt: number, l: Link, dx: number, dz: number, ready: boolean) {
+    const gap = dz - threshold
+    const inside = Math.abs(dx) < 1.12 && dz > 0 && gap < 0
+    const doorway = Math.abs(dx) < 1.15 && Math.abs(gap) < 0.49
+    const facing = Math.cos(p.yaw) * gap + Math.sin(p.yaw) * dx > 0.33 * Math.hypot(gap, dx)
+    const outside = gap >= 0 && gap < 2.54 && Math.abs(dx) < 1.64 && facing
+    if (this.lift?.x !== l.x || this.lift.z !== l.z) {
+      this.lift = l
+      this.aperture = inside ? 1 : 0
+      this.hold = inside ? 4 : 0
+    }
+    const press = p.keys.has('Space')
+    if (outside && this.aperture < 1 && this.hold <= 0) {
+      this.hint = 'Space / Call elevator'
+      if (press) {
+        this.hold = 6
+        this.motor = 'open'
+      }
+    }
+    if (inside || (doorway && this.aperture > 0.05)) this.hold = 4
+    const open = this.hold > 0
+    this.hold = Math.max(0, this.hold - dt)
+    if (!open && this.aperture === 1) this.motor = 'close'
+    this.aperture = clamp(this.aperture + dt * (open ? 1.14 : -0.82))
+    if (outside && open) this.hint = this.aperture < 0.98 ? 'Elevator opening' : 'Step inside'
+    if (inside && gap < -0.46 && this.still === 0) {
+      this.hint = ready ? 'Space / Ride elevator' : 'Elevator waiting'
+      if (press && ready) {
+        this.start(l, p)
+        this.aperture = 1
+      }
+    }
+  }
   get shutter() {
     const m = this.special
-    return m?.l.kind === 'lift' ? ease(Math.min(m.pos, 1.5 - m.pos) / 0.49) : 0
+    return m?.l.kind === 'lift'
+      ? ease(Math.min(m.pos, 1.5 - m.pos) / 0.49)
+      : 1 - ease(this.aperture)
   }
   get active() {
     return !!this.special
@@ -73,6 +127,12 @@ export class Traversal {
     raisedWater = 0,
   ) {
     this.hint = ''
+    this.motor = undefined
+    if (!this.special && l?.kind !== 'lift') {
+      this.lift = undefined
+      this.aperture = 0
+      this.hold = 0
+    }
     this.sound = undefined
     this.step = false
     this.still = Math.max(0, this.still - dt)
@@ -113,10 +173,7 @@ export class Traversal {
           }
           gate = s === 1 && ready
         } else if (k === 'lift') {
-          if (Math.abs(dx) < 0.9 && dz > 0.22 && dz < 2.05) {
-            this.hint = 'Space  \u00b7  Ride lift'
-            if (key('Space') && ready && this.still === 0) this.start(l, p)
-          }
+          this.operate(p, dt, l, dx, dz, ready)
         } else {
           gate =
             ready && dz >= -0.01 && Math.abs(dx) < (l.returns ? 0.7 : k === 'stairs' ? 1.17 : 0.75)
@@ -128,7 +185,11 @@ export class Traversal {
         const oz = p.z
         this.crawling = inDuct
         const body =
-          gate || open ? solids.filter((b) => !((gate && b.gate) || (open && b.duct))) : solids
+          l?.kind === 'lift'
+            ? solids.filter((b) => this.blocks(b))
+            : gate || open
+              ? solids.filter((b) => !((gate && b.gate) || (open && b.duct)))
+              : solids
         const depth = raisedWater + (level === 1 ? poolDepth(seed, p.x, p.z, storey) : 0)
         this.step = p.update(
           dt,

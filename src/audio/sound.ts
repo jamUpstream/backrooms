@@ -580,9 +580,9 @@ export class Sound {
   }
   splash() {
     caption('Water splashes')
-    this.burst(127, 0.74, 0.96, 0, -0.2, 0.81)
-    this.burst(1650, 1.53, 0.64, 0.24, -0.23, 0.85)
-    this.burst(3500, 1.2, 0.34, -0.29, -0.26, 1.1, 0.17)
+    this.burst(127, 0.74, 0.58, 0, -0.2, 0.81)
+    this.burst(1650, 1.03, 0.28, 0.24, -0.23, 0.85)
+    this.burst(3500, 0.74, 0.15, -0.29, -0.26, 1.1, 0.17)
   }
   cover(open: boolean, metal: boolean) {
     if (!metal) {
@@ -593,6 +593,16 @@ export class Sound {
     this.burst(open ? 1170 : 730, 0.092, 0.23, 0.17, -0.23, 4)
     this.burst(open ? 492 : 174, open ? 0.28 : 0.23, 0.23, -0.23, -0.25, open ? 19 : 4, 0.04)
     this.burst(open ? 820 : 302, 0.14, 0.15, -0.24, -0.23, 10, 0.12)
+  }
+  liftMotor(open: boolean) {
+    caption(open ? 'Elevator opening' : 'Elevator closing')
+    if (open) {
+      this.pressure.tone(828, 820, 0.61, 0.085)
+      this.pressure.tone(612, 608, 0.77, 0.067, 0.16)
+    }
+    this.burst(189, 0.96, 0.28, 0.13, -0.56, 2)
+    this.burst(1470, 1.08, 0.145, -0.19, -0.67, 3)
+    this.burst(259, 0.19, 0.29, 0, -0.68, 1.6, open ? 0.86 : 1.19)
   }
   passage(kind: Passage) {
     caption('Movement / ' + kind)
@@ -606,7 +616,13 @@ export class Sound {
       stairs: 275,
     }[kind]
     this.burst(pitch, kind === 'lift' ? 1.5 : 0.31, kind === 'drop' ? 0.66 : 0.17, 0, -0.42, 2)
-    if (kind === 'lift') this.burst(1210, 0.67, 0.14, 0.61, -0.56, 20, 1.22)
+    if (kind === 'lift') {
+      this.burst(560, 0.54, 0.24, -0.2, 0.53, 2)
+      this.burst(114, 0.32, 0.42, 0, 0.53, 2, 0.48)
+      this.burst(560, 0.54, 0.24, 0.2, 0.53, 2, 1)
+      this.pressure.tone(821, 816, 0.63, 0.065, 0.9)
+      this.pressure.tone(610, 604, 0.53, 0.063, 1.08)
+    }
     if (kind === 'ladder') this.burst(2250, 0.11, 0.07, 0.14, -0.31, 4)
   }
   update(

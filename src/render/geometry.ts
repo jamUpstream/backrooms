@@ -284,7 +284,20 @@ export function meshRoom(room: Room, near: Room[]): Batch {
           }
           if (m === M.Ceiling && ny < 0)
             py -= 0.009 * Math.sin((px * Math.PI) / 0.6) ** 2 * Math.sin((pz * Math.PI) / 0.6) ** 2
-          const l = bake(px, py, pz, normalX, normalY, normalZ, room.h, localLights, localWalls)
+          // Sliding leaves are authored in their dark pockets. Sample light at the
+          // closed face on the lobby or cabin side, clear of the moving sill.
+          const slide = (b.power ?? 0) < -1 ? b.power! + 3 : 0
+          const l = bake(
+            px + slide,
+            py,
+            pz + (slide ? normalZ * 0.16 : 0),
+            normalX,
+            normalY,
+            normalZ,
+            room.h,
+            localLights,
+            localWalls,
+          )
 
           sample(px, pz, bounce)
           const gain = l[7] * (ny < 0 ? 0.89 : ny > 0 ? 0.44 : 0.64)

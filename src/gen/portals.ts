@@ -1,3 +1,4 @@
+import { elevator } from './elevator'
 import { switchback } from './switchback'
 import { builder } from './build'
 import { duct, ladderFace, ladderShift, type Link } from './routes'
@@ -332,23 +333,13 @@ export function passage(r: Room, l: Link, material: M, color: number) {
     for (let i = first; i < r.boxes.length; i++) r.boxes[i].stairSide = s === 1 ? 1 : -1
     return
   }
-  // Odd doors, unstable wallpaper and the lift share a masonry surround.
-  const lift = k === 'lift',
-    w = lift ? 2.2 : 1.5,
-    H = lift ? 2.44 : 2.18
+  if (k === 'lift') return elevator(r, l, material, color)
+  const w = 1.5,
+    H = 2.18
   for (const d of [-1, 1]) {
     wall(x + d * (w / 2 + 0.44), h / 2, z, 0.88, h, 0.38)
     if (k !== 'wall') {
-      part(
-        x + d * (w / 2 + 0.035),
-        H / 2,
-        z + s * (lift ? 0.1 : 0.145),
-        0.117,
-        H,
-        lift ? 0.38 : 0.29,
-        lift ? steel : 0x502c21,
-        lift ? M.Metal : M.Wood,
-      )
+      part(x + d * (w / 2 + 0.035), H / 2, z + s * 0.145, 0.117, H, 0.29, 0x502c21, M.Wood)
       part(x + d * (w / 2 + 0.1), H / 2, z + s * 0.292, 0.024, H, 0.042, brass)
     }
   }
@@ -366,53 +357,8 @@ export function passage(r: Room, l: Link, material: M, color: number) {
         0x4d4133,
       )
   } else {
-    part(x, H, z + s * (lift ? 0.1 : 0.149), w + 0.244, 0.1, lift ? 0.394 : 0.298, dark)
-    if (lift) {
-      for (const d of [-1, 1]) {
-        // Negative emission tags identify sliding panels to the metal vertex shader.
-        const leaf = part(
-          x + d * 1.55,
-          1.184,
-          z + 2.536,
-          1.103,
-          2.37,
-          0.065,
-          0x96998e,
-          M.Metal,
-          false,
-          false,
-        )
-        leaf.power = -3 - d
-        const seal = part(
-          x + d * 1.013,
-          1.18,
-          z + 2.49,
-          0.034,
-          2.36,
-          0.073,
-          0x353532,
-          M.Metal,
-          false,
-          false,
-        )
-        seal.power = leaf.power
-        wall(x + d * 1.147, 1.22, z + 1.33, 0.094, 2.44, 2.63, steel, M.Metal)
-        for (const y of [0.16, 0.87, 2.21])
-          part(x + d * 1.065, y, z + 1.33, 0.074, 0.086, 2.61, dark)
-        part(x + d * 1.12, 1.24, z + 2.68, 0.28, 2.48, 0.14, dark)
-      }
-      part(x, 0.018, z + 1.385, 2.2, 0.035, 2.57, dark, M.Plastic)
-      part(x, 2.41, z + 1.35, 2.43, 0.11, 2.65, dark)
-      glow(x, 2.33, z + 1.37, 1.54, 0.048, 1.58, 1.5)
-      part(x, 1.2, z + 0.133, 0.016, 2.4, 0.021, dark)
-      for (const d of [-1, 1]) {
-        part(x + d * 0.55, H / 2, z, 0.1099 * 10, H, 0.24, 0xa9aaa4)
-        part(x + d * 0.54, 0.23, z + s * 0.124, 1.064, 0.036, 0.012, dark)
-      }
-      part(x + 0.89, 1.16, z + s * 0.208, 0.19, 0.42, 0.04, dark)
-      for (const y of [1.09, 1.23]) tube(x + 0.89, y, z + s * 0.233, 0.083, 0.03, brass)
-      glow(x, 2.56, z + s * 0.205, 0.34, 0.067, 0.026, 0.91, brass)
-    } else {
+    part(x, H, z + s * 0.149, w + 0.244, 0.1, 0.298, dark)
+    {
       // The portal displays both levels. Only the positive half owns the
       // open slab. Its hinge sits just clear of the casing on that side.
       if (s === 1) {
