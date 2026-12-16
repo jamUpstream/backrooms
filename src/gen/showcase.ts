@@ -15,6 +15,11 @@ export const exhibits = {
   battery: ['9V battery', 0],
   almond: ['Almond water', 0],
   chair: ['Little chair', 0],
+  clock: ['Grandfather clock', 0],
+  clockFace: ['Clock dial', 0],
+  boots: ['Rubber boots', 0],
+  bucket: ['Metal bucket', 0],
+  birdhouse: ['Birdhouse', 0],
   crates: ['Shipping crates', 4],
   parcels: ['Stacked boxes', 0, 'lounge'],
   play: ['Play towers', 0, 'play'],
@@ -101,6 +106,22 @@ function view(r: Room, key: Exhibit, seed: number, taken?: ReadonlySet<string>) 
     case 'consoleTV': {
       const b = r.boxes.find((o) => o.profile === 'tubeTV' && o.mobile === undefined)
       return b && face(b.x, b.z, b.a + 0.25, 2.04, 1.13)
+    }
+    case 'boots': {
+      const pair = r.loose?.filter((p) => p.kind === 'boot')
+      if (pair?.length !== 2) return
+      return face((pair[0].x + pair[1].x) / 2, pair[0].z, 0.54, 1.06, 0.16)
+    }
+    case 'clockFace':
+    case 'clock':
+    case 'birdhouse':
+    case 'bucket': {
+      const prop = r.loose?.find((p) => p.kind === (key === 'clockFace' ? 'clock' : key))
+      if (!prop) return
+      if (key === 'clockFace') return face(prop.x, prop.z, 0.17, 0.87, 1.57)
+      if (key === 'clock') return face(prop.x, prop.z, 0.29, 2.31, 0.99)
+      if (key === 'birdhouse') return face(prop.x, prop.z, -0.48, 1.14, 1.32)
+      return face(prop.x, prop.z, 0.81, 1.08, 0.25)
     }
     case 'television':
     case 'telephone':
@@ -299,13 +320,15 @@ export function locateExhibit(
 ) {
   const [, level, scene] = exhibits[key] as readonly [string, Level, Room['scene']?]
   const storey = key === 'barrier' ? -1 : 0
+  const oddity = key === 'clockFace' ? 'clock' : key
+  const isOddity = objects.some((type) => type === oddity)
   for (let ring = 1; ring <= 64; ring++)
     for (let i = -ring; i <= ring; i++)
       for (let j = -ring; j <= ring; j++) {
         if (Math.max(Math.abs(i), Math.abs(j)) !== ring || skip === i + ',' + j) continue
-        if (key === 'telephone' || key === 'case' || key === 'chair' || key === 'television') {
+        if (isOddity) {
           const n = oddityRoll(seed, level, i, j)
-          if (n % 100 >= 19 || objects[(n >>> 9) % objects.length] !== key) continue
+          if (n % 100 >= 19 || objects[(n >>> 9) % objects.length] !== oddity) continue
         }
         if (scene && roomSet(setCode(seed, level, i, j), level) !== scene) continue
         if (level === 7 && officePlan(seed, i, j) !== plans[key as keyof typeof plans]) continue

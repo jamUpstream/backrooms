@@ -70,7 +70,6 @@ export function misplaced(r: Room, seed: number, root = seed) {
     }
     const ink = 0x23221f,
       red = 0xac3021,
-      bone = 0xe6d7ad,
       brass = 0xb48241
     const box = (
       dx: number,
@@ -154,35 +153,7 @@ export function misplaced(r: Room, seed: number, root = seed) {
         break
       }
       case 'clock': {
-        post(0, 0.032, 0, 0.435, 0.064, ink)
-        post(0, 0.712, 0, 0.045, 1.42, brass)
-        axle(0, 1.61, 0, 0.488, 0.153, ink)
-        axle(0, 1.61, 0.076, 0.448, 0.012, bone)
-        axle(0, 1.61, 0.083, 0.49, 0.042, brass).profile = 'rim'
-        for (const h of [0.085, 0.117, 1.33, 1.35]) post(0, h, 0, 0.083, 0.022, ink)
-        for (let j = 0; j < 60; j++)
-          if (j % 5) {
-            const a = (j * Math.PI) / 30
-            axle(0.178 * Math.sin(a), 1.61 + 0.178 * Math.cos(a), 0.084, 0.005, 0.006, ink)
-          }
-        for (let j = 0; j < 12; j++) {
-          const a = (j * Math.PI) / 6
-          box(0.175 * Math.sin(a), 1.61 + 0.175 * Math.cos(a), 0.085, 0.014, 0.015, 0.007, ink)
-        }
-        box(0, 1.697, 0.09, 0.009, 0.184, 0.005, ink)
-        box(0.066, 1.61, 0.096, 0.139, 0.012, 0.006, red)
-        axle(0, 1.61, 0.102, 0.024, 0.009, brass).profile = 'dial'
-        axle(0, 1.61, 0.081, 0.441, 0.008, 0x51402a).profile = 'rim'
-        for (const s of [-1, 1]) axle(0.232 * s, 1.61, 0, 0.014, 0.162, brass)
-        for (let j = 0; j < 15; j++) {
-          const k = j / 14
-          post(0, 0.064 + k * 0.165, 0, 0.051 + 0.101 * (1 - k) ** 3, 0.014, brass)
-        }
-        const hand = axle(0.042, 1.639, 0.097, 0.005, 0.202, red)
-        hand.a = Math.PI / 2
-        hand.pitch = -0.61
-        for (let j = 0; j < 5; j++)
-          box(0, 1.533 - 0.008 * j, 0.086, 0.054 - j * 0.006, 0.003, 0.003, 0x705337)
+        box(0, 0.925, 0, 0.446, 1.85, 0.31, 0x694124, M.Wood).profile = 'longcase'
         width = depth = 0.446
         height = 1.85
         break
@@ -191,26 +162,7 @@ export function misplaced(r: Room, seed: number, root = seed) {
         for (const s of [-1, 1]) {
           const start = r.boxes.length
           const u = s * 0.093
-          box(u, 0.023, -0.018, 0.134, 0.031, 0.239, ink).profile = 'padded'
-          const lip = orb(u, 0.024, 0.085, 0.132, ink)
-          lip.d = 0.104
-          lip.h = 0.034
-          box(u, 0.035, -0.017, 0.136, 0.018, 0.237, 0x553920).profile = 'padded'
-          const toe = orb(u, 0.063, 0.039, 0.14, 0xd5961d)
-          toe.h = 0.085
-          toe.d = 0.198
-          const heel = orb(u, 0.071, -0.063, 0.134, 0xc48a22)
-          heel.h = 0.096
-          heel.d = 0.143
-          for (let j = 0; j < 8; j++)
-            box(u, 0.009, -0.119 + j * 0.033, 0.117, 0.018, 0.019, ink, M.Plastic, 0.16 * s)
-          post(u, 0.19, -0.054, 0.144, 0.266, 0xd39521).profile = 'wellington'
-          post(u, 0.176, -0.054, 0.102, 0.008, 0x281e12)
-          for (const h of [0.121, 0.137, 0.153]) post(u, h, -0.054, 0.124, 0.009, 0xac7215)
-          post(u, 0.31, -0.054, 0.145, 0.008, 0x633e18).profile = 'rim'
-          box(u, 0.307, -0.125, 0.032, 0.058, 0.009, 0x763d13).profile = 'padded'
-          box(u, 0.262, 0.011, 0.046, 0.027, 0.007, 0xf0c976)
-          box(u, 0.262, 0.016, 0.029, 0.005, 0.003, 0x5d3913)
+          box(u, 0.1615, 0, 0.14, 0.323, 0.268, 0xd39521).profile = s < 0 ? 'leftBoot' : 'rightBoot'
           loose(r, start, 'boot', x + u, base, z)
         }
         width = 0.334
@@ -219,31 +171,7 @@ export function misplaced(r: Room, seed: number, root = seed) {
         break
       }
       case 'birdhouse': {
-        box(0, 0.034, 0, 0.45, 0.068, 0.413, 0x755336, M.Wood)
-        box(0, 0.611, 0, 0.068, 1.2, 0.068, 0x95744f, M.Wood)
-        box(0, 1.352, 0, 0.324, 0.444, 0.316, bone, M.Wood)
-        for (let j = -3; j <= 3; j++)
-          box(j * 0.044, 1.347, 0.157, 0.042, 0.416, 0.005, 0xcba979 + (j + 3) * 0x020201, M.Wood)
-        box(0, 1.121, 0, 0.367, 0.031, 0.367, 0x814e2a, M.Wood)
-        axle(0, 1.39, 0.161, 0.132, 0.014, 0x603b1f).profile = 'rim'
-        for (const s of [-1, 1]) {
-          for (const h of [1.166, 1.512]) axle(s * 0.128, h, 0.162, 0.009, 0.008, 0x533515)
-          for (let i = -3; i <= 3; i++)
-            box(
-              i * 0.053,
-              1.63,
-              s * 0.128,
-              0.051,
-              0.018,
-              0.29,
-              0x892718 + (i + 3) * 0x060202,
-              M.Wood,
-            ).pitch = s * 0.529
-        }
-        tube(x, base + 1.704, z, 0.035, 0.414, 0x692c19, 'x', M.Wood)
-        axle(0, 1.39, 0.161, 0.113, 0.006, 0x120f0c)
-        axle(0, 1.288, 0.202, 0.025, 0.104, 0x815528)
-        for (const s of [-1, 1]) box(0, 1.609, s * 0.116, 0.403, 0.049, 0.29, red).pitch = s * 0.529
+        box(0, 0.857, 0, 0.45, 1.714, 0.51, 0xcba979, M.Wood).profile = 'birdhouse'
         height = 1.72
         width = depth = 0.46
       }

@@ -48,6 +48,11 @@ import bollard from './models/BP-10.bin?url&inline'
 import gateMotor from './models/BG-11.bin?url&inline'
 import gateArm from './models/BA-15.bin?url&inline'
 import charger from './models/EV-75.bin?url&inline'
+import longcase from './models/GC-18.bin?url&inline'
+import birdhouse from './models/BH-17.bin?url&inline'
+import leftBoot from './models/WL-32.bin?url&inline'
+import rightBoot from './models/WR-32.bin?url&inline'
+import pail from './models/ZB-36.bin?url&inline'
 import door from './models/LK-02.bin?url&inline'
 
 // Project each face in metres before normalization. Grain then travels
@@ -106,6 +111,11 @@ for (let i = 0; i < triangles.length; i += 3) {
 // references the wooden case so the aerials extend above its physics body.
 const card = model(drawer).scale(1 / 0.744, 1 / 0.305, 1 / 0.039)
 export const furnishings = {
+  longcase: template(longcase, 0.446, 1.85, 0.31),
+  birdhouse: template(birdhouse, 0.45, 1.714, 0.51),
+  leftBoot: template(leftBoot, 0.14, 0.323, 0.268),
+  rightBoot: template(rightBoot, 0.14, 0.323, 0.268),
+  pail: template(pail, 0.35, 0.509, 0.4),
   cone: template(cone, 0.376, 0.662, 0.38),
   bollard: template(bollard, 0.224, 1, 0.224),
   gateMotor: template(gateMotor, 0.49, 1.08, 0.53),

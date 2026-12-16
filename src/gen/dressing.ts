@@ -152,23 +152,7 @@ export function dress(r: Room, seed: number, reserved: boolean) {
       part(x + 0.139, 0.155, 0.58, 0.129, 0.092, 0.004, 0xe6dabb, M.Plastic)
       loose(r, start, 'carton', x, 0, 0.368)
     } else {
-      tube(x, 0.18, 0.37, 0.35, 0.36, 0x716b55, 'y').profile = 'vessel'
-      tube(x, 0.242, 0.37, 0.313, 0.004, 0x292923, 'y')
-      for (const side of [-1, 1]) tube(x, 0.314, 0.37 + side * 0.169, 0.033, 0.039, steel)
-      for (const y of [0.04, 0.055, 0.287, 0.301])
-        tube(x, y, 0.37, 0.35 * (0.74 + (0.196 * y) / 0.36) + 0.007, 0.008, 0x5b5443, 'y').profile =
-          'rim'
-      for (let i = 0; i < 32; i++) {
-        const a = ((i + 0.5) * Math.PI) / 32
-        tube(
-          x,
-          0.314 + 0.188 * Math.sin(a),
-          0.37 + 0.188 * Math.cos(a),
-          i >= 13 && i < 19 ? 0.021 : 0.009,
-          0.019,
-          i >= 13 && i < 19 ? dark : steel,
-        ).pitch = Math.PI / 2 - a
-      }
+      part(x, 0.2545, 0.37, 0.35, 0.509, 0.4, steel).profile = 'pail'
       loose(r, start, 'bucket', x, 0, 0.37)
       r.solids.push({
         mobile: r.boxes[start].mobile,

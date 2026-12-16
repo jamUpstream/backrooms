@@ -72,9 +72,10 @@ export function propBody(spec: Loose, carpet: boolean) {
         for (const j of [-1, 1]) box(0.033, 0.26, 0.033, 0.13, 0.119 * i, 0.125 * j)
       break
     case 'clock':
-      drum(0.218, 0.218, 0.064, 0.032)
-      box(0.046, 1.34, 0.046, 0.734)
-      box(0.48, 0.48, 0.18, 1.61)
+      // Match the plinth, recessed waist and overhanging clock hood.
+      box(0.436, 0.42, 0.31, 0.21)
+      box(0.31, 0.87, 0.21, 0.855)
+      box(0.446, 0.56, 0.258, 1.57)
       break
     case 'birdhouse':
       box(0.45, 0.068, 0.413, 0.034)

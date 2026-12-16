@@ -84,7 +84,6 @@ const custom = {
   bend: 3,
   crt: 4,
   handset: 5,
-  wellington: 6,
   padded: 7,
   rubberBall: 8,
   cap: 11,

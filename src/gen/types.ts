@@ -94,6 +94,11 @@ export const furnishingNames = [
   'gateMotor',
   'gateArm',
   'charger',
+  'longcase',
+  'birdhouse',
+  'leftBoot',
+  'rightBoot',
+  'pail',
 ] as const
 export const propNames = [
   'slide',
@@ -142,7 +147,6 @@ export interface Box extends Rect {
     | 'bend'
     | 'crt'
     | 'handset'
-    | 'wellington'
     | 'padded'
     | 'rubberBall'
     | 'cap'

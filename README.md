@@ -349,6 +349,19 @@ npm run build
 node qa/collectibles.mjs garage --garage
 ```
 
+### Misplaced objects
+
+Open **Dev > Rooms & props** to see **Grandfather clock**, **Clock dial**, **Rubber boots**, **Metal bucket** or **Birdhouse**. The room seed and loose object IDs are unchanged. The clock retains its 1.85 m height. Its collision shapes follow the new wooden plinth, waist and hood. The dial is stopped at 10:09 and the pendulum and weights stay still. Each boot moves independently. The bucket handle and birdhouse perch move with their respective bodies.
+
+The first command writes `output/models/Oddities.blend` and `output/models/Oddities.png`. The second rebuilds the five shared meshes, including one for each boot. The Chrome check captures each view with the flashlight off and on.
+
+```sh
+blender --background --factory-startup --python-exit-code 1 --python scripts/models/oddities.py
+blender --background --factory-startup --python-exit-code 1 --python scripts/models/oddities.py -- game
+npm run build
+node qa/collectibles.mjs oddities --oddities
+```
+
 ## Inside the project
 
 Built with strict TypeScript, Three.js, TSL, cannon-es, Web Audio and Vite. Geometry, materials, animation and sound are generated in code. The captures and audio samples in `docs/` are documentation only.
