@@ -99,6 +99,13 @@ export const furnishingNames = [
   'leftBoot',
   'rightBoot',
   'pail',
+  'poolSocket',
+  'poolTread',
+  'poolLight',
+  'poolGrate',
+  'bathBottle',
+  'soapCase',
+  'poolKeys',
 ] as const
 export const propNames = [
   'slide',

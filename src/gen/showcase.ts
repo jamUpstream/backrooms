@@ -1,3 +1,4 @@
+import { well } from '../water/layout'
 import { supply } from '../player/supplies'
 import { room } from './room'
 import { objects, oddityRoll } from './misplaced'
@@ -9,6 +10,13 @@ import { resolve } from '../player/player'
 export const exhibits = {
   television: ['Portable CRT', 0],
   consoleTV: ['Console TV', 0, 'lounge'],
+  deckRail: ['Pool ladder', 1],
+  poolTread: ['Submerged steps', 1],
+  poolLight: ['Underwater light', 1],
+  poolGrate: ['Drain grate', 1],
+  bathBottle: ['Lost bottle', 1],
+  soapCase: ['Soap case', 1],
+  poolKeys: ['Dropped keys', 1],
   cubicle: ['Cubicle desk', 2],
   typing: ['Typing desk', 7],
   telephone: ['Desk phone', 0],
@@ -79,7 +87,13 @@ const plans = {
   records: 'records',
 } as const
 
-function view(r: Room, key: Exhibit, seed: number, taken?: ReadonlySet<string>) {
+type ExhibitView = { x: number; z: number; yaw: number; pitch: number; diveY?: number }
+function view(
+  r: Room,
+  key: Exhibit,
+  seed: number,
+  taken?: ReadonlySet<string>,
+): ExhibitView | undefined {
   const baseX = r.x * SIZE,
     baseZ = r.z * SIZE
   const at = (x: number, z: number, yaw = 0, pitch = -0.14) => ({
@@ -97,6 +111,32 @@ function view(r: Room, key: Exhibit, seed: number, taken?: ReadonlySet<string>) 
     }
   }
   switch (key) {
+    case 'deckRail': {
+      // Stand on the shallow ledge beside the ladder.
+      return at(4.48, 0.69, 1.85, -0.62)
+    }
+    case 'poolTread':
+    case 'poolLight':
+    case 'poolGrate':
+    case 'bathBottle':
+    case 'soapCase':
+    case 'poolKeys': {
+      const b = r.boxes.find((o) => o.profile === key && (key !== 'poolGrate' || o.w === 1))
+      if (!b) return
+      const dive = (yaw: number, distance: number, rise: number, offset = 0) => ({
+        x: b.x + distance * Math.sin(yaw) + offset,
+        z: b.z + distance * Math.cos(yaw),
+        yaw,
+        pitch: Math.atan2(-rise, distance),
+        diveY: b.y + rise,
+      })
+      if (key === 'poolTread') return dive(0.51, 1.54, -0.28)
+      if (key === 'poolLight') return dive(b.a - 0.31, 1.19, 0.12)
+      if (key === 'poolGrate') return dive(-0.38, 1.11, 1.04)
+      // Keep small reflective items outside the centre of the flashlight beam.
+      if (key === 'poolKeys') return dive(0.08, 0.47, 0.33, 0.157)
+      return dive(0.14, 0.56, 0.34, 0.095)
+    }
     case 'battery':
     case 'almond': {
       const item = supply(seed, r)
@@ -326,6 +366,11 @@ export function locateExhibit(
     for (let i = -ring; i <= ring; i++)
       for (let j = -ring; j <= ring; j++) {
         if (Math.max(Math.abs(i), Math.abs(j)) !== ring || skip === i + ',' + j) continue
+        if (level === 1) {
+          // Still water keeps the camera clear of the current during a close-up.
+          const basin = well(seed, level, storey, i, j)
+          if (!basin || basin.code & 2) continue
+        }
         if (isOddity) {
           const n = oddityRoll(seed, level, i, j)
           if (n % 100 >= 19 || objects[(n >>> 9) % objects.length] !== oddity) continue

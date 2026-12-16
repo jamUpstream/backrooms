@@ -449,6 +449,7 @@ async function init() {
           area?: SpecialWing
           yaw?: number
           pitch?: number
+          diveY?: number
         }
       | undefined
   let level: Level = 0,
@@ -2263,6 +2264,13 @@ async function init() {
         player.finishPassage(false)
         travel = new Traversal()
         arrive(target, undefined, dest.area || player.developer ? 'debug' : undefined)
+        if (player.developer && dest.diveY !== undefined) {
+          const column = world.water.sample(player.x, player.z, dest.diveY, 0.24)
+          if (column.deep && dest.diveY >= column.floor + 0.26 && dest.diveY < column.top) {
+            swim.y = dest.diveY
+            swim.active = swim.diving = true
+          }
+        }
         if (previewFish) {
           const well = world.water.at(player.x, player.z)
           if (well) {

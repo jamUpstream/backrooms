@@ -92,6 +92,7 @@ export class Menu {
         z: number
         yaw?: number
         pitch?: number
+        diveY?: number
         hall?: boolean
         castle?: boolean
       },

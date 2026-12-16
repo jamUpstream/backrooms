@@ -362,6 +362,21 @@ npm run build
 node qa/collectibles.mjs oddities --oddities
 ```
 
+### Pool Rooms fittings
+
+Open **Dev > Rooms & props** and choose **Pool ladder** to stand on the shallow ledge. **Submerged steps**, **Underwater light**, **Drain grate**, **Lost bottle**, **Soap case** and **Dropped keys** start underwater in a basin without a current. Normal swimming and oxygen settings apply.
+
+The ladder rails still follow the generated depth, with flanged sockets and stays between the non-slip treads. The new light guards surround the existing luminous panels. Both drain sizes share one grate. The bottles, soap cases and changing room keys are scenery. The generator keeps the same random draws and shifts props to nearby clear tiles to avoid the raised lane paint, other objects and sunken desks.
+
+The first command writes `output/models/Pools.blend` and `output/models/Pools.png`. The second rebuilds seven shared game meshes. The browser check captures each view with the flashlight off and on.
+
+```sh
+blender --background --factory-startup --python-exit-code 1 --python scripts/models/pools.py
+blender --background --factory-startup --python-exit-code 1 --python scripts/models/pools.py -- game
+npm run build
+node qa/collectibles.mjs pools --pools
+```
+
 ## Inside the project
 
 Built with strict TypeScript, Three.js, TSL, cannon-es, Web Audio and Vite. Geometry, materials, animation and sound are generated in code. The captures and audio samples in `docs/` are documentation only.

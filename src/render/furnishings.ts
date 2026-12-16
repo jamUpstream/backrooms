@@ -53,6 +53,13 @@ import birdhouse from './models/BH-17.bin?url&inline'
 import leftBoot from './models/WL-32.bin?url&inline'
 import rightBoot from './models/WR-32.bin?url&inline'
 import pail from './models/ZB-36.bin?url&inline'
+import poolSocket from './models/PF-15.bin?url&inline'
+import poolTread from './models/PR-64.bin?url&inline'
+import poolLight from './models/PL-69.bin?url&inline'
+import poolGrate from './models/PG-10.bin?url&inline'
+import bathBottle from './models/PB-24.bin?url&inline'
+import soapCase from './models/SC-16.bin?url&inline'
+import poolKeys from './models/KR-12.bin?url&inline'
 import door from './models/LK-02.bin?url&inline'
 
 // Project each face in metres before normalization. Grain then travels
@@ -111,6 +118,14 @@ for (let i = 0; i < triangles.length; i += 3) {
 // references the wooden case so the aerials extend above its physics body.
 const card = model(drawer).scale(1 / 0.744, 1 / 0.305, 1 / 0.039)
 export const furnishings = {
+  // Socket and tread origins sit on the tubing axes. Light depth starts at the wall.
+  poolSocket: template(poolSocket, 0.154, 0.154, 0.026, 0),
+  poolTread: template(poolTread, 0.708, 0.052, 0.078, 0),
+  poolLight: template(poolLight, 0.69, 0.32, 0.153, 0),
+  poolGrate: template(poolGrate, 1, 0.08, 1),
+  bathBottle: template(bathBottle, 0.098, 0.098, 0.223),
+  soapCase: template(soapCase, 0.108, 0.062, 0.171),
+  poolKeys: template(poolKeys, 0.087, 0.007, 0.155),
   longcase: template(longcase, 0.446, 1.85, 0.31),
   birdhouse: template(birdhouse, 0.45, 1.714, 0.51),
   leftBoot: template(leftBoot, 0.14, 0.323, 0.268),
