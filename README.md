@@ -265,6 +265,21 @@ npm run build
 node qa/collectibles.mjs office --office
 ```
 
+### Waiting rooms and markets
+
+Open **Dev > Rooms & props** and choose **Soda machine**, **Water cooler** or **Basket cart**. These are scenery. The machine and cooler do not dispense inventory items, and the cart stays parked.
+
+The VM-08 soda machine appears behind a bench in about two out of five eligible waiting rooms. The room seed determines the case colour and whether its sign lamp works. A short divider separates the compressor from the seating. The WC-19 cooler includes a ribbed bottle, two taps, a drip grate and a cup dispenser. The game uses tinted reflective surfaces for the bottle. Blender also renders partial transmission. The BC-02 cart carries two open baskets on a chrome frame and uses four instances of the CS-09 caster at the original axle positions.
+
+The first command builds `output/models/Retail.blend` and `Retail.png`. The second regenerates the four meshes in `src/render/models`. The Chrome preview captures each exhibit with the flashlight off and on. Set `TOUCH=1` and `GL=1` for touch emulation on WebGL 2.
+
+```sh
+blender --background --factory-startup --python-exit-code 1 --python scripts/models/retail.py
+blender --background --factory-startup --python-exit-code 1 --python scripts/models/retail.py -- game
+npm run build
+node qa/collectibles.mjs retail --retail
+```
+
 ## Inside the project
 
 Built with strict TypeScript, Three.js, TSL, cannon-es, Web Audio and Vite. Geometry, materials, animation and sound are generated in code. The captures and audio samples in `docs/` are documentation only.

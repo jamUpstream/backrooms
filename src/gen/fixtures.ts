@@ -8,49 +8,18 @@ const ivory = 0xe2d9b9,
   steel = 0x969c99,
   blue = 0x264c88
 
-// Apply one rigid transform after fitting all wheels, basket uprights and
-// the handle. Their contact points and the collision footprint move together.
+// Each caster turns with the frame. Its origin is the axle, 45.5 mm above the floor.
 export function trolley(r: Room, x: number, z: number, a: number) {
   const { part, tube } = builder(r)
-  const first = r.boxes.length
-  for (const s of [-1, 1]) {
-    const u = s * 0.229
-    tube(u, 0.153, 0, 0.025, 0.684, steel)
-    tube(u, 0.561, 0.312, 0.028, 0.839, steel, 'y')
-    tube(u, 0.454, -0.312, 0.027, 0.621, steel, 'y')
-    tube(0, 0.152, s * 0.312, 0.026, 0.465, steel, 'x')
-    for (const t of [-1, 1]) {
-      const v = 0.282 * t
-      tube(u, 0.0455, v, 0.091, 0.037, rubber, 'x')
-      tube(u, 0.0455, v, 0.056, 0.041, 0x636269, 'x')
-      tube(u, 0.0455, v, 0.024, 0.071, steel, 'x')
-      for (const j of [-1, 1]) part(u + j * 0.026, 0.082, v, 0.008, 0.091, 0.051, steel)
-      tube(u, 0.13, v, 0.066, 0.043, steel, 'y')
+  const c = Math.cos(a),
+    s = Math.sin(a)
+  part(x, 0.4975, z, 0.531, 0.995, 0.689, red, M.Plastic, false, true, a).profile = 'basketCart'
+  for (const u of [-0.229, 0.229])
+    for (const v of [-0.282, 0.282]) {
+      const wheel = tube(x + u * c + v * s, 0.0455, z + v * c - u * s, 0.091, 0.037, rubber, 'x')
+      wheel.a += a
+      wheel.profile = 'caster'
     }
-  }
-  tube(0, 0.972, 0.312, 0.03, 0.466, steel, 'x')
-  tube(0, 0.972, 0.312, 0.04, 0.37, red, 'x', M.Plastic)
-  for (const y of [0.179, 0.565]) {
-    part(0, y, 0, 0.44, 0.026, 0.608, red, M.Plastic)
-    for (const s of [-1, 1]) {
-      for (const h of [0.038, 0.228]) {
-        part(s * 0.213, y + h, 0, 0.022, 0.052, 0.612, red, M.Plastic)
-        part(0, y + h, s * 0.298, 0.438, 0.052, 0.022, red, M.Plastic)
-      }
-      for (let j = -8; j <= 8; j++)
-        part(s * 0.209, y + 0.127, j * 0.034, 0.012, 0.18, 0.014, red, M.Plastic)
-      for (let j = -5; j <= 5; j++)
-        part(j * 0.035, y + 0.127, s * 0.293, 0.014, 0.18, 0.012, red, M.Plastic)
-      tube(s * 0.216, y + 0.25, 0, 0.021, 0.614, red, 'z', M.Plastic)
-      tube(0, y + 0.25, s * 0.301, 0.021, 0.44, red, 'x', M.Plastic)
-    }
-  }
-  for (const b of r.boxes.slice(first)) {
-    const { x: u, z: v } = b
-    b.x = x + u * Math.cos(a) + v * Math.sin(a)
-    b.z = z + v * Math.cos(a) - u * Math.sin(a)
-    b.a += a
-  }
   r.solids.push({ x, z, w: 0.531, d: 0.689, a, h: 0.99, prop: true })
 }
 
@@ -102,29 +71,37 @@ export function checkout(r: Room, x: number, z: number) {
 }
 
 export function cooler(r: Room, x: number, z: number) {
-  const { part, tube } = builder(r)
+  const { part } = builder(r)
+  // Body-centred model, with a side-mounted dispenser and a projecting drip tray.
+  part(x, 0.74, z, 0.395, 1.48, 0.402, ivory, M.Plastic).profile = 'waterCooler'
   r.solids.push({ x: x + 0.037, z: z + 0.024, w: 0.521, d: 0.448, h: 1.48, a: 0, prop: true })
-  part(x, 0.047, z, 0.345, 0.094, 0.352, rubber)
-  part(x, 0.335, z, 0.386, 0.53, 0.388, ivory, M.Plastic)
-  part(x, 0.744, z - 0.077, 0.386, 0.316, 0.234, ivory, M.Plastic)
-  for (const s of [-1, 1]) {
-    part(x + s * 0.169, 0.738, z + 0.105, 0.048, 0.294, 0.168, ivory, M.Plastic)
-    tube(x + s * 0.071, 0.795, z + 0.085, 0.043, 0.12, steel)
-    tube(x + s * 0.071, 0.782, z + 0.134, 0.037, 0.086, ivory, 'y', M.Plastic)
-    part(x + s * 0.071, 0.828, z + 0.155, 0.041, 0.051, 0.019, s < 0 ? red : blue, M.Plastic)
+}
+
+export function vending(r: Room, x: number, z: number, code: number) {
+  const { part, glow, tube } = builder(r)
+  // Face away from the back of the second bench, towards the window seats.
+  // An aluminium-capped divider sits between the condenser and the bench.
+  const back = z + 0.501,
+    center = x - 0.19
+  part(center, 1.018, back, 2.36, 2.036, 0.066, 0x8e9c98, M.Fabric, true, false)
+  for (const edge of [-1, 1]) {
+    part(center + edge * 1.173, 1.02, back, 0.037, 2.04, 0.084, 0x545955)
+    part(center, 0.073, back + 0.035 * edge, 2.345, 0.146, 0.016, 0x373837)
   }
-  part(x, 0.598, z + 0.145, 0.304, 0.032, 0.184, 0xa49d8d, M.Plastic)
-  for (let i = -6; i <= 6; i++) part(x + i * 0.02, 0.615, z + 0.148, 0.009, 0.004, 0.142, rubber)
-  part(x, 0.959, z, 0.395, 0.157, 0.402, ivory, M.Plastic)
-  part(x, 0.989, z + 0.203, 0.12, 0.035, 0.007, 0x306173, M.Plastic)
-  tube(x, 1.044, z, 0.188, 0.04, rubber, 'y')
-  tube(x, 1.063, z, 0.106, 0.043, 0x1f506e, 'y', M.Plastic)
-  part(x, 1.266, z, 0.299, 0.428, 0.299, 0x45789b, M.Plastic).profile = 'jug'
-  for (const dy of [0.607, 0.931]) part(x + 0.215, dy, z, 0.076, 0.034, 0.068, steel)
-  tube(x + 0.257, 0.783, z, 0.098, 0.394, 0xb9b6aa, 'y', M.Plastic)
-  for (const y of [0.596, 0.971]) tube(x + 0.257, y, z, 0.105, 0.018, steel, 'y')
-  for (let i = 0; i < 7; i++)
-    tube(x + 0.257, 0.974 + i * 0.008, z, 0.086, 0.091, ivory, 'y', M.Plastic).profile = 'vessel'
+  part(center, 2.044, back, 2.393, 0.024, 0.087, 0x545955)
+  part(center, 0.963, back - 0.037, 2.34, 0.035, 0.012, 0x696e69)
+  // A surface outlet with a lead returning behind the cabinet.
+  const socket = x - 0.702
+  part(socket, 0.418, back - 0.042, 0.104, 0.157, 0.023, ivory, M.Plastic)
+  part(socket, 0.397, back - 0.072, 0.051, 0.055, 0.054, rubber, M.Plastic)
+  tube(socket, 0.311, back - 0.09, 0.014, 0.17, rubber, 'y')
+  tube(socket + 0.141, 0.23, back - 0.09, 0.014, 0.294, rubber, 'x')
+  tube(socket + 0.284, 0.23, back - 0.117, 0.014, 0.067, rubber)
+  const paint = [0x7d271d, 0x6d3928, 0x86271a][code % 3]
+  const body = part(x, 0.94, z, 1, 1.88, 0.84, paint, M.Metal, true, true, Math.PI)
+  body.prop = true
+  body.profile = 'sodaMachine'
+  if (code & 4) glow(x + 0.136, 1.796, z - 0.398, 0.583, 0.007, 0.026, 0.24, 0xffe6b4)
 }
 
 export function birthday(r: Room, x: number, z: number, rand: () => number) {

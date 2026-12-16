@@ -6,6 +6,7 @@
   checkout,
   trolley,
   cooler,
+  vending,
   valve,
 } from './fixtures'
 import { parcel } from './loose'
@@ -395,8 +396,12 @@ export function remnants(r: Room, seed: number) {
     wall(3.54, 2, 3.86, 0.18, 0xe1c571, M.Paper)
   } else if (r.scene === 'lounge' || r.scene === 'waiting') {
     const waiting = r.scene === 'waiting'
-    if (waiting) cooler(r, 7.14, 5.044)
-    else floorLamp(r, 2.012, 3.178, rng() < 0.5 ? 0xdbb370 : 0xcc8d48)
+    if (waiting) {
+      cooler(r, 7.14, 5.044)
+      // Independent hash bits keep the existing room and seating rolls unchanged.
+      const code = n >>> 15
+      if (code % 5 < 2 && h >= 2.12) vending(r, 8.66, 5.92, code)
+    } else floorLamp(r, 2.012, 3.178, rng() < 0.5 ? 0xdbb370 : 0xcc8d48)
     const cloth = waiting ? 0x496063 : 0x815236
     for (const x of [3.53, 8.47]) {
       wall(x, 2.103, 3.91, 0.147, waiting ? 0xb2b6b6 : 0xd6b583, waiting ? M.Plastic : M.Brocade)

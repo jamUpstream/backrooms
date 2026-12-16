@@ -693,8 +693,7 @@ export class View {
             profile === 'chairSpine' ||
             profile === 'bell' ||
             profile === 'slide' ||
-            profile === 'barrel' ||
-            profile === 'jug'
+            profile === 'barrel'
             ? -5
             : kind === 8
               ? -1

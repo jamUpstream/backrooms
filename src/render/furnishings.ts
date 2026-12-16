@@ -12,6 +12,10 @@ import desk from './models/DS-26.bin?url&inline'
 import pedestal from './models/PD-03.bin?url&inline'
 import cabinet from './models/FC-05.bin?url&inline'
 import drawer from './models/FD-01.bin?url&inline'
+import cooler from './models/WC-19.bin?url&inline'
+import basket from './models/BC-02.bin?url&inline'
+import caster from './models/CS-09.bin?url&inline'
+import soda from './models/VM-08.bin?url&inline'
 import door from './models/LK-02.bin?url&inline'
 
 // Project each face in metres before normalization. Grain then travels
@@ -61,6 +65,10 @@ for (let i = 0; i < triangles.length; i += 3) {
 // references the wooden case so the aerials extend above its physics body.
 const card = model(drawer).scale(1 / 0.744, 1 / 0.305, 1 / 0.039)
 export const furnishings = {
+  waterCooler: template(cooler, 0.395, 1.48, 0.402),
+  basketCart: template(basket, 0.531, 0.995, 0.689),
+  caster: template(caster, 0.091, 0.091, 0.037),
+  sodaMachine: template(soda, 1, 1.88, 0.84),
   tubeTV: template(tv, 0.652, 0.495, 0.425),
   desktopCRT: template(terminal, 0.448, 0.569, 0.453),
   cubicleTop: template(counter, 2.36, 0.058, 0.88),

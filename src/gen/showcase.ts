@@ -30,6 +30,7 @@ export const exhibits = {
   lockerAisle: ['Opposite lockers', 0, 'storage'],
   truck: ['Hand truck', 0, 'storage'],
   waiting: ['Waiting room', 2, 'waiting'],
+  vending: ['Soda machine', 2, 'waiting'],
   cooler: ['Water cooler', 2, 'waiting'],
   tunnel: ['Road tunnel', 4, 'tunnel'],
   intercom: ['Intercom', 4, 'tunnel'],
@@ -119,8 +120,12 @@ function view(r: Room, key: Exhibit, seed: number, taken?: ReadonlySet<string>) 
       return at(6.09, 10.37, -0.85, -0.57)
     case 'till':
       return at(5.55, 9.87, 0.78, -0.43)
+    case 'vending': {
+      const b = r.boxes.find((q) => q.profile === 'sodaMachine')
+      return b && face(b.x, b.z, b.a - 0.28, 2.07, 1.02)
+    }
     case 'cooler':
-      return at(6.54, 6.62, -0.365, -0.42)
+      return at(7.53, 6.005, 0.357, -0.635)
     case 'valve':
       return at(3.54, 7.24, 0.34, -0.31)
     case 'tunnel':

@@ -65,18 +65,22 @@ try {
   await p.waitForSelector(mobile ? '#touchHud[data-mode=play]' : '#hud:visible')
   await p.waitForFunction(() => !document.querySelector('canvas[aria-busy=true]'))
   await p.waitForTimeout(2600)
+  const retail = process.argv.includes('--retail')
   const office = process.argv.includes('--office')
-  if (office || process.argv.includes('--furniture')) {
-    const exhibits = office
-      ? ['television', 'consoleTV', 'records', 'terminal', 'typing', 'cubicle']
-      : ['chair', 'parcels', 'truck', 'chairs', 'crates', 'storage', 'lockerAisle']
+  if (retail || office || process.argv.includes('--furniture')) {
+    const exhibits = retail
+      ? ['vending', 'cooler', 'cart']
+      : office
+        ? ['television', 'consoleTV', 'records', 'terminal', 'typing', 'cubicle']
+        : ['chair', 'parcels', 'truck', 'chairs', 'crates', 'storage', 'lockerAisle']
     for (const [i, name] of exhibits.entries()) {
       await dev(i === 0)
       await act('[data-exhibit="' + name + '"]')
       await p.waitForSelector('#developer', { state: 'hidden' })
       await p.waitForFunction(() => !document.querySelector('canvas[aria-busy=true]'))
+      if (retail) await p.waitForSelector('#runNotice', { state: 'hidden' })
       await shot(name)
-      if (office && name !== 'typing' && name !== 'cubicle') {
+      if (retail || (office && name !== 'typing' && name !== 'cubicle')) {
         await key('KeyF')
         await shot(name + '-lit')
         await key('KeyF')

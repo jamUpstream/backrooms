@@ -58,13 +58,16 @@ export const furnishingNames = [
   'pedestal',
   'fileCase',
   'fileDrawer',
+  'waterCooler',
+  'basketCart',
+  'caster',
+  'sodaMachine',
 ] as const
 export const propNames = [
   'slide',
   'net',
   'barrel',
   'rod',
-  'jug',
   'cake',
   'cloth',
   'shade',
