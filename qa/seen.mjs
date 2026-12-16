@@ -106,6 +106,13 @@ window.seen={
    }
    return [site.x,site.y,site.z,cam.x,cam.z,scale]
  },
+ detail(){
+   const e=pinned, k=e.species
+   const a=e.site
+   const c=local(a,a.yaw,.39,-.92)
+   Object.assign(player,c,{yaw:heading(c,local(a,a.yaw,k==='peeker'?-.125:.02,0)),
+     pitch:Math.atan2(a.y+(k==='peeker'?0:.075)-1.68-floor(field(),c),1.06)})
+ },
  live(){
    const e=pinned
    e.test=undefined;e.age=0;e.quiet=0;e.seen=false;e.blinked=false;e.countdown=.12
@@ -182,6 +189,7 @@ const server = await preview({ build: { outDir }, preview: { host: '127.0.0.1', 
 const browser = await chromium.launch({ channel: 'chrome' })
 const errors = [],
   report = []
+const portraits = process.argv.includes('--portraits')
 const bench = process.argv[2]?.startsWith('bench')
 const smoke = process.argv[2]?.startsWith('smoke')
 const kinds = [
@@ -242,15 +250,15 @@ try {
       n.dispatchEvent(new Event('input', { bubbles: true }))
       n.dispatchEvent(new Event('change', { bubbles: true }))
     }, state)
-  for (const level of bench || smoke ? [0] : [0, 7, 3, 9, 12]) {
-    if (level !== 0) await p.evaluate((l) => window.seen.go(l), level)
+  for (const level of portraits ? [7, 0, 3, 12] : bench || smoke ? [0] : [0, 7, 3, 9, 12]) {
+    if (portraits || level !== 0) await p.evaluate((l) => window.seen.go(l), level)
     await p.waitForFunction(() => window.seen.ready())
     await p.waitForTimeout(660)
     if (level === 9) {
       await contact('stretch')
       continue
     }
-    for (const k of bench ? [] : smoke ? ['skipper'] : kinds) {
+    for (const k of portraits ? ['peeker', 'gripper'] : bench ? [] : smoke ? ['skipper'] : kinds) {
       try {
         await p.evaluate((k) => window.seen.setup(k), k)
         await p.waitForFunction(() => window.seen.streamed(), null, { timeout: 15000 })
@@ -258,6 +266,14 @@ try {
         await p.waitForTimeout(k === 'under' ? 850 : 360)
         const entry = { level, k, site, held: await frame() }
         await shoot(level + '-' + k)
+        if (portraits) {
+          await p.evaluate(() => window.seen.detail())
+          await p.waitForTimeout(660)
+          await shoot(level + '-' + k + '-detail')
+          report.push(entry)
+          console.log(level, k, 'detail')
+          continue
+        }
         await p.evaluate(() => window.seen.live())
         await p.waitForTimeout(k === 'gripper' ? 2150 : k === 'stretch' ? 680 : 520)
         entry.live = await frame()
@@ -268,6 +284,7 @@ try {
         report.push({ level, k, error: e.message })
       }
     }
+    if (portraits) continue
     if (level === 0 && !smoke) {
       await p.waitForFunction(() => window.seen.streamed())
       await p.waitForTimeout(2100)

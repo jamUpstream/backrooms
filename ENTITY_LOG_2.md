@@ -16,6 +16,9 @@ node qa/seen.mjs final
 node qa/seen-sheet.mjs final
 node qa/seen.mjs bench-final
 node qa/seen.mjs smoke-final --gl
+node qa/seen.mjs portraits --portraits
+node qa/seen-sheet.mjs portraits --portraits
+node qa/seen.mjs portraits-gl --portraits --gl
 node qa/optics.mjs
 ```
 
@@ -50,3 +53,14 @@ The review uses Playwright and an isolated Vite build. It moves the camera to ge
 - The full review averaged 184.1 FPS with a 9.5 ms 95th percentile and a 27.9 ms insertion interval. Added bounded first-time mesh uploads for simultaneous arrivals. The standalone test confirmed six visible groups and averaged 181.0 FPS, 10.0 ms at the 95th percentile, 31.0 ms worst, 27.6 ms on insertion and 7.6 ms on removal. The average clears 60 FPS. The hitch-free condition failed.
 - Tiny figures and silhouettes against dark arches can be difficult to distinguish. A close view can expose the narrow drape behind a corner. The low face can look like a dark lump in daylight. The missing surface is easiest to read during its repair. Contact shadows are approximations. The Stretch's final approach depends heavily on hearing or captions.
 - The tests cover generated geometry, rig lengths, pin stability and rendered bounds. They cannot establish every seed, terrain slope, animated prop collision or camera angle. The burst-envelope test measures scheduling and intensity. It does not certify display luminance or photosensitivity safety. Off bypasses entity simulation and removes the cast. A literal zero GPU cost was not measured.
+
+## Model revision · 16 December 2026
+
+[Compare the Peeker and Gripper](docs/screenshots/corner-entities.jpg). An original ImageGen study informed the proportions, lighting and poses. All in-game geometry, skin variation and animation come from code. The preview holds each actor in place and selects a Gripper with a face. The close views at about one metre bypass the usual withdrawal distance.
+
+- **Round 1.** Examined the two models at approach distance and close up in the offices, Yellow Rooms, parking garage and Motion. Flashlight glare flattened the hands. The neck and shoulder read as a thin post. Darkened the skin, broadened the shoulders and bent the neck behind the edge.
+- **Round 2.** Stopped the run when the shoulder changes conflicted with the existing mantle method and overflowed the vertex buffer. Separated the methods. The bone test also found that the thumb could overextend. Adjusted the segment lengths and checked the full grip cycle again.
+- **Round 3.** The hunched poses and asymmetrical face were easier to read. A nail in the garage stretched back to the corner. The renderer now presses skin against the nearest wall plane. Added a triangle check over 48 poses and a test for repeatable face geometry and gaze changes.
+- **Final check.** Captured both distances in all four settings in Chrome on WebGPU and WebGL. Both runs completed without browser errors. Repeated the full 36-scene WebGPU review, including the Leaning One's coat, the Stretch's ribbed torso, the low face, the Skipper's wrapped head and the Static Walker's uneven panels. Both recovery checks and all six tier selections completed. All 270 tests, type checking and the production build passed. Vite still warns about bundle size.
+- **Performance.** The same Medium six-actor benchmark averaged 163.1 FPS. The 95th percentile was 12.9 ms, the insertion interval was 28.0 ms and the first interval after removal was 5.3 ms. A hitch on simultaneous arrival remains possible.
+- **Remaining visual limits.** In a close flashlight beam the hand can look angular and the Peeker's hair can break into thin dashes on WebGL. The shadow beneath each finger approximates contact with a soft projected shape. Without the flashlight the Peeker's eye can be hard to see against the Yellow Rooms wallpaper.

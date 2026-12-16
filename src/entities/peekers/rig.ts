@@ -13,6 +13,7 @@ export type Rig = {
   face?: Joint
   palms: Joint[]
   tips: Joint[]
+  digits?: Joint[][]
   feet: Joint[]
   chest?: Joint
 }
@@ -45,35 +46,51 @@ export function grip(t: number, face: boolean) {
   const pulse = Math.sin(t * 2.3) * 0.018
   const root = j(-0.235, 0.135, 0.485)
   const { rig, bend, link } = skeleton(root)
-  const wrist = bend(root, j(-0.078, 0.01, 0.162), 0.324, j(-1, -0.6 + pulse * 4, 0), 0.065, 0.033)
-  const palm = link(wrist, j(-0.04, 0, 0.062), 0.035, 0.04)
+  const wrist = bend(
+    root,
+    j(-0.131, -0.129, 0.164),
+    0.321,
+    j(-0.6, -1.25 + pulse * 5, 0),
+    0.061,
+    0.034,
+  )
+  const palm = link(wrist, j(-0.04, 0, 0.062), 0.034, 0.04)
   rig.palms.push(palm)
-  for (let i = 0; i < 5; i++) {
-    const y = (i - 2) * 0.033
-    const base = link(palm, j(-0.036, y, 0.047), 0.024, 0.018, 'finger')
-    const knuckle = link(base, j(-0.029, y, -0.029), 0.017, 0.016, 'finger')
-    const span = [0.087, 0.147, 0.178, 0.159, 0.126][i]
-    const pad = j(span, y + (i - 2) * 0.012 + (i === 0 ? -0.039 : 0), -0.012)
-    const angle = 0.31 + pulse * 5 + 0.13 * Math.cos(i + t * 1.8)
+  rig.digits = []
+  // The thumb opposes four staggered fingers. Only the middle joints move
+  // under load, so the pads never skate down the vertical face.
+  const pins = [
+    [0.122, -0.196, -0.102, 0.083, 0.092],
+    [0.208, -0.082, -0.042, 0.101, 0.106],
+    [0.272, 0.018, 0.012, 0.116, 0.125],
+    [0.247, 0.111, 0.062, 0.123, 0.118],
+    [0.17, 0.199, 0.106, 0.097, 0.094],
+  ]
+  for (const [i, [x, dy, y, length, distal]] of pins.entries()) {
+    const thumb = i === 0
+    const base = link(palm, j(-0.047, y * 0.78, 0.049), 0.031, 0.023, 'finger')
+    const knuckle = link(base, j(-0.035, y, -0.038 + 0.01 * Math.sin(i)), 0.024, 0.022, 'finger')
+    const pad = j(x, dy, -0.012)
+    const squeeze = 0.5 + 0.5 * Math.sin(t * 2.3 - i * 0.56)
+    const curl = (thumb ? 0.65 : 0.37) + 0.16 * squeeze + 0.045 * Math.cos(t * 5.2 - i)
+    const spread = [-1.12, -0.64, -0.025, 0.46, 0.8][i]
+    const span = length * Math.cos(curl)
     const middle = link(
       knuckle,
-      j(knuckle.x + 0.062 * Math.cos(angle), y, knuckle.z - 0.062 * Math.sin(angle)),
+      j(
+        knuckle.x + span * Math.cos(spread),
+        y + span * Math.sin(spread),
+        knuckle.z - length * Math.sin(curl),
+      ),
+      0.021,
       0.016,
-      0.014,
       'finger',
     )
-    bend(
-      middle,
-      pad,
-      [0.064, 0.072, 0.084, 0.076, 0.062][i],
-      j(0, 0.13, -1),
-      0.014,
-      0.012,
-      'finger',
-    )
+    bend(middle, pad, distal, j(0, [-0.21, -0.9, 0.54, 0.69, 0.74][i], -1), 0.017, 0.012, 'finger')
+    rig.digits.push([base, knuckle, middle, rig.bones[rig.bones.length - 1].a, pad])
     rig.tips.push(pad)
   }
-  if (face) rig.face = bend(root, j(-0.121, 0.28, 0.079 + pulse), 0.28, j(-1, 1, 0), 0.077, 0.068)
+  if (face) rig.face = bend(root, j(-0.146, 0.306, 0.106 + pulse), 0.28, j(-1, 1, 0), 0.077, 0.068)
   return rig
 }
 export function peeking(f: number, low: boolean) {

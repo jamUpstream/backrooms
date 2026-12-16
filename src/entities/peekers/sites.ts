@@ -117,7 +117,7 @@ export function anchors(f: Field, k: Species, s: number, b: Rect) {
       continue
     const w = i % 2 ? b.d : b.w,
       d = i % 2 ? b.w : b.d
-    if (!low && (w < 0.22 * s || d < 0.118 * s)) continue
+    if (!low && (w < (k === 'gripper' ? 0.32 : 0.22) * s || d < 0.118 * s)) continue
     const yaw = b.a + (i * Math.PI) / 2
     const q = local(b, yaw, low ? 0 : -w / 2, -d / 2)
     const base = motion ? y : floor(f, q)

@@ -11,11 +11,13 @@ import { village } from '../stopmotion/models'
 import { fault } from './signal'
 
 const screen = new T.Vector3()
+const press = new T.Matrix4()
 class Shape {
   group = new T.Group()
   body?: Body
   shade?: T.Mesh<T.PlaneGeometry, T.MeshBasicMaterial>
   patch?: T.Mesh<T.PlaneGeometry, T.MeshBasicMaterial>
+  private fingerShade?: T.InstancedMesh<T.PlaneGeometry, T.MeshBasicMaterial>
   private last = -1
   private material?: T.MeshBasicNodeMaterial
   reusable(view: View) {
@@ -27,7 +29,7 @@ class Shape {
   }
   constructor(
     public e: Appearance,
-    view: View,
+    private view: View,
     world: World,
     motion: Motion | undefined,
     shadow: T.Texture,
@@ -118,8 +120,7 @@ class Shape {
       (e.seed % 23)
     this.group.visible = e.reveal * e.reveal * (3 - 2 * e.reveal) > 0.06
     if (!this.group.visible || this.last === frame) return
-    if (k === 'peeker' && e.reveal === 1 && this.last === -2) return
-    this.last = k === 'peeker' && e.reveal === 1 ? -2 : frame
+    this.last = frame
     if (this.patch) {
       this.patch.material.opacity = 0.81 * e.reveal
       this.patch.geometry.setDrawRange(0, 3 * Math.ceil(80 * e.reveal))
@@ -133,8 +134,46 @@ class Shape {
         : k === 'gripper'
           ? grip(t, e.seed % 2 === 0)
           : walker(e.stride / s, t, k === 'leaning' ? 0.16 * f : 0)
-    this.body.sighting(e, rig, nav, motion, t, power, artifacts)
+    this.body.sighting(e, rig, nav, motion, t, power, artifacts, this.view.camera.position)
     const shadow = this.shade!
+    if (this.fingerShade) this.fingerShade.visible = !!rig.digits
+    if (rig.digits) {
+      // Project the bent fingers onto the front face. Occlusion is narrow at
+      // the pinned tips and softens with distance from the contact plane.
+      if (!this.fingerShade) {
+        const material = shadow.material.clone()
+        material.opacity = 0.47
+        const pads = (this.fingerShade = new T.InstancedMesh(new T.PlaneGeometry(), material, 15))
+        pads.frustumCulled = false
+        this.group.add(pads)
+      }
+      const pads = this.fingerShade
+      pads.rotation.y = e.yaw
+      pads.position.set(e.x, e.site.y, e.z)
+      pads.scale.setScalar(s)
+      let n = 0
+      for (const digit of rig.digits) {
+        for (let i = 1; i <= 3; i++) {
+          const a = digit[i],
+            b = digit[i + 1],
+            rise = (a.z + b.z) * 0.5
+          const x = Math.max(0.016, a.x),
+            dx = b.x - x,
+            dy = b.y - a.y
+          const width = 0.066 - rise * 0.63
+          const span = Math.hypot(dx, dy) * 1.32 + width * 0.6
+          const angle = Math.atan2(dy, dx)
+          press.makeRotationZ(angle)
+          press.elements[0] *= span
+          press.elements[1] *= span
+          press.elements[4] *= width
+          press.elements[5] *= width
+          press.setPosition((x + b.x) * 0.5, (a.y + b.y) * 0.5 + 0.38 * rise, -0.003)
+          pads.setMatrixAt(n++, press)
+        }
+      }
+      pads.instanceMatrix.needsUpdate = true
+    }
     shadow.material.opacity = 0.72 * f
     if (k === 'gripper' || k === 'peeker') {
       shadow.position.set(
@@ -158,6 +197,7 @@ class Shape {
         obj.dispose()
       }
     })
+    this.fingerShade?.material.dispose()
     this.shade?.material.dispose()
     this.patch?.material.dispose()
   }

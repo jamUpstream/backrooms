@@ -76,3 +76,54 @@ it('measures rendered vertex envelopes, actual finger pads and temple contact at
     b.dispose()
   }
 }, 15000)
+
+it('keeps nail triangles near their pinned pads throughout a squeeze', () => {
+  const group = new Group()
+  const e = new Appearance('gripper', { x: 0, z: 0, y: 1.51, yaw: 0 }, 8462, 1)
+  e.reveal = 1
+  const body = new Body(e, group, material)
+  const geo = (group.children[0] as Mesh).geometry
+  const pos = geo.getAttribute('position')
+  const indices = geo.index!
+  for (let frame = 0; frame < 48; frame++) {
+    const t = frame / 12
+    const rig = grip(t, true)
+    body.sighting(e, rig, nav, false, t, 0, 1, { x: 1.48, y: 1.66, z: -3.16 })
+    const checked = new Set<number>()
+    for (let i = 0; i < geo.drawRange.count; i++) {
+      const id = indices.getX(i)
+      const x = pos.getX(id),
+        y = pos.getY(id)
+      if (x < 0.08 || Math.abs(y) > 0.23 || Math.abs(pos.getZ(id)) > 0.004) continue
+      const finger = rig.tips.findIndex((p) => Math.hypot(x - p.x, y - p.y) < 0.04)
+      if (finger < 0) throw Error('Unexpected contact outside the fingertip')
+      checked.add(finger)
+      // A nail projected onto the wrong wall stretches back across the whole hand.
+      const next = indices.getX(i % 3 === 2 ? i - 2 : i + 1)
+      if (Math.abs(x - pos.getX(next)) > 0.055) throw Error('Stretched nail triangle')
+    }
+    expect(checked.size).toBe(5)
+  }
+  body.dispose()
+})
+
+it('reproduces a seeded face and tracks a moving viewer on a reused mesh', () => {
+  const group = new Group()
+  const body = new Body(
+    new Appearance('peeker', { x: 0, z: 0, y: 1.51, yaw: 0 }, 42, 1),
+    group,
+    material,
+  )
+  const pos = (group.children[0] as Mesh).geometry.getAttribute('position') as BufferAttribute
+  function render(seed: number, x: number) {
+    const e = new Appearance('peeker', { x: 0, z: 0, y: 1.51, yaw: 0 }, seed, 1)
+    e.reveal = 1
+    body.sighting(e, peeking(1, false), nav, false, 2, 0, 1, { x, y: 1.6, z: -3 })
+    return pos.array.slice(0, pos.updateRanges[0].count)
+  }
+  const original = render(42, 1)
+  expect(render(42, 4)).not.toEqual(original)
+  expect(render(43, 1)).not.toEqual(original)
+  expect(render(42, 1)).toEqual(original)
+  body.dispose()
+})

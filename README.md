@@ -23,8 +23,8 @@ A falling tone, a breath or a dry scrape can give away a hiding place. Use **Esc
 | Encounter | What to watch for |
 | --- | --- |
 | The Leaning One | A blank face and long arms at the far end of a corridor. Walking toward it or watching it for about three seconds ends the sighting. It disappears by 12 m. |
-| The Peeker | A face slips around a vertical edge. Look at it directly to make it withdraw. |
-| The Gripper | Five fingers curl around a corner. A second scrape can follow the first. A two-second stare or approaching within 3 m makes it let go. |
+| The Peeker | A tilted face slips around a vertical edge. Its one visible eye follows you. Look at it directly to make it withdraw. |
+| The Gripper | Five long fingers tighten against the wall in sequence. Sometimes a face with sealed eyes appears above the hand. A two-second stare or approaching within 3 m makes it let go. |
 | The Underneath | A brief interruption beneath a desk, at a door slit or under furniture and vehicles in Motion. |
 | The Stretch | In darkness, face it to stop it. Find light or hold a flashlight on its face for 2.3 seconds to drive it back. It fades from sight between 10 and 7 m. Listen for footsteps and close breathing. |
 | The Skipper | A crushed, repeating sound precedes each jump by 0.38 seconds. The flashlight slows it. Stay hidden or break sight for 3.4 seconds to shake it. |
@@ -35,6 +35,8 @@ A falling tone, a breath or a dry scrape can give away a hiding place. Use **Esc
 **Access > Reduce glitch and flashing** steadies lights, suppresses catch flashes and leaves 16% of the normal glitch envelope. **Reduce flicker** suppresses glitches and screen scares altogether. The new warning appears once per browser profile when storage is available. The choice of flicker reduction remains available at launch. Enable sound captions for directional cues.
 
 ### Placement and testing
+
+[Compare the Peeker and Gripper in four settings](docs/screenshots/corner-entities.jpg) or [see all nine encounters](docs/screenshots/entities-9.jpg). The close-ups use held poses for inspection. The game builds both heads from a seeded mesh with recessed sockets and uneven skin. The Peeker turns its head within a limited arc, then tracks with the pupil. The Gripper braces its thumb below the fingers. Each fingertip stays fixed as the middle joints bend. The wider hand needs 32 cm of clear wall per unit of scale. Motion steps the poses at 12 frames per second.
 
 - The new director has its own random stream. The seed, floor, loaded geometry, player path and tick sequence determine the result. Attempts begin after 5 seconds for visitors and 24 for threats. A failed search retries later. Successful visitor attempts use intervals around 41, 21 or 10 seconds by difficulty. The new family caps at four visitors and one hunter, alongside the existing cast.
 - Natural spawns start outside the camera cone, with 25 m for threats and 4 m for visitors except hands and low gaps. Hunters require a route and a way out. Continued contact for 0.66 seconds triggers the existing recovery. The regular refuge search checks both families and grants 30 seconds of mercy. Motion keeps its return to the originating world.
