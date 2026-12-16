@@ -45,8 +45,11 @@ export function excavate(r: Room, w: Well) {
       glow(6 + 4.68 * side, base - 0.78, z, 0.032, 0.21, 0.56, 1.54, w.pool ? 0x90fbff : 0xc7a761)
     }
     tube(3 + 0.32 * side, bed + span / 2 + 0.31, 1.43, 0.057, span + 0.62, 0x859595, 'y')
-    for (const end of [base + 0.59, bed + 0.2])
+    for (const end of [base + 0.59, bed + 0.2]) {
       tube(3 + 0.32 * side, end, 1.27, 0.055, 0.37, 0x859595)
+      tube(3 + 0.32 * side, end, 1.2, 0.134, 0.034, 0x4f605b)
+      tube(3 + 0.32 * side, end, 1.43, 0.072, 0.078, 0xc1c7bc, 'y')
+    }
     for (const z of [3.4, 8.6]) {
       const y = r.h - 0.17
       part(6 + side * 2.8, y + 0.066, z, 2.13, 0.124, 0.52, 0x384848)
@@ -62,7 +65,10 @@ export function excavate(r: Room, w: Well) {
       )
     }
   }
-  for (let y = base - 0.16; y > bed + 0.02; y -= 0.32) tube(3, y, 1.43, 0.036, 0.66, 0x849490, 'x')
+  for (let y = base - 0.16; y > bed + 0.02; y -= 0.32) {
+    tube(3, y, 1.43, 0.036, 0.66, 0x849490, 'x')
+    tube(3, y, 1.43, 0.044, 0.45, 0x324541, 'x', M.Plastic)
+  }
   for (let k = 0; k < 3; k++) {
     const y = base - 0.32 * (k + 1)
     tile(6, (y + bed) / 2, 10.61 - 0.38 * k, 3.1, y - bed, 0.38)
@@ -74,10 +80,76 @@ export function excavate(r: Room, w: Well) {
   }
   part(8.8, bed + 0.02, 6, 0.96, 0.04, 0.96, 0x182121)
   for (let k = -5; k <= 5; k++) part(8.8 + k * 0.084, bed + 0.05, 6, 0.041, 0.028, 0.94, 0x56615d)
+  for (const side of [-1, 1]) {
+    part(8.8 + side * 0.47, bed + 0.054, 6, 0.062, 0.042, 1, 0x69736d)
+    part(8.8, bed + 0.054, 6 + side * 0.47, 0.88, 0.042, 0.062, 0x69736d)
+    for (const z of [5.56, 6, 6.44])
+      tube(8.8 + side * 0.47, bed + 0.08, z, 0.029, 0.015, 0x342d20, 'y', M.Rust)
+    part(8.8, bed + 0.041, 6 + side * 0.185, 0.904, 0.028, 0.042, 0x343d36)
+  }
   for (let k = 0; k < 8; k++) {
     const x = 2 + rng() * 1.8,
       z = 3 + rng() * 6
-    part(x, bed + 0.043, z, 0.11, 0.083, 0.24, 0x94885e, M.Plastic).a = rng() * 6
+    // Lost bottles, barred soap cases and a dropped key ring on the basin floor.
+    const a = rng() * 6
+    if (k % 3 === 0) {
+      const cap = k === 0 ? 0xb34c31 : 0x225052
+      tube(x, bed + 0.049, z, 0.096, 0.171, 0x97a796, 'z', M.Plastic).a = a
+      tube(x, bed + 0.049, z, 0.098, 0.088, cap, 'z', M.Plastic).a = a
+      tube(
+        x + 0.104 * Math.sin(a),
+        bed + 0.049,
+        z + 0.104 * Math.cos(a),
+        0.044,
+        0.044,
+        0xdbd8ac,
+        'z',
+        M.Plastic,
+      ).a = a
+      tube(
+        x + 0.128 * Math.sin(a),
+        bed + 0.049,
+        z + 0.128 * Math.cos(a),
+        0.051,
+        0.023,
+        cap,
+        'z',
+        M.Plastic,
+      ).a = a
+    } else if (k % 3 === 1) {
+      part(x, bed + 0.025, z, 0.105, 0.048, 0.163, 0x54352a, M.Plastic).a = a
+      part(x, bed + 0.055, z, 0.108, 0.018, 0.166, 0xb68e4b, M.Plastic).a = a
+      for (let m = -2; m <= 2; m++)
+        part(
+          x + 0.022 * m * Math.sin(a),
+          bed + 0.064,
+          z + 0.022 * m * Math.cos(a),
+          0.08,
+          0.002,
+          0.009,
+          0x473f29,
+        ).a = a
+    } else {
+      tube(x, bed + 0.01, z, 0.058, 0.009, 0xb19054, 'y')
+      part(
+        x + 0.046 * Math.sin(a),
+        bed + 0.01,
+        z + 0.046 * Math.cos(a),
+        0.017,
+        0.009,
+        0.086,
+        0xa27a41,
+      ).a = a
+      part(
+        x + 0.081 * Math.sin(a),
+        bed + 0.01,
+        z + 0.081 * Math.cos(a),
+        0.032,
+        0.009,
+        0.013,
+        0xa27a41,
+      ).a = a
+    }
   }
   if (w.pool) {
     const hue = r.storey === -2 ? 0xbb382a : r.storey === 2 ? 0xef9a4a : 0x2f7181

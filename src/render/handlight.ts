@@ -19,7 +19,7 @@ export function handlight(scene: T.Scene) {
   }
   function turn(profile: number[][], tone: number) {
     const points = profile.map(([x, r]) => new T.Vector2(r, x))
-    add(new T.LatheGeometry(points, 64).rotateZ(-Math.PI / 2), tone)
+    add(new T.LatheGeometry(points, 96).rotateZ(-Math.PI / 2), tone)
   }
   const rubber = 0x282720,
     alloy = 0x53534e,
@@ -53,7 +53,7 @@ export function handlight(scene: T.Scene) {
   for (let i = 0; i < 39; i++) {
     const angle = (i * 2 * Math.PI) / 39
     add(
-      new T.CylinderGeometry(0.0015, 0.0015, 0.154, 8).rotateZ(Math.PI / 2),
+      new T.CylinderGeometry(0.0015, 0.0015, 0.154, 14).rotateZ(Math.PI / 2),
       0x3e3d33,
       -0.041,
       0.035 * Math.sin(angle),
@@ -94,6 +94,22 @@ export function handlight(scene: T.Scene) {
   add(new T.CylinderGeometry(0.012, 0.014, 0.01, 32), 0x27251f, 0.065, 0.042)
   add(new T.CylinderGeometry(0.009, 0.01, 0.004, 32), 0xc9912e, 0.065, 0.048)
   add(new T.CylinderGeometry(0.021, 0.019, 0.006, 32).rotateZ(-Math.PI / 2), rubber, -0.18)
+  // Lens gasket, concentric optics and recessed bezel fasteners.
+  for (const radius of [0.012, 0.028, 0.041, 0.044])
+    add(
+      new T.TorusGeometry(radius, 0.0007, 10, 72).rotateY(Math.PI / 2),
+      radius > 0.042 ? rubber : 0xead292,
+      0.158,
+    )
+  for (let i = 0; i < 8; i++) {
+    const angle = (i * Math.PI) / 4
+    const y = Math.sin(angle) * 0.048,
+      z = Math.cos(angle) * 0.048
+    add(new T.CylinderGeometry(0.002, 0.002, 0.0017, 20).rotateZ(-Math.PI / 2), trim, 0.16, y, z)
+    add(new T.BoxGeometry(0.0008, 0.0028, 0.0007).rotateX(angle), rubber, 0.161, y, z)
+  }
+  for (let i = 0; i < 7; i++)
+    add(new T.TorusGeometry(0.035, 0.00085, 8, 64).rotateY(Math.PI / 2), rubber, -0.111 + i * 0.023)
   const mat = new T.MeshBasicNodeMaterial()
   const normal = normalWorld.normalize()
   const half = cameraPosition

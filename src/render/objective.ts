@@ -3,17 +3,29 @@ import type { Plan } from '../objectives/plan'
 import { trails, same } from '../objectives/progress'
 import type { Floor } from '../save/schema'
 import { well, inside } from '../water/volumes'
-import { terrain } from '../gen/routes'
+import { stains } from './stains'
+import { equipment } from './equipment'
 
 export class ObjectiveView {
   group = new T.Group()
   private key = ''
+  private paint = new T.MeshBasicMaterial({ vertexColors: true })
+  private marks?: T.BufferGeometry
+  private models = new Map<Plan['kind'], T.BufferGeometry>()
   private geom = new T.BoxGeometry()
   private mat = new T.MeshBasicMaterial({ color: 0xffffff })
   private mesh?: T.InstancedMesh
   private at = new T.Object3D()
   private color = new T.Color()
-  update(plan: Plan, n: number, seed: number, p: Floor, hints: string, show: boolean) {
+  update(
+    plan: Plan,
+    n: number,
+    seed: number,
+    p: Floor,
+    hints: string,
+    show: boolean,
+    sealed = false,
+  ) {
     this.group.visible = show
     if (!show) return
     const key = [
@@ -25,6 +37,7 @@ export class ObjectiveView {
       p.level,
       p.storey,
       hints,
+      sealed,
     ].join('/')
     // A pedestal never joins the rigid-body simulation. If a batch was
     // removed or displaced, rebuild it from the checked room coordinates.
@@ -34,18 +47,20 @@ export class ObjectiveView {
         (this.mesh?.parent === this.group &&
           this.mesh.position.lengthSq() === 0 &&
           this.mesh.quaternion.w === 1 &&
-          this.mesh.count > 0))
+          (!same(plan.steps[n], p) || this.mesh.count > 0)))
     )
       return
     this.key = key
     if (this.mesh) {
+      this.marks?.dispose()
+      this.marks = undefined
       this.mesh.dispose()
       this.mesh = undefined
       this.group.clear()
     }
     const step = plan.steps[n]
     if (!step) return
-    const mesh = (this.mesh = new T.InstancedMesh(this.geom, this.mat, 1024))
+    const mesh = (this.mesh = new T.InstancedMesh(this.geom, this.mat, 48))
     this.group.add(mesh)
     let count = 0
     const block = (
@@ -58,7 +73,7 @@ export class ObjectiveView {
       c: number,
       a = 0,
     ) => {
-      if (count >= 1024) return
+      if (count >= 48) return
       this.at.position.set(x, y, z)
       this.at.scale.set(w, h, d)
       this.at.rotation.y = a
@@ -66,38 +81,28 @@ export class ObjectiveView {
       mesh.setMatrixAt(count, this.at.matrix)
       mesh.setColorAt(count++, this.color.setHex(c))
     }
-    if (hints !== 'None')
-      for (const route of trails(plan, n, p)) {
-        for (let i = 2; i < route.length - 2; i += hints === 'Clear' ? 10 : 19) {
-          const { x, z } = route[i],
-            end = route[i + 2]
-          const a = Math.atan2(end.x - x, end.z - z)
-          for (const k of [-1, 1]) {
-            const r = a + 0.6 * k
-            block(
-              x - Math.sin(r) * 0.085,
-              terrain(seed, p.level, x, z, p.storey) + 0.012,
-              z - Math.cos(r) * 0.085,
-              0.046,
-              0.008,
-              0.19,
-              k > 0 ? 0xb68b35 : 0xceab50,
-              r,
-            )
-          }
-        }
-      }
+    if (!sealed && hints !== 'None') {
+      this.marks = stains(seed, p, trails(plan, n, p), hints === 'Clear')
+      if (this.marks) mesh.add(new T.Mesh(this.marks, this.paint))
+    }
     if (same(step, p)) {
       const { x, z } = step
       const steel = 0x363831,
         ink = 0x181a17,
-        amber = 0xce8e32,
-        ivory = 0xd9ceb1
+        amber = 0xce8e32
       const b = (u: number, y: number, v: number, w: number, h: number, d: number, c: number) =>
         block(x + u, y, z + v, w, h, d, c)
       if (step.door) {
         b(0.625, 1.21, 0.134, 0.17, 0.35, 0.075, steel)
-        for (let j = 0; j < 3; j++) b(0.625, 1.32 - 0.055 * j, 0.177, 0.095, 0.024, 0.02, amber)
+        b(0.625, 1.21, 0.174, 0.147, 0.326, 0.009, 0x736d5e)
+        b(0.625, 1.25, 0.18, 0.112, 0.168, 0.012, ink)
+        for (let j = 0; j < 3; j++)
+          b(0.625, 1.305 - 0.055 * j, 0.188, 0.08, 0.024, 0.012, sealed ? 0xb2301b : 0x88d898)
+        for (const dx of [-0.06, 0.06])
+          for (const dy of [-0.145, 0.145])
+            b(0.625 + dx, 1.21 + dy, 0.18, 0.009, 0.009, 0.007, 0xd9cab1)
+        b(0.625, 1.102, 0.183, 0.112, 0.044, 0.018, ink)
+        b(sealed ? 0.59 : 0.66, 1.102, 0.21, 0.03, 0.035, 0.052, amber)
       } else {
         const pool = well(seed, p.level, p.storey, Math.floor(x / 12), Math.floor(z / 12))
         if (pool && inside(pool, x, z) < 4.8) {
@@ -109,42 +114,21 @@ export class ObjectiveView {
         b(0, 0.85, 0, 0.32, 0.046, 0.27, amber)
         b(0, 0.95, 0, 0.45, 0.07, 0.38, 0x615b4c)
         for (let i = 0; i < 5; i++) b(0, 0.34 + i * 0.048, 0.131, 0.22, 0.022, 0.012, ink)
-        if (plan.kind === 'Signal') {
-          b(0, 1.05, 0, 0.35, 0.13, 0.23, 0x722b1d)
-          for (const u of [-0.137, 0.137]) b(u, 1.15, -0.032, 0.09, 0.097, 0.118, ink)
-          b(0, 1.208, -0.038, 0.34, 0.052, 0.067, 0x292322)
-          for (let i = 0; i < 12; i++)
-            b(
-              ((i % 3) - 1) * 0.041,
-              1.121,
-              0.024 + Math.floor(i / 3) * 0.023,
-              0.03,
-              0.016,
-              0.017,
-              ivory,
-            )
-          b(0.122, 1.125, 0.066, 0.029, 0.016, 0.023, 0xffc567)
-        } else if (plan.kind === 'Deep descent') {
-          b(0, 1.085, 0, 0.21, 0.15, 0.014, ivory)
-          b(0, 1.117, 0.01, 0.21, 0.029, 0.008, ink)
-          b(-0.058, 1.055, 0.012, 0.052, 0.055, 0.01, amber)
-        } else {
-          for (let i = 0; i < 14; i++) {
-            const a = (i * Math.PI) / 7
-            block(
-              x + 0.049 * Math.cos(a),
-              1.13,
-              z + 0.049 * Math.sin(a),
-              0.024,
-              0.206,
-              0.021,
-              ivory,
-              -a,
-            )
-          }
-          for (const y of [1.015, 1.25]) b(0, y, 0, 0.12, 0.058, 0.12, amber)
-          b(0, 1.14, 0.057, 0.065, 0.051, 0.008, 0x942f22)
+        for (const side of [-1, 1]) {
+          b(0.146 * side, 0.49, 0.13, 0.014, 0.86, 0.016, 0x554f41)
+          for (const y of [0.21, 0.74, 0.9])
+            b(side * 0.122, y, 0.137, 0.012, 0.012, 0.008, 0xae9a72)
         }
+        let geometry = this.models.get(plan.kind)
+        if (!geometry) {
+          geometry = equipment(plan.kind)
+          this.models.set(plan.kind, geometry)
+        }
+        const item = new T.Mesh(geometry, this.paint)
+        const approach = step.path[Math.max(0, step.path.length - 5)]
+        item.rotation.y = Math.atan2(approach.x - x, approach.z - z) + 0.12
+        item.position.set(x, 0.985, z)
+        mesh.add(item)
       }
     }
     mesh.count = count

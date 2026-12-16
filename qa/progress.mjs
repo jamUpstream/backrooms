@@ -55,14 +55,16 @@ const arrive = async () => {
   await p.waitForFunction(
     () =>
       !document.querySelector('#hint').hidden &&
-      /Take |Answer |Open exit/.test(document.querySelector('#hint').textContent),
+      /Take |Answer |Open exit|Exit sealed/.test(document.querySelector('#hint').textContent),
     null,
     { timeout: 18000 },
   )
   await wait(800)
 }
 try {
-  p.setDefaultTimeout(13000)
+  p.setDefaultTimeout(45000)
+  if (process.env.GL)
+    await p.addInitScript(() => Object.defineProperty(navigator, 'gpu', { value: undefined }))
   await p.addInitScript(() => {
     localStorage.setItem('backrooms.intro', 'off')
     localStorage.setItem('backrooms.quality', 'Medium')
@@ -156,6 +158,46 @@ try {
     await press('Space')
     await wait(1300)
     console.log('step', j, (await snap()).task.step)
+    if (j === count) {
+      assert.match(await p.textContent('#hint'), /Exit sealed/)
+      await p.keyboard.down('Tab')
+      await show('brief')
+      assert.match(await p.textContent('#briefAction'), /Visit the remaining/)
+      await shot('locked')
+      await p.keyboard.up('Tab')
+      assert.equal(await p.isVisible('#brief'), false)
+      if (process.env.SURVEY) {
+        for (const [group, size] of Object.entries({
+          floors: 11,
+          poolFloors: 4,
+          otherFloors: 10,
+          wings: 9,
+        })) {
+          for (let i = 0; i < size; i++) {
+            await dev()
+            const button = p.locator('#' + group + ' button').nth(i)
+            console.log('Visiting', await button.textContent())
+            await button.click()
+            await p.waitForFunction(
+              () => !document.querySelector('canvas').hasAttribute('aria-busy'),
+            )
+            await wait(375)
+          }
+        }
+        await p.keyboard.down('Tab')
+        await show('brief')
+        await shot('ready')
+        assert.equal(await p.locator('#surveyProgress').evaluate((e) => e.value), 34)
+        await p.keyboard.up('Tab')
+        await dev()
+        await arrive()
+        assert.match(await p.textContent('#hint'), /Open exit/)
+        await press('Space')
+      } else {
+        await dev()
+        await click('completeStep')
+      }
+    }
   }
   await wait(8200)
   await shot('outside')

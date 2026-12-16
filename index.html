@@ -87,7 +87,15 @@
     <div id="pickup" hidden role="status">Press <kbd>F</kbd> to use flashlight</div>
     <aside id="hud" hidden>
       <div id="airReadout" hidden><span>AIR</span><progress id="airLevel" max="1" value="1"></progress></div>
+      <section id="brief" hidden>
+        <header>Current objective <span id="briefKind"></span></header>
+        <strong id="briefAction"></strong>
+        <div id="surveyCount"></div>
+        <progress id="surveyProgress" max="34"></progress>
+        <small id="briefNote"></small>
+      </section>
       <div id="tools">
+        <span id="tabPrompt"><kbd>Tab</kbd> Objective</span>
         <span id="fps" hidden></span
         ><button id="settings" aria-label="Open settings" title="Settings (Esc)">
           <svg viewBox="0 0 24 24">
@@ -296,7 +304,7 @@
             <div id="visited"></div>
           </div>
           <div class="settings-block">
-            <h2>Controls</h2>
+            <h2>Controls</h2><div class="tally">Current objective <kbd>Hold Tab</kbd></div>
             <dl>
               <div>
                 <dt>Walk / look</dt>
@@ -414,12 +422,12 @@
           <div id="developer" hidden>
           <div class="settings-block"><h2>Water</h2>
           <label>Location<select id="waterSite"><option value="1,-1">The Deep End</option><option value="1,0">Pool Rooms</option><option value="1,1">Sunlit Pools</option><option value="1,2">Tidal Arcade</option><option value="1,-2">Sanguine Reservoir</option><option value="3,0">Parking Garage</option><option value="4,0">Habitable Zone</option><option value="5,0">Pipe Dreams</option><option value="6,0">Electrical Station</option><option value="7,0">Abandoned Office</option></select></label>
-          <button id="waterJump">Go to water</button>
+          <div class="tools"><button id="waterJump">Go to water</button>
           <button id="spawnWater">Fill this room</button>
           <button id="surge">Force flood</button>
-          <button id="infiniteAir">Unlimited oxygen</button>
+          <button id="infiniteAir">Unlimited oxygen</button></div>
           <label>Specimen<select id="waterKind"><option value="drift">The Drift</option><option value="lurker">The Lurker</option><option value="undertow">The Undertow</option><option value="swimmer">The Long Swimmer</option></select></label>
-          <button id="showFish">Preview underwater</button></div>
+          <button class="small" id="showFish">Preview underwater</button></div>
           <div class="settings-block"><h2>Escape</h2>
           <label>Objective<select id="forceKind"><option>Fuse chain</option><option>Deep descent</option><option>Signal</option></select></label>
           <div class="tools"><button id="force">Start objective</button><button id="nextItem">Go to next item</button><button id="completeStep">Complete step</button><button id="wipe">Wipe autosave</button></div></div>

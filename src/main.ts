@@ -17,6 +17,7 @@ import { performanceSample } from './settings/pacing'
 import { Arrivals } from './sequences/arrival'
 import { arrivalLight } from './render/shade'
 import './ui/style.css'
+import './ui/recorder.css'
 import { assemble } from './sequences/motion'
 import { start } from './levels/motion/layout'
 import { Motion } from './render/stopmotion/motion'
@@ -72,6 +73,7 @@ import { journal } from './ui/menus/journal'
 import { caught as recordCatch, events, entry, once, observe } from './journal/book'
 import { Vector3 } from 'three/webgpu'
 import { generate, pick } from './objectives/plan'
+import { brief, survey } from './objectives/survey'
 import { advance, first, pocket, same } from './objectives/progress'
 import { ObjectiveView } from './render/objective'
 import { notice } from './ui/menus/archive'
@@ -1102,6 +1104,17 @@ async function init() {
     escaping = false
     setPocket()
   }
+  let lastSurveyBook = book,
+    lastCount = book.places.length,
+    status = survey(book)
+  function currentSurvey() {
+    if (lastSurveyBook !== book || lastCount !== book.places.length) {
+      lastSurveyBook = book
+      lastCount = book.places.length
+      status = survey(book)
+    }
+    return status
+  }
   function setPocket() {
     const carry = pocket(plan, task)
     el('pocket').textContent = carry.length ? 'Service pocket / ' + carry.join('  +  ') : ''
@@ -1135,11 +1148,16 @@ async function init() {
     const s = plan.steps[task.step]
     if (!s) return false
     if (s.door) {
+      if (currentSurvey().left) {
+        notice('Exit sealed. Check your journal for unvisited areas.', 3900)
+        return true
+      }
       if (!door || !outside) notice('The passage is opening. Stay near the door.', 2500)
       autoExit = true
       return true
     }
     const line = advance(plan, task)!
+    if (!card.hidden) updateBrief()
     const call = task.kind === 'Signal'
     if (call && 'speechSynthesis' in window && menu.volume > 0) {
       const voice = new SpeechSynthesisUtterance(line)
@@ -1640,6 +1658,45 @@ async function init() {
     if (folio.open) folio.close()
     else openJournal()
   })
+  const card = el('brief')
+  const hideBrief = () => {
+    card.hidden = true
+  }
+  const canBrief = () =>
+    !menu.opened &&
+    !loading &&
+    !intro.active &&
+    !player.photo &&
+    !jump &&
+    !fall &&
+    !recovery &&
+    !chapters.active &&
+    !jumps.active &&
+    !glimpse &&
+    !document.querySelector('dialog[open]')
+  const updateBrief = () => {
+    const status = currentSurvey()
+    el('briefKind').textContent = task.kind
+    el('briefAction').textContent = brief(plan, task, status)
+    el('surveyCount').textContent = status.counts.join('    /    ')
+    const meter = el('surveyProgress') as HTMLProgressElement
+    meter.value = meter.max - status.left
+    el('briefNote').textContent = status.left
+      ? 'See the journal for unvisited areas'
+      : 'All required areas visited'
+  }
+  window.addEventListener('keydown', (e) => {
+    if (e.code !== 'Tab' || e.altKey || e.metaKey || e.ctrlKey || !canBrief()) return
+    e.preventDefault()
+    if (!e.repeat) {
+      updateBrief()
+      card.hidden = false
+    }
+  })
+  window.addEventListener('keyup', (e) => {
+    if (e.code === 'Tab') hideBrief()
+  })
+  window.addEventListener('blur', hideBrief)
   const scare = new Scare()
   const controls = input(
     canvas,
@@ -1755,6 +1812,7 @@ async function init() {
       menu.opened,
       !!chapters.active || !!fall || !!jump || intro.active || !!recovery || !!glimpse,
     )
+    if (!card.hidden && !canBrief()) hideBrief()
     if (blockedDialog() || refresh.open || items.dialog.open) {
       pacing.due(now, true)
       last = now
@@ -1786,6 +1844,8 @@ async function init() {
     let playing = false
     if (standby.error) throw Error(standby.error)
     const end = plan.steps[task.step]
+    // Only Dev > Complete step may explicitly preview the ending without a survey.
+    const sealed = !!end?.door && !autoExit && currentSurvey().left > 0
     const exitHere =
       end?.door &&
       same(end, runPosition()) &&
@@ -1925,7 +1985,8 @@ async function init() {
       if (frameDone && !motion) {
         const finish =
           escaping ||
-          ((ending.value === 'always' || (ending.value === 'rare' && outsideEnds(world.seed))) &&
+          (!plan.steps[task.step] &&
+            (ending.value === 'always' || (ending.value === 'rare' && outsideEnds(world.seed))) &&
             !g.skipped)
         creditTime += delta
         if (finish) {
@@ -2739,6 +2800,7 @@ async function init() {
     }
     if (
       here &&
+      !(exitHere && sealed) &&
       !cover.active &&
       !chapters.active &&
       door &&
@@ -2855,6 +2917,7 @@ async function init() {
       runPosition(),
       guidance.value,
       !inMotion && !glimpse && !intro.active && !jump && !recovery && !fall,
+      sealed,
     )
     if (
       !menu.opened &&
@@ -2884,15 +2947,17 @@ async function init() {
           audio?.lineRing(Math.sin(player.yaw - Math.atan2(player.x - end.x, player.z - end.z)))
         }
         if (closeToTask())
-          hint = autoExit
-            ? 'Opening passage...'
-            : label(binds.physical('Space')) +
-              ' / ' +
-              (end.door
-                ? 'Open exit passage'
-                : task.kind === 'Signal'
-                  ? 'Answer ' + end.label
-                  : 'Take ' + end.label)
+          hint = sealed
+            ? 'Exit sealed / Survey incomplete'
+            : autoExit
+              ? 'Opening passage...'
+              : label(binds.physical('Space')) +
+                ' / ' +
+                (end.door
+                  ? 'Open exit passage'
+                  : task.kind === 'Signal'
+                    ? 'Answer ' + end.label
+                    : 'Take ' + end.label)
       }
     }
     if (prefs.steady) disturbance.value.set(0, 0, 0, 0)
@@ -2965,7 +3030,13 @@ async function init() {
     audio?.simplify(view.quality === 5)
     view.draw(clock, player)
     if (!menu.opened && !document.hidden) {
+      const oldPlaces = book.places.length
       record(dt)
+      if (oldPlaces !== book.places.length) {
+        if (!card.hidden) updateBrief()
+        if (sealed && currentSurvey().left === 0)
+          notice('Survey complete. The exit seal has released.', 5300)
+      }
       seconds += dt
       loadMercy = Math.max(0, loadMercy - dt)
       if (canSave() && (seconds >= frameTime || due || seconds >= nextAuto)) {

@@ -31,15 +31,17 @@ See [water review and limitations](WATER_LOG.md) and [save format](docs/SAVE_FOR
 
 ## Finding the way out
 
-Read the opening maintenance note. Follow the paired amber chevrons along the floor to a service stand. Face it and press **Space**. The objective pocket in **I** keeps fuses and the card separate from the nine regular slots. The devices are anchored to the generated room, outside the loose-prop simulation. Recovering or rebuilding a stand uses its original checked position.
+Hold **Tab** during play for your current task and survey counts. Release it to clear the view. The journal lists places you still need to visit. The field note, the journal and telephone calls give environmental clues without a compass heading, distance or waypoint. Dark blood smears can mark a stretch of floor. Their orientation is random and the marks break off before the destination.
 
-- **Fuse chain** connects three floors. Carry the fuses to the panel beside the exit.
-- **Deep descent** sends you through a level passage, then an internal staircase or ladder to a named sublevel. The card is on the way.
-- **Signal** has three red service telephones. Follow the spoken directions and text. Spoken directions use browser speech synthesis where available. Ordinary ringing phones still give the original unsettling replies.
+Escape requires both the seeded task and a full survey. Visit **all 11 main floors, 14 named sublevels and 9 special Yellow Rooms wings** in any order. Visits recorded in older saves count. Each named place counts once, even if you find multiple copies. The procedural floors and rooms can repeat indefinitely, so the survey covers this finite set. Motion, Outside, unnumbered special encounters and extra storeys are optional. The original rare door still gives its excursion, but cannot roll the end credits before completing the run.
 
-At the last door use **Space** or walk through. After Outside and credits, **Continue exploring** returns to the same seed with a completed objective. **New Game** advances to the next seed. The original rare door remains an independent shortcut with its own outcome and use flag.
+- **Fuse chain** requires three ceramic fuses on different floors.
+- **Deep descent** requires the service keycard and a sealed door on a named sublevel.
+- **Signal** requires answering three service phones in sequence. Calls give sound and setting clues with text and browser speech synthesis where available.
 
-**World > Objective hints** offers None (opening note), Subtle (floor marks and the received instructions) and Clear (closer marks, next step in the journal and confirmation text). Signal calls always convey their directions. Bearings use the original forward direction as north. Select **Dev > Escape** to restart a chosen type, reach the current stand or door, complete a step, or erase the autosave. Other slots can be deleted individually.
+Face a stand and press **Space**. The service pocket in **I** holds fuses and the card separately from the nine regular slots. The anchored models stay outside the loose-prop simulation. Facing the final door, press **Space** or walk into it after the seal releases. After Outside and credits, **Continue exploring** returns to the same seed. **New Game** advances to the next seed.
+
+**World > Objective hints** offers None (no stains or journal transmissions), Subtle (sparse stains and remembered clues) and Clear (more frequent stains and immediate feedback). The task and survey checklist are available in every mode. Old transmissions are reconstructed from completed steps to avoid revealing direct instructions. **Dev > Escape** can select a task, preview the next stand or door and clear the autosave. Using **Complete step** on the door deliberately previews the ending without a full survey. **Go to next item** respects the seal.
 
 Press **J** to pause and open the field journal. Rebind it under Access, use button 16 on a standard gamepad if the browser exposes it, or choose Journal in the pause menu. Browse Levels, Creatures, Items & slips, Objective, Events and Stats. A new discovery takes an in-game photograph. Sightings count individual actors. Sustained observation reveals additional notes. Completion covers the eleven base levels, named storeys, special areas, Motion, Outside, creatures, supplies, slips, events and escape. Repeated visits count separately from completion.
 
@@ -117,6 +119,7 @@ See [the encounter review](ENTITY_LOG_2.md) for reproducible browser runs, hardw
 
 | Action | Default input |
 | --- | --- |
+| Check current task and survey | Hold Tab |
 | Move and look | WASD and mouse, or arrow keys to look |
 | Sprint / crouch | Hold Shift / C |
 | Lean / look back | Q or E / hold right mouse or R |

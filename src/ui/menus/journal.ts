@@ -1,7 +1,9 @@
+import { wingNames, names } from '../../gen/routes'
 import type { Run } from '../../save/schema'
 import { completion, description, roster } from '../../journal/book'
 import { notes, Pack } from '../../player/supplies'
-import { direction, first, pocket } from '../../objectives/progress'
+import { brief, survey } from '../../objectives/survey'
+import { instructions, first, pocket } from '../../objectives/progress'
 import { place, type Plan } from '../../objectives/plan'
 import { button, node, duration } from './archive'
 export function journal(r: Run, plan: Plan, mode: string, done: () => void) {
@@ -45,10 +47,32 @@ export function journal(r: Run, plan: Plan, mode: string, done: () => void) {
   const sections: Record<string, () => void> = {
     Objective: () => {
       row(t.kind, complete ? 'Outside reached.' : first(plan))
+      const status = survey(b)
+      if (!complete) {
+        row('Current task', brief(plan, t, status))
+        const main = status.missingFloors.filter((id) => names.includes(id))
+        const lower = status.missingFloors
+          .filter((id) => !names.includes(id))
+          .map((id) => id.split(' / ').pop())
+        row(
+          status.counts[0],
+          main.length ? 'Levels left to visit / ' + main.join(', ') : 'All main levels visited.',
+        )
+        if (lower.length) row('Sublevels left to visit', lower.join(', '))
+        row(
+          status.counts[1],
+          status.missingWings.length
+            ? 'Yellow Rooms still to visit / ' +
+                status.missingWings.map((w) => wingNames[w]).join(', ')
+            : 'All nine wings visited.',
+        )
+      }
       plan.steps.slice(0, t.step).forEach((s) => row(s.label, place(s) + ' / Complete'))
-      if (mode !== 'None') t.hints.slice(1).forEach((h, i) => row('Transmission ' + (i + 1), h))
-      if (mode === 'Clear' && !complete)
-        row('Next step', r.motion ? 'Return to the main floors.' : direction(plan, t, r))
+      // Reconstruct transmissions so legacy saves never disclose a compass heading.
+      if (mode !== 'None')
+        plan.steps
+          .slice(0, t.step)
+          .forEach((_, i) => row('Transmission ' + (i + 1), instructions(plan, i)))
     },
     Levels: () =>
       b.places.forEach((e) =>

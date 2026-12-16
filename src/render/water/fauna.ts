@@ -1,11 +1,15 @@
 import * as T from 'three/webgpu'
 import { skeleton } from '../../entities/water/rig'
 import type { Aquatic } from '../../entities/water/tide'
-// Five cross sections per segment in a single reusable dynamic batch.
+// Closed, rounded ends on a shared dynamic surface. Allow five complete colonies.
 // Adjacent sections share the bisector of the two joint axes.
-const sides = 10,
-  rings = 5,
-  capacity = 720
+const sides = 18,
+  rings = 9,
+  capacity = 5 * 208
+const turns = Array.from({ length: sides }, (_, m) => {
+  const h = (m * 2 * Math.PI) / sides
+  return { c: Math.cos(h), s: Math.sin(h), ridge: Math.cos(6 * h) }
+})
 export class Fauna {
   private geo = new T.BufferGeometry()
   private positions = new T.BufferAttribute(new Float32Array(capacity * sides * rings * 3), 3)
@@ -19,16 +23,22 @@ export class Fauna {
   private from = new T.Vector3()
   private to = new T.Vector3()
   constructor() {
-    const indices = []
+    const indices = new Uint32Array(capacity * (rings - 1) * sides * 6)
+    let cursor = 0
     for (let i = 0; i < capacity; i++)
       for (let k = 0; k < rings - 1; k++)
         for (let j = 0; j < sides; j++) {
           const start = (i * rings + k) * sides,
             u = start + j,
             v = start + ((j + 1) % sides)
-          indices.push(u, v, v + sides, u, v + sides, u + sides)
+          indices[cursor++] = u
+          indices[cursor++] = v
+          indices[cursor++] = v + sides
+          indices[cursor++] = u
+          indices[cursor++] = v + sides
+          indices[cursor++] = u + sides
         }
-    this.geo.setIndex(indices)
+    this.geo.setIndex(new T.BufferAttribute(indices, 1))
     this.geo.setAttribute('position', this.positions.setUsage(T.DynamicDrawUsage))
     this.geo.setAttribute('color', this.colors.setUsage(T.DynamicDrawUsage))
     this.geo.setDrawRange(0, 0)
@@ -47,9 +57,13 @@ export class Fauna {
           a = joints[b.parent],
           past = joints[a.parent],
           next = joints[i + 1]
-        const smooth = e.kind === 'undertow' || e.kind === 'lurker' || e.kind === 'drift'
+        const smooth = b.length > b.radius * 1.6 && b.color !== 0xd8e2ad && b.color !== 0xcabe96
         const start = smooth && past && b.parent === i - 1 && Math.abs(a.radius - b.radius) < 0.08
-        const end = smooth && next?.parent === i && Math.abs(next.radius - b.radius) < 0.08
+        const end =
+          smooth &&
+          next?.parent === i &&
+          next.length > next.radius * 1.6 &&
+          Math.abs(next.radius - b.radius) < 0.08
         const r0 = start ? (a.radius + b.radius) * 0.5 : 0,
           r1 = end ? (b.radius + next.radius) * 0.5 : 0
         const t0 = this.from.set(b.x - a.x, b.y - a.y, b.z - a.z).normalize()
@@ -59,36 +73,41 @@ export class Fauna {
         const eye = b.color === 0xd8e2ad || b.color === 0xa3d9c0
         this.tint
           .setHex(b.color)
-          .multiplyScalar(eye ? 3 : e.kind === 'lurker' ? 0.36 : 0.63)
+          .multiplyScalar(
+            eye ? (e.kind === 'lurker' ? 0.34 : 1.34) : e.kind === 'lurker' ? 0.36 : 0.63,
+          )
           .lerp(fog, 1 - Math.exp(-0.073 * distance))
         for (let k = 0; k < rings; k++) {
           const t = k / (rings - 1)
           const tangent = this.tangent.lerpVectors(t0, t1, t).normalize()
-          const offset =
-            t +
-            ((k === 0 && !start ? -0.69 : k === rings - 1 && !end ? 0.79 : 0) * b.radius) / b.length
-          const u = a.x + (b.x - a.x) * offset,
-            v = a.y + (b.y - a.y) * offset,
-            w = a.z + (b.z - a.z) * offset
+          const cap = t < 0.5 ? !start : !end
+          const offset = t + (cap ? ((2 * t - 1) ** 5 * 0.76 * b.radius) / b.length : 0)
+          // Cubic Hermite centreline joins each pair of bones with a continuous tangent.
+          const l = t * (1 - t) * (1 - t),
+            r = t * t * (t - 1),
+            blend = offset - l - r
+          const u = a.x + (b.x - a.x) * blend + (l * t0.x + r * t1.x) * b.length,
+            v = a.y + (b.y - a.y) * blend + (l * t0.y + r * t1.y) * b.length,
+            w = a.z + (b.z - a.z) * blend + (l * t0.z + r * t1.z) * b.length
           const axis = this.axis
             .crossVectors(tangent, Math.abs(tangent.z) > 0.92 ? east : north)
             .normalize()
           this.ortho.crossVectors(tangent, axis)
-          const radius =
-            k === 0
-              ? r0
-              : k === 4
-                ? r1
-                : b.radius * (k === 2 ? 1 : k === 1 ? (start ? 1 : 0.93) : end ? 0.94 : 0.83)
+          const core = cap
+            ? b.radius * Math.sqrt(1 - (2 * t - 1) ** 4)
+            : b.radius + ((t < 0.5 ? r0 : r1) - b.radius) * (2 * t - 1) ** 2
+          const profile = b.color === 0xcabe96 ? 1.22 - t : 1
+          const mottling = 0.09 * Math.sin(41 * v + 27 * w) + 0.072 * Math.cos(63 * v + 21 * u)
+          const flatten = e.kind === 'lurker' ? 0.58 : 1
           for (let m = 0; m < sides; m++) {
-            const h = (m * 2 * Math.PI) / sides
+            const h = turns[m]
+            const radius = core * profile * (1 + 0.043 * h.ridge * Math.sin(Math.PI * t))
             const normal = this.radial
               .copy(axis)
-              .multiplyScalar(Math.cos(h))
-              .addScaledVector(this.ortho, Math.sin(h))
+              .multiplyScalar(h.c)
+              .addScaledVector(this.ortho, h.s)
             const px = u + normal.x * radius,
               pz = w + normal.z * radius
-            const flatten = e.kind === 'lurker' ? 0.58 : 1
             this.positions.setXYZ(
               count,
               e.x + c * px + s * pz,
@@ -97,11 +116,15 @@ export class Fauna {
             )
             const lum = eye
               ? 1
-              : 0.44 +
-                0.31 * normal.y +
-                0.1 * normal.x +
-                0.033 * Math.sin(19 * px + e.age) +
-                0.045 * Math.cos(31 * v + pz)
+              : Math.max(
+                  0.09,
+                  0.5 +
+                    0.34 * normal.y +
+                    0.13 * normal.x +
+                    0.063 * h.ridge +
+                    mottling +
+                    0.52 * Math.max(0, 0.74 * normal.y + 0.67 * normal.x) ** 12,
+                )
             this.colors.setXYZ(count++, this.tint.r * lum, this.tint.g * lum, this.tint.b * lum)
           }
         }

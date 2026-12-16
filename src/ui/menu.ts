@@ -14,20 +14,10 @@ import {
   floorName,
   names,
   wings,
+  wingNames,
   wingLocation,
   type SpecialWing,
 } from '../gen/routes'
-const wingNames: Record<SpecialWing, string> = {
-  arcade: 'Arched counter',
-  atrium: 'Atrium',
-  manila: 'Manila room',
-  shafts: 'Shaft hall',
-  pitfield: 'Pit field',
-  colonnade: 'Colonnade',
-  shutters: 'Shuttered shops',
-  blackout: 'Red corridor',
-  showroom: 'Showroom',
-}
 export const el = (id: string) => document.getElementById(id)!
 const input = (id: string) => el(id) as HTMLInputElement
 const selected = (id: string) => (el(id) as HTMLSelectElement).selectedIndex
@@ -474,6 +464,7 @@ export class Menu {
     if (!this.start) this.start = performance.now()
     el('hud').hidden = this.opened || p.photo
     if (el('hud').hidden) return
+    el('tabPrompt').hidden = locked && performance.now() - this.start > 12000
     el('settings').hidden = locked
     el('fps').hidden = !input('counter').checked
     const msg =

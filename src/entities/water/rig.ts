@@ -26,6 +26,14 @@ export function skeleton(e: Aquatic) {
       }) - 1
     )
   }
+  const boneWhite = 0xcabe96,
+    socket = 0x03090a
+  // A recessed eye under a brow. The bright inner lens is nested in the socket.
+  function orbit(parent: number, side: number, r: number, spread: number, lift: number) {
+    const rim = bone(parent, r, side * spread, lift, r * 0.36, socket)
+    bone(rim, 0.29 * r, side * 0.33, 0.04, (lurk ? 0.042 : 0.085) * r, 0xd8e2ad)
+    bone(parent, r * 1.08, side * (spread + 0.12), lift + 0.27, r * 0.138, skin)
+  }
   if (sink) {
     for (let i = 0; i < 11; i++) {
       let k = 0
@@ -62,14 +70,68 @@ export function skeleton(e: Aquatic) {
               curl,
               1.09 - 0.73 * Math.cos(0.44 * m + i + t * 0.4),
               0.086 - 0.0065 * m,
-              m % 4 === 3 ? 0x798875 : skin,
+              skin,
             )
       }
+      // Paired recurved barbs on the nine free tips.
+      if (!grab)
+        for (const side of [-1, 1]) {
+          const spur = bone(
+            k,
+            0.083,
+            i * 2.398 + side * 0.62,
+            0.91 + 0.23 * Math.cos(i + t),
+            0.014,
+            0x86866c,
+          )
+          bone(spur, 0.052, i * 2.398 + side * 0.16, -0.15, 0.008, boneWhite)
+        }
+    }
+    const collar = bone(0, 0.31, 0, Math.PI / 2, 0.232, 0x35443a)
+    bone(collar, 0.078, 0, Math.PI / 2, 0.174, socket)
+    for (let i = 0; i < 17; i++) {
+      const angle = (i * Math.PI * 2) / 17
+      const root = bone(collar, 0.164, angle, 0.43, 0.031, 0x7f8f7a)
+      bone(
+        root,
+        0.115 + 0.029 * Math.sin(i * 41),
+        angle + Math.PI,
+        0.66 + 0.29 * Math.sin(t + i * 0.37),
+        0.016,
+        boneWhite,
+      )
     }
   } else if (drift) {
     // Uneven trailing filaments fold back from a single pale keel.
     const keel = bone(0, 0.52, 0, -0.05, 0.19),
       tip = bone(keel, 0.29, 0.15, -0.21, 0.115)
+    // A blind porcelain hood with a split, comb-like veil.
+    for (const side of [-1, 1]) {
+      const cheek = bone(tip, 0.143, side * 0.8, -0.36, 0.065, 0xbfc7b1)
+      bone(cheek, 0.083, side * 0.1, -0.51, 0.029, 0x132627)
+      for (let i = 0; i < 7; i++) {
+        const strand = bone(
+          cheek,
+          0.16 + i * 0.019,
+          side * (0.33 + 0.2 * i),
+          -1.18 + 0.14 * Math.sin(t + i),
+          0.011,
+          0xced2b6,
+        )
+        bone(
+          strand,
+          0.104,
+          Math.PI + 0.23 * i,
+          -0.59 + 0.29 * Math.sin(t - i * 0.47),
+          0.006,
+          0x779a94,
+        )
+      }
+      for (let i = 0; i < 5; i++) {
+        const fold = bone(keel, 0.226, side * (1.24 + 0.29 * i), 0.22, 0.058, 0x759794)
+        bone(fold, 0.146, side * 2.47, 0.19 * Math.sin(i * 0.75 + t), 0.024, 0xa4bbb0)
+      }
+    }
     for (let i = 0; i < 7; i++) {
       let k = bone(i % 2 ? keel : tip, 0.17, i * 1.89, -0.35, 0.055)
       for (let m = 0; m < 8 + i; m++)
@@ -94,7 +156,36 @@ export function skeleton(e: Aquatic) {
           0.22 * Math.sin(t - n * 0.57),
           (0.21 - 0.032 * n) * a,
         )
-      bone(k, 0.42 * a, side * 0.54, 0.14, 0.024 * a, 0x65967d)
+      // A broken line of photophores runs along both edges of the mantle.
+      for (let i = 0; i < 9; i++) {
+        const edge = bone(k, 0.55 + 0.077 * i, side * (0.48 + 0.16 * i), 0.09, 0.087, 0x0a1618)
+        bone(edge, 0.067, side * 1.74, 0.37, 0.02 + i * 0.001, 0x75aca0)
+        let rib = edge
+        for (let n = 0; n < 3; n++)
+          rib = bone(
+            rib,
+            0.31,
+            Math.PI + side * (0.21 - 0.017 * i),
+            0.19 * Math.sin(t - 0.42 * n - i * 0.28),
+            0.159 - 0.047 * n,
+            0x0c1819,
+          )
+      }
+      orbit(k, side, 0.562, 0.46, 0.24)
+      for (let m = 0; m < 3; m++) {
+        const base = bone(k, 0.52, side * (0.21 + 0.39 * m), -0.22, 0.106, 0x101818)
+        let filament = base
+        for (let d = 0; d < 8; d++) {
+          filament = bone(
+            filament,
+            0.118 + 0.013 * m,
+            side * (0.69 + 0.29 * m + 0.31 * Math.sin(d * 0.53 - t)),
+            -0.61 + 0.27 * Math.sin(d * 0.84 + m - t),
+            0.036 - 0.0038 * d,
+            0x152329,
+          )
+        }
+      }
     }
     for (let m = 0; m < 10; m++)
       k = bone(
@@ -107,22 +198,66 @@ export function skeleton(e: Aquatic) {
   } else {
     const chest = bone(0, 0.36, 0, 0.03, 0.174),
       neck = bone(chest, 0.22, 0, 0.12, 0.094),
-      head = bone(neck, 0.23, 0, -0.14, 0.136, 0x697965)
+      head = bone(neck, 0.265, 0, -0.14, 0.125, 0x46584e)
+    for (let i = 0; i < 8; i++) {
+      const spine = bone(
+        head,
+        0.138 + 0.042 * Math.sin(0.68 * i),
+        Math.PI + (i - 4) * 0.12,
+        0.59 + 0.17 * i,
+        0.03,
+        0x384a3f,
+      )
+      bone(
+        spine,
+        0.14 + 0.13 * Math.sin(0.39 * i),
+        Math.PI + (i - 4) * 0.18,
+        0.21 + 0.12 * Math.cos(t + i),
+        0.012,
+        0x687563,
+      )
+    }
     for (const side of [-1, 1]) {
-      bone(head, 0.136, side * 0.53, 0.18, 0.031, 0xd8e2ad)
+      orbit(head, side, 0.124, 0.63, 0.14)
+      const jaw = bone(head, 0.191, side * 0.34, -0.91 + 0.088 * Math.sin(t), 0.067, 0x182222)
+      for (let i = 0; i < 7; i++) {
+        const a = side * (0.08 + 0.121 * i)
+        const lip = bone(head, 0.159, a, -0.3 + 0.11 * Math.sin(a), 0.019, 0x6b785d)
+        bone(
+          lip,
+          0.062 + 0.035 * Math.cos(i * 4.37),
+          a,
+          -1.33 + 0.08 * Math.sin(t),
+          0.007,
+          boneWhite,
+        )
+        const chin = bone(
+          jaw,
+          0.066,
+          side * (i - 3) * 0.32,
+          -0.51 + 0.1 * Math.sin(t),
+          0.027,
+          0x798575,
+        )
+        bone(chin, 0.04 + 0.014 * Math.sin(i * 2), a, 1.3, 0.006, boneWhite)
+      }
+      for (let i = 0; i < 6; i++) {
+        const rib = bone(chest, 0.21, side * (1.72 + i * 0.188), 0.15, 0.034, 0x748172)
+        bone(rib, 0.135, side * 2.56, -0.89, 0.018, 0x465347)
+      }
       const beat = t + (side * Math.PI) / 2
       let k = bone(chest, 0.235, side * 1.57, 0, 0.09)
-      k = bone(k, 0.32, side * (1.65 + 0.94 * Math.sin(beat)), 0.45 * Math.cos(beat), 0.062)
+      k = bone(k, 0.393, side * (1.65 + 0.94 * Math.sin(beat)), 0.45 * Math.cos(beat), 0.062)
       k = bone(
         k,
-        0.387,
+        0.461,
         side * (0.93 + 1.15 * Math.sin(beat - 0.43)),
         0.37 * Math.sin(beat),
         0.048,
         0x617566,
       )
-      for (let n = 0; n < 4; n++)
-        bone(
+      for (let n = 0; n < 5; n++) {
+        const digit = bone(
           k,
           0.17 + 0.025 * Math.sin(n),
           side * (0.68 + 0.18 * n + Math.sin(beat - 0.79)),
@@ -130,6 +265,16 @@ export function skeleton(e: Aquatic) {
           0.016,
           0x93a387,
         )
+        const hook = bone(
+          digit,
+          0.081,
+          side * (0.5 + 0.21 * n + Math.sin(beat - 0.92)),
+          -0.36,
+          0.011,
+          0xa5ad8d,
+        )
+        bone(hook, 0.049, side * 0.53, -0.97, 0.007, boneWhite)
+      }
       k = bone(0, 0.14, side * 1.81, 0, 0.105)
       k = bone(k, 0.421, Math.PI + side * 0.16, 0.34 * Math.sin(beat), 0.089)
       k = bone(k, 0.46, Math.PI + side * 0.08, 0.32 * Math.sin(beat - 0.64), 0.054)

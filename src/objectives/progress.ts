@@ -44,39 +44,41 @@ export function direction(plan: Plan, t: Task, p: Floor) {
   )
 }
 export function first(plan: Plan) {
-  const s = plan.steps[0]
   const item =
-    plan.kind === 'Deep descent'
-      ? 'Carry the card to ' + floorName(plan.steps[1].level, plan.steps[1].storey)
-      : plan.kind === 'Signal'
-        ? 'Answer all three lines in sequence'
-        : 'Bring three ceramic fuses to the exit'
+    plan.kind === 'Signal'
+      ? 'Answer three service phones in sequence'
+      : plan.kind === 'Deep descent'
+        ? 'Recover the service keycard'
+        : 'Collect three ceramic fuses'
   return (
     'Maintenance slip / ' +
     item +
-    '. Start ' +
-    bearing({ x: 6, z: 10.95 }, s) +
-    ' in the Yellow Rooms, near the ' +
-    s.link!.kind +
-    '.'
+    '. Visit every named floor and Yellow Rooms wing to release the lock. Hold Tab to check progress.'
   )
 }
 export function instructions(plan: Plan, n: number) {
-  const s = plan.steps[n],
-    next = plan.steps[n + 1]
+  const next = plan.steps[n + 1]
   if (!next) return 'Exit unsealed.'
-  const travel = s.link ? 'Take the ' + s.link.kind + ' to ' + floorName(s.link.to, 0) + '. ' : ''
-  const last = next.via
-    ? 'Use the ' + next.via.link.kind + ' to ' + floorName(next.level, next.storey) + '. '
-    : ''
+  const clue = next.door
+    ? 'The exit requires a complete survey.'
+    : plan.kind === 'Signal'
+      ? 'Listen for another ringing line.'
+      : 'Another fuse is missing.'
+  const impressions = [
+    'The carpet smells damp.',
+    'There is chlorine in the air.',
+    'A copier feeds the same sheet over and over.',
+    'Tyres squeal on bare concrete.',
+    'The ceiling disappears above the pillars.',
+    'Steam leaks through a joint.',
+    'The transformers are humming.',
+    'Dust has settled on the abandoned desks.',
+    'A bell rings at an empty reception desk.',
+    'Even the emergency lights are out.',
+    'The street has no end.',
+  ]
   return (
-    travel +
-    last +
-    'Find the ' +
-    next.label +
-    ' to the ' +
-    bearing(next.via?.approach ?? s, next) +
-    '.'
+    clue + ' ' + impressions[next.level] + (next.storey ? ' The floor number is different.' : '')
   )
 }
 export function advance(plan: Plan, t: Task) {

@@ -31,6 +31,17 @@ export const wings = [
 ] as const
 export type Wing = SpecialWing | 'classic'
 export type SpecialWing = (typeof wings)[number]
+export const wingNames: Record<SpecialWing, string> = {
+  arcade: 'Arched counter',
+  atrium: 'Atrium',
+  manila: 'Manila room',
+  shafts: 'Shaft hall',
+  pitfield: 'Pit field',
+  colonnade: 'Colonnade',
+  shutters: 'Shuttered shops',
+  blackout: 'Red corridor',
+  showroom: 'Showroom',
+}
 const showcase: Record<SpecialWing, [number, number]> = {
   arcade: [-1, 0],
   atrium: [1, 0],
