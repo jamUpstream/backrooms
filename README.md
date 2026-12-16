@@ -140,7 +140,7 @@ npm run preview
 
 With Google Chrome installed, use `npm run test:focus` to compare edge contrast at two camera distances with depth of field on and off. Run `npm run test:optics` to exercise gameplay focus, motion blur, retro tiers, saved settings and the WebGL fallback. Run `node qa/optics.mjs --gallery` after a build for additional level captures in `output/optics/`.
 
-The live site uses a direct Cloudflare Pages upload of `dist/`. After a successful build and push to main, authenticated maintainers can publish with `npx wrangler pages deploy dist --project-name backrooms --branch main`.
+For releases, use `npm run release` on a clean, committed `main` with GitHub and Wrangler authenticated locally. This builds the game, pushes to GitHub, verifies the remote commit, deploys `dist/` to Cloudflare Pages and compares production with the local files. A retry from the same commit is safe if the upload fails. The Pages project uses direct upload. A bare Git push alone only updates GitHub.
 
 ## Inside the project
 

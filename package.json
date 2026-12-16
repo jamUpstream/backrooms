@@ -6,6 +6,7 @@
     "test": "vitest run",
     "dev": "vite",
     "build": "vite build",
+    "release": "node scripts/release.mjs",
     "typecheck": "tsc --noEmit",
     "preview": "vite preview",
     "test:focus": "node qa/focus.mjs",
