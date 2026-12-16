@@ -1,3 +1,4 @@
+import { housing } from './ceiling'
 import { pressureGauge } from './services'
 import { bellCart } from './furniture'
 import { builder } from './build'
@@ -18,7 +19,7 @@ export function annex(r: Room, seed: number) {
   const x = 6 + side * 2.91,
     opposite = 12 - x
   const light = (x: number, z: number, y: number, power: number, c: number) => {
-    part(x, y + 0.04, z, 1.38, 0.077, 0.28, iron)
+    housing(r, x, z, Math.min(h, y + 0.092), y - 0.016, 1.23, 0.203)
     glow(x, y, z, 1.23, 0.032, 0.203, power, c)
   }
   if (level === 1) {

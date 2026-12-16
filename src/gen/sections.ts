@@ -1,3 +1,4 @@
+import { housing } from './ceiling'
 import { plantBed } from './garden'
 import { overhead } from './services'
 import { builder } from './build'
@@ -17,7 +18,10 @@ export function sectionRoom(r: Room, seed: number, area: Sublevel) {
   const block = (x: number, z: number, w: number, height: number, d: number, c: number, m: M) =>
     part(x, height / 2, z, w, height, d, c, m, true, false)
   const lamp = (x: number, z: number, y = h - 0.085, tone = 0xfff8e5, gain = 1.5) => {
-    part(x, y + 0.033, z, 1.33, 0.068, 0.39, 0x54514c)
+    // Outdoor lights sit on the bridge shoe or mill canopy, above the
+    // level's nominal indoor ceiling. Seat the pan 3 mm into its support.
+    const mount = k === 'electro' ? 4.822 : k === 'mill' ? 3.133 : h
+    housing(r, x, z, mount, y - 0.0265, 1.25, 0.32)
     glow(x, y - 0.011, z, 1.25, 0.031, 0.32, gain, tone)
   }
   if (k === 'mill' || k === 'electro') {

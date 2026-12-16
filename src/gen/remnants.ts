@@ -1,3 +1,4 @@
+import { housing } from './ceiling'
 ﻿import {
   handTruck,
   marketRack,
@@ -108,9 +109,8 @@ export function remnants(r: Room, seed: number) {
     part(x, 0.066, z, w + 0.021, 0.132, d + 0.021, iron)
   }
   const strip = (x: number, z: number, length: number, tone: number, power: number) => {
-    part(x, h - 0.052, z, length + 0.09, 0.104, 0.285, 0x666255)
+    housing(r, x, z, h, h - 0.1455, length, 0.236)
     glow(x, h - 0.125, z, length, 0.041, 0.236, power, tone, rng() < 0.15 ? rng() * 5 : 0)
-    part(x, h - 0.146, z, length, 0.008, 0.021, 0xb1a989)
   }
   const seat = (x: number, z: number, width: number, color: number) => {
     r.solids.push({ x, z, w: width, d: 0.83, h: 0.354, a: 0 })

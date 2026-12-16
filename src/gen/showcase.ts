@@ -1,3 +1,4 @@
+import { findHall } from './halls/layout'
 import { well } from '../water/layout'
 import { supply } from '../player/supplies'
 import { passageAt } from './routes'
@@ -9,6 +10,12 @@ import { hash, SIZE, type Room, type Level } from './types'
 import { resolve } from '../player/player'
 
 export const exhibits = {
+  ceilingPanel: ['Fluorescent panel', 0],
+  deadPanel: ['Unlit panel', 0],
+  supplyVent: ['Ceiling diffuser', 0],
+  returnVent: ['Return grille', 0],
+  stripLight: ['Garage strip light', 3],
+  twinLight: ['Twin fluorescent', 7],
   elevator: ['Elevator doors', 0],
   callButton: ['Call button', 0],
   cabin: ['Elevator cabin', 0],
@@ -123,6 +130,39 @@ function view(
     }
   }
   switch (key) {
+    case 'ceilingPanel':
+    case 'deadPanel':
+    case 'supplyVent':
+    case 'returnVent':
+    case 'stripLight':
+    case 'twinLight': {
+      const profile = key === 'deadPanel' ? 'ceilingPanel' : key
+      for (const b of r.boxes) {
+        if (b.profile !== profile || (key === 'deadPanel' && b.y > 3.9)) continue
+        if (key !== 'supplyVent' && key !== 'returnVent') {
+          const lit = r.lamps.some((l) => l.power && Math.hypot(l.x - b.x, l.z - b.z) < 0.11)
+          if (lit === (key === 'deadPanel')) continue
+        }
+        const distance = Math.max(0.71, (b.y - 1.7) * 0.62)
+        for (const yaw of [0.22, Math.PI + 0.22, -1.3, 1.3]) {
+          const p = face(b.x, b.z, b.a + yaw, distance, b.y)
+          if (Math.abs(p.x - baseX - 6) > 5.55 || Math.abs(p.z - baseZ - 6) > 5.55) continue
+          if (r.solids.some((s) => resolve({ ...p }, s, 0.36))) continue
+          // A clear standing spot can still put a column between the lens and camera.
+          const blocked = r.solids.some((s) => {
+            if (s.h !== undefined && s.h < 1.65) return false
+            for (let step = 1; step <= 6; step++) {
+              const t = step / 6
+              if (resolve({ x: p.x + (b.x - p.x) * t, z: p.z + (b.z - p.z) * t }, s, 0.34))
+                return true
+            }
+            return false
+          })
+          if (!blocked) return p
+        }
+      }
+      return
+    }
     case 'elevator':
       return at(3, 10.92, 0, -0.21)
     case 'cabin':
@@ -417,6 +457,16 @@ export function locateExhibit(
 ) {
   const [, level, scene] = exhibits[key] as readonly [string, Level, Room['scene']?]
   const storey = key === 'barrier' ? -1 : 0
+  if (key === 'returnVent') {
+    const hall = findHall(seed)
+    for (let i = hall.x; i < hall.x + hall.w; i++)
+      for (let j = hall.z; j < hall.z + hall.d; j++) {
+        if (skip === i + ',' + j) continue
+        const p = view(room(seed, i, j, level, storey), key, seed)
+        if (p) return { level, storey, ...p, id: i + ',' + j }
+      }
+    return
+  }
   const oddity = key === 'clockFace' ? 'clock' : key
   const lift =
     key === 'elevator' || key === 'callButton' || key === 'cabin' || key === 'destinationPanel'
@@ -437,7 +487,7 @@ export function locateExhibit(
           if (n % 100 >= 19 || objects[(n >>> 9) % objects.length] !== oddity) continue
         }
         if (scene && roomSet(setCode(seed, level, i, j), level) !== scene) continue
-        if (level === 7 && officePlan(seed, i, j) !== plans[key as keyof typeof plans]) continue
+        if (key in plans && officePlan(seed, i, j) !== plans[key as keyof typeof plans]) continue
         if (level === 8 && hash(seed ^ (level * 761), i, j) % 10 > 3) continue
         const r = room(seed, i, j, level, storey)
         if ((scene && r.scene !== scene) || r.hall || r.cuts.length) continue

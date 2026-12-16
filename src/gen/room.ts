@@ -1,3 +1,4 @@
+import { grille, housing } from './ceiling'
 import { reservedExit } from './exitSites'
 import { blindDoor, doorFrame } from './joinery'
 import { ajar, graffiti, remnants } from './remnants'
@@ -356,16 +357,18 @@ export function room(root: number, cx = 0, cz = 0, level: Level = 0, storey = 0)
     (!bay && !sink && section === 'classic' && !keepSite && remnants(r, seed)) ||
     (!bay && !sink && (level === 7 || alternateOffice ? officeHall(r, seed) : annex(r, seed)))
   if (vestibule) {
-    const { part, glow, tube } = builder(r)
+    const { part, glow } = builder(r)
     const outdoor = level === 10 || skyline
     if (outdoor) part(6, 3.58, 6, 12, 0.18, 12, 0x585863, M.Concrete, false, false)
     const y = outdoor ? 3.48 : h - 0.02
     for (const x of [3, 9])
       for (const z of [3, 9]) {
-        part(x, y - 0.062, z, 1.36, 0.129, 0.395, 0x54514a)
+        // Under an open canopy the posts occupy the centre of each bay.
+        const lightZ = outdoor ? z + Math.sign(6 - z) * 0.48 : z
+        housing(r, x, lightZ, y + 0.02, y - 0.16, 1.24, 0.34)
         if (level !== 9)
-          glow(x, y - 0.14, z, 1.24, 0.04, 0.34, 2.95, level === 1 ? 0x96dbff : 0xfff3cb)
-        for (const t of [-0.54, 0.54]) tube(x + t, y - 0.145, z, 0.014, 0.381, 0x6c6961)
+          glow(x, y - 0.14, lightZ, 1.24, 0.04, 0.34, 2.95, level === 1 ? 0x96dbff : 0xfff3cb)
+        else part(x, y - 0.14, lightZ, 1.24, 0.04, 0.34, 0x827f73)
         if (outdoor) part(x, y / 2, z, 0.29, y, 0.29, 0x39383d, M.Metal, true, false)
       }
   } else if (voidBay) utilityPit(r, voidBay)
@@ -607,30 +610,16 @@ export function room(root: number, cx = 0, cz = 0, level: Level = 0, storey = 0)
         // Preserve the existing random sequence for the rest of the room.
         const ballast = intensity && rng() < (garage ? 0.34 : 0.12) ? 1 + rng() * 12 : 0
         const phase = starting ? (j === 1 ? 2.36 : 3.51) : ballast
-        part(x, h - 0.024, z, 1.2, 0.041, garage ? 0.19 : 0.6, 0xd9d2b9, M.Metal)
+        housing(r, x, z, h, h - 0.046, 1.14, garage ? 0.15 : 0.54)
         const panel = box(x, h - 0.046, z, 1.141, 0, garage ? 0.15 : 0.54, M.Diffuser, 0xffffff)
 
         const kelvin =
           [4050, 5450, 4380, 3750][level] + (hash(seed ^ 13, cx * 3 + i, cz * 3 + j) % 241) - 120
         const lumens = Math.round((starting ? Math.max(1.55, intensity) : intensity) * 2550)
-        panel.power = lumens / 1870
-        const half = garage ? 0.095 : 0.3
-        for (const v of [-1, 1]) {
-          part(x, h - 0.049, z + v * (half - 0.014), 1.2, 0.014, 0.028, 0xaaa691, M.Metal)
-          part(x + v * 0.583, h - 0.05, z, 0.034, 0.019, half * 2, 0x827f73, M.Metal)
-          for (const side of [-1, 1])
-            part(
-              x + v * 0.583,
-              h - 0.061,
-              z + side * (half - 0.043),
-              0.012,
-              0.005,
-              0.012,
-              0x36352d,
-              M.Metal,
-            )
-        }
-
+        // Roll off the hottest highlights on the acrylic only. Illumination,
+        // AI light probes and the ballast still use the original values.
+        const emission = lumens / 1870
+        panel.power = emission / (1 + 0.23 * emission)
         panel.phase = phase
         r.lamps.push({
           x,
@@ -642,18 +631,7 @@ export function room(root: number, cx = 0, cz = 0, level: Level = 0, storey = 0)
           lumens,
         })
       }
-    if (!garage && !pool && section === 'classic') {
-      const x = 5.7,
-        z = 1.5
-      part(x, h - 0.02, z, 0.57, 0.025, 0.57, 0x615d4e, M.Metal)
-      for (let i = 0; i < 11; i++) {
-        const w = 0.555 - i * 0.046
-        for (const t of [-1, 1]) {
-          part(x + (t * w) / 2, h - 0.039, z, 0.018, 0.02, w, 0xbfb79d, M.Metal)
-          part(x, h - 0.039, z + (t * w) / 2, w, 0.02, 0.018, 0xbfb79d, M.Metal)
-        }
-      }
-    }
+    if (!garage && !pool && section === 'classic') grille(r, true)
   }
   if (frozen) {
     for (const b of r.boxes) if (b.m === M.Paper) b.color = 0xd4d5b4

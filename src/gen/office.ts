@@ -1,3 +1,4 @@
+import { housing } from './ceiling'
 import { loose } from './loose'
 import { M, hash, random, type Room } from './types'
 import { files, terminal, visitorChair } from './furniture'
@@ -103,7 +104,7 @@ export function officeHall(r: Room, seed: number) {
       )
   }
   function light(x: number, z: number, power: number) {
-    part(x, h - 0.046, z, 1.29, 0.092, 0.38, 0x58594f)
+    housing(r, x, z, h, h - 0.1145, 1.19, 0.323, true)
     for (const d of [-1, 1])
       glow(
         x,

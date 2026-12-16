@@ -1,3 +1,4 @@
+import { grille, housing } from '../ceiling'
 import { blindDoor } from '../joinery'
 import { loose } from '../loose'
 import { sublevel } from '../sublevels'
@@ -254,11 +255,7 @@ export function gallery(r: Room, a: Hall, neighbors: number[]) {
       const y = h - (concrete ? 0.36 : 0.08)
       const w = wide ? 1.51 : 1.26,
         d = wide ? 0.63 : 0.276
-      part(x, y + 0.046, z, w + 0.079, 0.102, d + 0.078, 0x545453)
-      for (const side of [-1, 1]) {
-        part(x + side * (w * 0.5 + 0.013), y - 0.009, z, 0.036, 0.084, d + 0.069, 0x898979)
-        part(x, y - 0.009, z + side * (d * 0.5 + 0.012), w, 0.067, 0.038, 0x998d76)
-      }
+      housing(r, x, z, concrete ? y + 0.095 : h, y - 0.038, w, d)
       if (concrete)
         for (const s of [-0.52, 0.52]) tube(x + s, h - 0.143, z, 0.026, 0.287, 0x3a3b39, 'y')
       if (!dead || (!dark && x === 8.1 && z === 3.96))
@@ -275,9 +272,6 @@ export function gallery(r: Room, a: Hall, neighbors: number[]) {
         )
       else part(x, y - 0.018, z, w, 0.023, d, 0x958f7c, M.Plastic)
     }
-  if (!concrete && !pool) {
-    part(5.1, h - 0.039, 6.6, 0.63, 0.065, 0.63, 0x45433a)
-    for (let n = 0; n < 8; n++) part(5.1, h - 0.079, 6.34 + n * 0.074, 0.6, 0.018, 0.041, 0xbcb599)
-  }
+  if (!concrete && !pool) grille(r, false)
   return r
 }

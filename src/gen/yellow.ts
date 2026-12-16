@@ -1,3 +1,4 @@
+import { housing } from './ceiling'
 import { builder } from './build'
 import { M, hash, random, SIZE, SPAWN, type Room } from './types'
 import { featureSide, landing, shaftOpening, type Wing } from './routes'
@@ -28,7 +29,7 @@ export function yellow(r: Room, style: Exclude<Wing, 'classic'>, seed: number) {
     if (height < h - 0.03) part(x, height + 0.021, z, w + 0.067, 0.042, d + 0.067, cream, M.Plastic)
   }
   const downlight = (x: number, y: number, z: number, s: number, power: number) => {
-    part(x, y + 0.04, z, s + 0.07, 0.071, 0.304, ink)
+    housing(r, x, z, Math.min(h, y + 0.125), y - 0.01, s, 0.235)
     glow(x, y, z, s, 0.02, 0.235, power, 0xffebbc)
   }
   if (style === 'arcade') {

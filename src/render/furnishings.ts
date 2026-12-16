@@ -65,6 +65,11 @@ import handrail from './models/ST-52.bin?url&inline'
 import railBracket from './models/ST-10.bin?url&inline'
 import guardPost from './models/ST-90.bin?url&inline'
 import stepLamp from './models/ST-31.bin?url&inline'
+import ceilingPanel from './models/CL-60.bin?url&inline'
+import stripLight from './models/CL-21.bin?url&inline'
+import twinLight from './models/CL-32.bin?url&inline'
+import supplyVent from './models/CL-58.bin?url&inline'
+import returnVent from './models/CL-59.bin?url&inline'
 import stairLamp from './models/ST-72.bin?url&inline'
 import ventFrame from './models/AF-92.bin?url&inline'
 import ductJoint from './models/AF-13.bin?url&inline'
@@ -158,7 +163,17 @@ for (let i = 0; i < triangles.length; i += 3) {
 // The drawer's origin is the centre of its front panel. The TV's height
 // references the wooden case so the aerials extend above its physics body.
 const card = model(drawer).scale(1 / 0.744, 1 / 0.305, 1 / 0.039)
+// The Blender fixtures are face up. Mount their backs at the upper box face.
+function overhead(url: string, w: number, d: number, drop = 0.046) {
+  return template(model(url).rotateX(Math.PI), w, drop, d, -drop / 2)
+}
+
 export const furnishings = {
+  ceilingPanel: overhead(ceilingPanel, 1.2, 0.6),
+  stripLight: overhead(stripLight, 1.2, 0.21),
+  twinLight: overhead(twinLight, 1.25, 0.383),
+  supplyVent: overhead(supplyVent, 0.58, 0.58, 0.05),
+  returnVent: overhead(returnVent, 0.58, 0.58, 0.05),
   // Treads and landing reference the walking plane. The support origin is
   // on the grip centreline. Lamp housings start at the mounting surface.
   stairStep: template(stairStep, 1.4, 0.206, 0.34, 0),

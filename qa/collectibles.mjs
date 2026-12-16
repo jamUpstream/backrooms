@@ -66,6 +66,7 @@ try {
   await p.waitForFunction(() => !document.querySelector('canvas[aria-busy=true]'))
   await p.waitForTimeout(2600)
   const galleries = {
+    ceiling: ['ceilingPanel', 'deadPanel', 'supplyVent', 'stripLight', 'twinLight', 'returnVent'],
     stairs: ['upstairs', 'downstairs', 'winding', 'stairwell', 'pit'],
     access: ['vent', 'descend', 'longLadder', 'longVent'],
     doors: ['door', 'doorHandle', 'blindDoor', 'doorHinge', 'passageDoor'],

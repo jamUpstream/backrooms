@@ -135,6 +135,11 @@ export const furnishingNames = [
   'guardPost',
   'stepLamp',
   'stairLamp',
+  'ceilingPanel',
+  'stripLight',
+  'twinLight',
+  'supplyVent',
+  'returnVent',
 ] as const
 export const propNames = [
   'slide',

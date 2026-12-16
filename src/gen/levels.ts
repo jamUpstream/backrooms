@@ -1,3 +1,4 @@
+import { housing } from './ceiling'
 import { handwheel, overhead, returnPipe } from './services'
 import { parcel } from './loose'
 import { keys } from './dressing'
@@ -20,8 +21,9 @@ export function environment(
   const sides = [-1, 1]
   const rows = bay ? [1] : sides
   const lamp = (x: number, z: number, power: number, y = h - 0.09, phase = 0) => {
-    for (const v of sides) tube(x + v * 0.49, (y + h) / 2, z, 0.032, h - y, black, 'y')
-    part(x, y + 0.037, z, 1.29, 0.068, 0.27, 0x504f4b)
+    for (const v of sides)
+      tube(x + v * 0.49, (y + h + 0.068) / 2, z, 0.032, h - y - 0.068, black, 'y')
+    housing(r, x, z, y + 0.071, y - 0.018, 1.19, 0.174, true)
     for (const v of sides) glow(x, y, z + 0.064 * v, 1.19, 0.036, 0.046, power / 2, 0xfff8d8, phase)
   }
   switch (level) {

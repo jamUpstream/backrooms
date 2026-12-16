@@ -465,6 +465,21 @@ node qa/collectibles.mjs stairs --stairs
 node qa/transit.mjs --stairs
 ```
 
+### Ceiling lights and ventilation
+
+Open **Dev > Rooms & props** to inspect **Fluorescent panel**, **Unlit panel**, **Ceiling diffuser**, **Garage strip light**, **Twin fluorescent** or **Return grille**. Use the flashlight to inspect the lens clips, gaskets and folded metal edges.
+
+Five shared meshes fit the seeded lights and the 60 cm ceiling grid. The twin fixture keeps the separate lamp phases. Bright classic panels have a softer highlight on the acrylic while retaining their room light output. Under outdoor canopies the lamp centres move 48 cm toward the aisle to clear the posts. Grilles use the nearest clear tile in a three by three patch and are omitted if the patch is full. The square supply diffuser and angled return grille are decorative. Traversable vents keep their existing openings.
+
+The first command generates `output/models/Ceiling.blend` and `output/models/Ceiling.png`. The second bakes the game meshes. The browser check captures all six views with the flashlight off and on.
+
+```sh
+blender --background --factory-startup --python-exit-code 1 --python scripts/models/ceiling.py
+blender --background --factory-startup --python-exit-code 1 --python scripts/models/ceiling.py -- game
+npm run build
+node qa/collectibles.mjs ceiling --ceiling
+```
+
 ## Inside the project
 
 Built with strict TypeScript, Three.js, TSL, cannon-es, Web Audio and Vite. Geometry, materials, animation and sound are generated in code. The captures and audio samples in `docs/` are documentation only.
