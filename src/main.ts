@@ -1084,6 +1084,7 @@ async function init() {
     clicked = true
   }
   const items = new Supplies(player, resume, () => audio?.pickup(), torchUsed)
+  menu.collectedSupplies = () => items.pack.taken
   let seconds = 0,
     book = emptyBook(),
     task: Task = { kind: pick(world.seed), step: 0, difficulty: 1, hints: [] }

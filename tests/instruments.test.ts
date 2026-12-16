@@ -4,11 +4,20 @@ import { generate } from '../src/objectives/plan'
 import { propBody } from '../src/physics/props'
 import { PropBatch } from '../src/render/loose'
 import { ObjectiveView } from '../src/render/objective'
-import { inspectionLight, servicePhone } from '../src/render/inspection'
+import { room } from '../src/gen/room'
+import { supply } from '../src/player/supplies'
+import { locateExhibit } from '../src/gen/showcase'
+import {
+  batteryCell,
+  almondTin,
+  ceramicFuse,
+  inspectionLight,
+  servicePhone,
+} from '../src/render/inspection'
 import { equipment } from '../src/render/equipment'
 
 it('keeps the game meshes indexed and sized in metres with unit normals', () => {
-  for (const geometry of [inspectionLight, servicePhone]) {
+  for (const geometry of [inspectionLight, servicePhone, batteryCell, almondTin, ceramicFuse]) {
     const { position, normal, paint, finish } = geometry.attributes
     const ids = geometry.index!
     expect(ids.array).toBeInstanceOf(Uint16Array)
@@ -91,4 +100,43 @@ it('leaves the Signal stand for pickup then clears it, including on a floor chan
   frame(1, 5.1, there)
   expect(old.parent).toBeNull()
   expect(containsPhone()).toBe(true)
+})
+
+it('seats the three collectibles on their supports with distinct metal and painted finishes', () => {
+  expect(equipment('Fuse chain')).toBe(ceramicFuse)
+  for (const [geometry, height] of [
+    [batteryCell, 0.159],
+    [almondTin, 0.2045],
+    [ceramicFuse, 0.313],
+  ] as const) {
+    geometry.computeBoundingBox()
+    const box = geometry.boundingBox!
+    expect(box.min.y).toBeCloseTo(0, 5)
+    expect(box.max.y).toBeCloseTo(height, 4)
+    expect(Math.max(box.max.x, box.max.z, -box.min.x, -box.min.z)).toBeLessThan(0.064)
+    const { finish } = geometry.attributes
+    const samples = Array.from({ length: finish.count }, (_, i) => finish.getY(i))
+    expect(Math.max(...samples)).toBeGreaterThan(0.7)
+    expect(Math.min(...samples)).toBeLessThan(0.12)
+  }
+})
+
+it('takes Dev to actual uncollected items within pickup distance without replacing them', () => {
+  for (const seed of [2417, 0, 1789]) {
+    const taken = new Set<string>()
+    for (const key of ['battery', 'almond'] as const) {
+      for (let i = 0; i < 3; i++) {
+        const p = locateExhibit(seed, key, undefined, taken)!
+        const [x, z] = p.id.split(',').map(Number)
+        const item = supply(seed, room(seed, x, z, p.level))!
+        expect(taken.has(item.id)).toBe(false)
+        expect(item.kind).toBe(key === 'battery' ? 0 : 1)
+        expect(Math.hypot(p.x - item.x, p.z - item.z)).toBeLessThan(1.48)
+        expect((p.x - item.x) * Math.sin(p.yaw) + (p.z - item.z) * Math.cos(p.yaw)).toBeGreaterThan(
+          0.7,
+        )
+        taken.add(item.id)
+      }
+    }
+  }
 })

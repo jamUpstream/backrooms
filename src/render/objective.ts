@@ -1,4 +1,4 @@
-import { instrument, servicePhone } from './inspection'
+import { instrument, servicePhone, ceramicFuse } from './inspection'
 import * as T from 'three/webgpu'
 import type { Point } from '../ai/navigation'
 import type { Plan } from '../objectives/plan'
@@ -10,6 +10,7 @@ import { equipment } from './equipment'
 
 export class ObjectiveView {
   group = new T.Group()
+  private fuse = instrument(ceramicFuse).mesh
   private phone = instrument(servicePhone)
   private ringStart = -Infinity
   private answered?: { plan: Plan; step: number; start: number }
@@ -176,7 +177,12 @@ export class ObjectiveView {
           geometry = equipment(plan.kind)
           this.models.set(plan.kind, geometry)
         }
-        const item = plan.kind === 'Signal' ? this.phone.mesh : new T.Mesh(geometry, this.paint)
+        const item =
+          plan.kind === 'Signal'
+            ? this.phone.mesh
+            : plan.kind === 'Fuse chain'
+              ? this.fuse
+              : new T.Mesh(geometry, this.paint)
         const approach = step.path[Math.max(0, step.path.length - 5)]
         item.rotation.y = Math.atan2(approach.x - x, approach.z - z) + 0.12
         item.position.set(x, 0.985, z)

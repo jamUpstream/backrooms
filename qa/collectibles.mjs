@@ -1,0 +1,106 @@
+﻿import { preview } from 'vite'
+import { chromium } from 'playwright'
+import { mkdir } from 'node:fs/promises'
+import assert from 'node:assert/strict'
+
+const mobile = !!process.env.TOUCH
+const dir = 'output/pickups-' + (process.argv[2] || 'desktop')
+await mkdir(dir, { recursive: true })
+const server = process.env.LIVE ? null : await preview({ preview: { host: '127.0.0.1', port: 0 } })
+const browser = await chromium.launch({ channel: 'chrome' })
+const p = await browser.newPage({
+  viewport: mobile ? { width: 844, height: 390 } : { width: 1400, height: 900 },
+  isMobile: mobile,
+  hasTouch: mobile,
+})
+p.setDefaultTimeout(45000)
+const errors = []
+p.on('pageerror', (e) => errors.push(e.message))
+p.on('console', (m) => {
+  if (m.type() === 'error') errors.push(m.text().slice(0, 320))
+})
+const act = (selector) => (mobile ? p.tap(selector) : p.click(selector))
+const key = (k) => (mobile ? act('[data-touch="' + k + '"]') : p.keyboard.press(k))
+const shot = async (name) => {
+  await p.waitForTimeout(430)
+  await p.screenshot({ path: dir + '/' + name + '.jpg', quality: 96 })
+  console.log(name)
+}
+async function dev(first = false) {
+  if (mobile) {
+    await p.waitForSelector('#touchHud[data-mode=play]')
+    await key('Escape')
+    if (first && !(await p.locator('#worldTab').isVisible())) {
+      await p.waitForTimeout(850)
+      if (!(await p.locator('#worldTab').isVisible())) await key('Escape')
+    }
+    if (first) {
+      await act('#worldTab')
+      await act('#touchDev')
+    } else await act('#devTab')
+  } else await key('Backquote')
+  if (first) {
+    await p.fill('#phrase', 'i am here')
+    await act('#unlock')
+  }
+  await p.waitForSelector('#developer:visible')
+}
+try {
+  await p.addInitScript(
+    ({ gl, quality }) => {
+      if (gl) Object.defineProperty(navigator, 'gpu', { value: undefined })
+      for (const [k, v] of Object.entries({
+        intro: 'off',
+        quality,
+        entities: 'off',
+        adaptive: 'false',
+      }))
+        localStorage.setItem('backrooms.' + k, v)
+    },
+    { gl: !!process.env.GL, quality: mobile ? 'Very Low' : 'Medium' },
+  )
+  await p.goto(process.env.LIVE || server.resolvedUrls.local[0])
+  await act('#begin')
+  await act('#flickerNo')
+  await p.waitForSelector(mobile ? '#touchHud[data-mode=play]' : '#hud:visible')
+  await p.waitForFunction(() => !document.querySelector('canvas[aria-busy=true]'))
+  await p.waitForTimeout(2600)
+  for (const [i, name] of ['battery', 'almond'].entries()) {
+    await dev(i === 0)
+    await act('[data-exhibit="' + name + '"]')
+    await p.waitForSelector('#find:has-text("Pick up ' + name + '")')
+    await shot(name)
+    await key('KeyF')
+    await shot(name + '-lit')
+    await key('KeyF')
+    await key('Space')
+    await p.waitForSelector('#find:has-text("collected")')
+    await key('KeyI')
+    const slot = '[data-slot="' + (i + 1) + '"]'
+    await act(slot)
+    assert.match(await p.getAttribute(slot, 'aria-label'), /1$/)
+    await p.waitForFunction(() => document.querySelector('#packArt').naturalWidth === 512)
+    await shot(name + '-bag')
+    await act('#packClose')
+    await p.waitForTimeout(450)
+  }
+  await dev()
+  await p.selectOption('#forceKind', 'Fuse chain')
+  await act('#force')
+  await act('#nextItem')
+  await p.waitForSelector('#hint:has-text("Take Fuse")')
+  await shot('fuse')
+  await key('KeyF')
+  await shot('fuse-lit')
+  await key('Space')
+  await p.waitForSelector('#runNotice:has-text("secured")')
+  await shot('fuse-collected')
+  assert.deepEqual(errors, [])
+} catch (e) {
+  console.log(errors)
+  await shot('error')
+  throw e
+} finally {
+  await browser.close()
+  await server?.close()
+}

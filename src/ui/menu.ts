@@ -326,6 +326,7 @@ export class Menu {
     dialog.showModal()
     field.focus()
   }
+  collectedSupplies?: () => ReadonlySet<string>
   private lastExhibit?: { seed: number; key: Exhibit; id: string }
   private directory(player: Player, seed: number) {
     el('developer').hidden = el('devTab').hidden = !player.developer
@@ -346,6 +347,7 @@ export class Menu {
             seed,
             key,
             last?.seed === seed && last.key === key ? last.id : undefined,
+            this.collectedSupplies?.(),
           )
           if (!spot) {
             el('exhibitStatus').textContent = 'No clear approach found for this seed.'

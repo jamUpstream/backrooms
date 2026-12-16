@@ -1,4 +1,5 @@
-﻿import { room } from './room'
+import { supply } from '../player/supplies'
+import { room } from './room'
 import { objects, oddityRoll } from './misplaced'
 import { roomSet, setCode } from './remnants'
 import { officePlan } from './office'
@@ -7,6 +8,8 @@ import { resolve } from '../player/player'
 
 export const exhibits = {
   telephone: ['Desk phone', 0],
+  battery: ['9V battery', 0],
+  almond: ['Almond water', 0],
   chair: ['Little chair', 0],
   parcels: ['Stacked boxes', 0, 'lounge'],
   play: ['Play towers', 0, 'play'],
@@ -38,7 +41,7 @@ export const exhibits = {
 export type Exhibit = keyof typeof exhibits
 const plans = { terminal: 'typing', chairs: 'waiting', records: 'records' } as const
 
-function view(r: Room, key: Exhibit) {
+function view(r: Room, key: Exhibit, seed: number, taken?: ReadonlySet<string>) {
   const baseX = r.x * SIZE,
     baseZ = r.z * SIZE
   const at = (x: number, z: number, yaw = 0, pitch = -0.14) => ({
@@ -56,6 +59,12 @@ function view(r: Room, key: Exhibit) {
     }
   }
   switch (key) {
+    case 'battery':
+    case 'almond': {
+      const item = supply(seed, r)
+      if (!item || item.kind !== (key === 'battery' ? 0 : 1) || taken?.has(item.id)) return
+      return face(item.x, item.z, ((item.z * 17) % (2 * Math.PI)) + 0.24, 0.78, item.y + 0.09)
+    }
     case 'telephone':
     case 'chair': {
       const prop = r.loose?.find((p) => p.kind === key)
@@ -136,7 +145,12 @@ function view(r: Room, key: Exhibit) {
 
 // Prefilter by the same layout rolls used in generation. Validate the real
 // room afterwards since passages, halls and reserved rooms take precedence.
-export function locateExhibit(seed: number, key: Exhibit, skip?: string) {
+export function locateExhibit(
+  seed: number,
+  key: Exhibit,
+  skip?: string,
+  taken?: ReadonlySet<string>,
+) {
   const [, level, scene] = exhibits[key] as readonly [string, Level, Room['scene']?]
   for (let ring = 1; ring <= 64; ring++)
     for (let i = -ring; i <= ring; i++)
@@ -151,7 +165,7 @@ export function locateExhibit(seed: number, key: Exhibit, skip?: string) {
         if (level === 8 && hash(seed ^ (level * 761), i, j) % 10 > 3) continue
         const r = room(seed, i, j, level)
         if ((scene && r.scene !== scene) || r.hall || r.cuts.length) continue
-        const p = view(r, key)
+        const p = view(r, key, seed, taken)
         if (!p || Math.abs(p.x - i * SIZE - 6) > 5.6 || Math.abs(p.z - j * SIZE - 6) > 5.6) continue
         if (!r.solids.some((s) => resolve({ ...p }, s, 0.34)))
           return { level, ...p, id: i + ',' + j }

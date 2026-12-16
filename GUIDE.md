@@ -149,6 +149,8 @@ Both Retro tiers use pixel scaling with the same room light, fog, surface weathe
 
 ## Scattered props
 
+To inspect collectibles, choose **Dev > Rooms & props > 9V battery** or **Almond water**. These shortcuts find actual uncollected supplies. Taking one adds it to the current run. In the inventory, select its slot to see the detailed model render.
+
 Walk into a loose prop to move it. A glancing touch nudges it and a direct sprint hits harder. Try seed **2417** in **Abandoned Office**. The striped red ball starts just left of center, a few meters ahead. Small chairs can spill the ball on their seat. Walk into a lounge stack or brush the side of a loaded hand truck to scatter individual cartons. Freestanding wooden warehouse crates are heavier and slide more slowly. Shelved freight and the hand truck frame stay fixed. Office visitor chairs, traffic cones, cartons, buckets, boots, cases, freestanding clocks, birdhouses, TVs and telephone cabinets also move. Playground slide exits have three loose balls. Built-in furniture, shelter desks, inventory items, and the packed ball pit in Motion remain fixed.
 
 Some rooms have an extra scare. A chair can tip over by itself or a box can tumble from a stack while you watch. Disable **Ambient scares** or encounters to stop these events. You can still push the props. Try **Dev > Rooms & props > Desk phone**, **Little chair**, **Stacked boxes** or **Hand truck**. After building, run `node qa/haunting.mjs` to check the phone, chair and camera defaults in Chrome and capture the boxes before and after a push.

@@ -6,18 +6,27 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent))
 from bake import bake
 
-if ("TL-12" in sys.argv) == ("FL-03" in sys.argv):
-    raise ValueError("Specify one model after --, either FL-03 or TL-12")
-phone = "TL-12" in sys.argv
+names = {
+    "TL-12": "Service phone",
+    "FL-03": "Inspection light",
+    "BT-09": "Alkaline battery",
+    "AW-01": "Almond water",
+    "CF-32": "Ceramic fuse",
+}
+codes = [c for c in names if c in sys.argv]
+if len(codes) != 1:
+    raise ValueError("Specify one model after -- from " + ", ".join(names))
+code = codes[0]
+phone = code == "TL-12"
+pickup = code in {"BT-09", "AW-01", "CF-32"}
 game = "game" in sys.argv
-code = "TL-12" if phone else "FL-03"
 folder = Path(__file__).resolve().parents[2] / "output" / "models" / code
 folder.mkdir(parents=True, exist_ok=True)
 # Build in an isolated factory instance. Dimensions below are millimetres.
 assert bpy.app.background
 bpy.ops.wm.read_factory_settings(use_empty=True)
 s = bpy.context.scene
-s.name = "TL-12 | Service phone" if phone else "FL-03 | Inspection light"
+s.name = code + " | " + names[code]
 s.unit_settings.system = "METRIC"
 s.unit_settings.length_unit = "MILLIMETERS"
 
@@ -30,9 +39,9 @@ def group(name, parent):
 
 model = group(code, s.collection)
 studio = group("Studio   /   Lights and backdrop", s.collection)
-barrel = group("01   Shell" if phone else "01   Barrel and tail", model)
-head = group("02   Receiver" if phone else "02   Head and bezel", model)
-optics = group("03   Cord" if phone else "03   Lens and reflector", model)
+barrel = group("01   Body" if pickup else "01   Shell" if phone else "01   Barrel and tail", model)
+head = group("02   Metalwork" if pickup else "02   Receiver" if phone else "02   Head and bezel", model)
+optics = group("03   Livery" if pickup else "03   Cord" if phone else "03   Lens and reflector", model)
 controls = group("04   Controls and markings", model)
 
 
@@ -194,7 +203,11 @@ def text(name, word, x, y, z, size, mat, angle=0):
     return ob
 
 
-if phone:
+if pickup:
+    from pickups import build
+
+    height = build(code, game, material, block, lathe, text, mesh, barrel, head, optics)
+elif phone:
     red = material("Oxblood ABS", (0.39, 0.018, 0.012), 0.02, 0.28, 1530)
     rim = material("Bakelite lip", (0.12, 0.007, 0.004), 0.02, 0.34, 1200)
     cap = material("Polished receiver", (0.49, 0.024, 0.014), 0.01, 0.235, 910)
@@ -480,11 +493,16 @@ if game:
     bake(code, model, root, head if phone else None, optics if phone else None)
 else:
     floor = material("Studio | slate", (0.034, 0.039, 0.038), 0, 0.69, 570)
-    block("Bench", (0, 0, -6), (3000, 3000, 12), floor, studio, 0)
+    bench = block(
+        "Bench", (0, 0, -6), (18000, 18000, 12) if pickup else (3000, 3000, 12), floor, studio, 0
+    )
     s.world = bpy.data.worlds.new("Studio world")
     s.world.node_tree.nodes["Background"].inputs[0].default_value = (0.24, 0.26, 0.29, 1)
     s.world.node_tree.nodes["Background"].inputs[1].default_value = 0.36
     center = Vector((-0.014, 0, 0.074)) if phone else Vector((0.016, 0, 0.048))
+
+    if pickup:
+        center = Vector((0, 0, height * 0.00050))
 
     def point(obj, loc, target=center):
         obj.location = loc
@@ -510,6 +528,13 @@ else:
     camera.data.lens = 69
     camera.data.clip_start = 0.005
     point(camera, (0.35, -0.76, 0.56) if phone else (0.51, -0.48, 0.34))
+    if pickup:
+
+        def frame(scale):
+            offset = Vector((0.34 if code == "BT-09" else 0.21, -1, 0.38 if code == "BT-09" else 0.34))
+            point(camera, center + offset.normalized() * height * 0.001 * scale)
+
+        frame(3.94)
     s.render.engine = "CYCLES"
     s.cycles.samples = 36
     s.cycles.preview_samples = 10
@@ -551,3 +576,14 @@ else:
         s.cycles.samples = 10
         s.render.filepath = str(folder / "review.png")
     bpy.ops.render.render(write_still=True)
+    if code in {"BT-09", "AW-01"} and "test" not in sys.argv:
+        # Match the bag thumbnail and large inspection pane to the actual model.
+        bench.hide_render = True
+        s.render.film_transparent = True
+        s.render.resolution_x = s.render.resolution_y = 512
+        s.render.image_settings.file_format = "WEBP"
+        s.render.image_settings.color_mode = "RGBA"
+        s.render.image_settings.quality = 95
+        frame(2.43)
+        s.render.filepath = str(Path(__file__).resolve().parents[2] / "src" / "ui" / (code + ".webp"))
+        bpy.ops.render.render(write_still=True)

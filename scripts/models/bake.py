@@ -23,6 +23,9 @@ def bake(code, model, root, receiver, cord):
         finish = round(mat.roughness * 255)
         corners = mesh.corner_normals
         local = []
+        # Finish channel two drives the TL-12 rig. Static pickups use the
+        # same byte for metallic response without increasing vertex stride.
+        fixed = mat.metallic if code in {"BT-09", "AW-01", "CF-32"} else 0
         on_receiver = bool(receiver and part.name in receiver.objects)
         if cord and part.name in cord.objects:
             # All vertices around a wire cross-section need the same blend.
@@ -35,7 +38,7 @@ def bake(code, model, root, receiver, cord):
         for i, loop in enumerate(mesh.loops):
             v = transform @ mesh.vertices[loop.vertex_index].co
             n = (normals @ corners[i].vector).normalized()
-            weight = int(on_receiver)
+            weight = 1 if on_receiver else fixed
             if width:
                 center = points[loop.vertex_index // width].co
                 assert (v - center.xyz).length < 0.003

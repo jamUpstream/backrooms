@@ -18,13 +18,8 @@ export function workshop() {
   }
   const box = (w: number, h: number, d: number, c: number, x: number, y: number, z: number) =>
     append(new RoundedBoxGeometry(w, h, d, 2, Math.min(w, h, d) * 0.19), y, c, x, z)
-  const band = (r: number, h: number, y: number, c: number) =>
-    append(new T.CylinderGeometry(r, r, h, 64), y, c)
-
   const print = (w: number, h: number, d: number, c: number, x: number, y: number, z: number) =>
     append(new T.BoxGeometry(w, h, d), y, c, x, z)
-  const ring = (r: number, t: number, y: number, c: number, x = 0, z = 0) =>
-    append(new T.TorusGeometry(r, t, 10, 48).rotateX(Math.PI / 2), y, c, x, z)
   const wire = (points: number[][], r: number, c: number, segments = 36) =>
     append(
       new T.TubeGeometry(
@@ -39,9 +34,7 @@ export function workshop() {
   return {
     box,
     append,
-    band,
     print,
-    ring,
     wire,
     finish: () => {
       const g = new T.BufferGeometry()

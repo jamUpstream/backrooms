@@ -222,12 +222,16 @@ For releases, use `npm run release` on a clean, committed `main` with GitHub and
 
 The FL-03 inspection light appears on the carpet in the wake-up sequence. The TL-12 desk phone rings on wooden cabinets and on Signal stands. To preview a call, open **Dev > Rooms & props > Desk phone**. Press **Space** or tap the hand when the prompt appears. The handset tilts and the cord extends. The anchored Signal version advances the objective as soon as you answer.
 
-Both props are original procedural models. Blender 5.3 generates their studio scenes and smaller game meshes. To reproduce a model, run these commands from the repository root with Blender on your path. Replace `TL-12` with `FL-03` for the flashlight. The studio command writes a fresh scene and render under `output/models/<code>/`, so keep manual edits in a separate file.
+The BT-09 battery, AW-01 almond water tin and CF-32 ceramic fuse use the same workflow. **Dev > Rooms & props** takes you to an uncollected **9V battery** or **Almond water** on the current seed. For the fuse, choose **Fuse chain** in Dev, then **Start objective** and **Go to next item**. Starting a different objective replaces your current objective progress. The battery uses an enlarged 9V silhouette for visibility on the carpet. Supply locations, pickup range, charge and stamina effects are unchanged.
+
+All five props are original procedural models. Blender 5.3 generates their studio scenes and smaller game meshes. To reproduce a model, run these commands from the repository root with Blender on your path. Use `FL-03`, `BT-09`, `AW-01` or `CF-32` in place of `TL-12` for the other models. The studio command writes a fresh scene and render under `output/models/<code>/`, so keep manual edits in a separate file.
 
 ```sh
 blender --background --factory-startup --python-exit-code 1 --python scripts/models/build.py -- TL-12
 blender --background --factory-startup --python-exit-code 1 --python scripts/models/build.py -- TL-12 game
 ```
+
+The two consumables also generate their transparent inventory pictures in `src/ui` during the studio render. After rendering all three pickups, run `blender --background --factory-startup --python-exit-code 1 --python scripts/models/lineup.py` to compose `output/models/Supplies.blend` and `Supplies.png`. Run `npm run build` and `node qa/collectibles.mjs` to check the floor pickups, inventory and fuse stand in Chrome. Set `TOUCH=1` for touch emulation and `GL=1` for WebGL 2.
 
 The game command writes a single indexed mesh per prop under `src/render/models`. The browser build includes these files. No Blender installation is required to run the game. Mobile and desktop share the reduced meshes, with the finish and cord motion calculated in the shader. The studio glass and microscopic surface grain stay in the Blender render.
 
