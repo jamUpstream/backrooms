@@ -23,7 +23,7 @@ const coarse = [
   () => chute(18),
   () => new T.TorusGeometry(0.413, 0.087, 5, 12).scale(1, 1, 1 / 0.174),
 ]
-type Part = { m: T.Matrix4; dye: number[]; at: number }
+type Part = { pivot?: { x: number; z: number }; m: T.Matrix4; dye: number[]; at: number }
 export const ivory = 0xffe4b1,
   iron = 0x303038,
   gold = 0xe89e38,
@@ -32,6 +32,7 @@ export const ivory = 0xffe4b1,
 export const paints = [0xe9563b, 0xfaad37, 0x609cad, 0x387060, 0xf4ce82, 0xc75265, 0x77a99c]
 export class Kit {
   private parts = tools.map(() => [] as Part[])
+  pivot?: { x: number; z: number }
   origin = new T.Matrix4()
   at = 0
   move(x = 0, y = 0, z = 0, yaw = 0) {
@@ -57,7 +58,7 @@ export class Kit {
       .setPosition(x, y, z)
       .premultiply(this.origin)
     const c = new T.Color(color)
-    this.parts[kind].push({ m, dye: [c.r, c.g, c.b, glow], at: this.at })
+    this.parts[kind].push({ pivot: this.pivot, m, dye: [c.r, c.g, c.b, glow], at: this.at })
   }
   box = this.add.bind(this, 0)
   soft = this.add.bind(this, 1)
@@ -103,6 +104,22 @@ export class Kit {
 const matrix = new T.Matrix4()
 export class Batch extends T.Group {
   layersOfPaint: { mesh: T.InstancedMesh; parts: Part[] }[] = []
+  swing(x: number, z: number, a: number) {
+    const c = Math.cos(a),
+      s = Math.sin(a)
+    const swing = new T.Matrix4()
+      .makeRotationY(a)
+      .setPosition(x * (1 - c) - s * z, 0, z * (1 - c) + s * x)
+    for (const { mesh, parts } of this.layersOfPaint) {
+      for (let i = 0; i < parts.length; i++) {
+        const { pivot, m } = parts[i]
+        if (pivot && Math.hypot(pivot.x - x, pivot.z - z) < 0.001) {
+          mesh.setMatrixAt(i, matrix.multiplyMatrices(swing, m))
+          mesh.instanceMatrix.needsUpdate = true
+        }
+      }
+    }
+  }
   assemble(time: number) {
     for (const { mesh, parts } of this.layersOfPaint) {
       let changed = false

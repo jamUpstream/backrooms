@@ -1,4 +1,4 @@
-﻿import { bays, lockerBay } from '../gen/cover'
+﻿import { bays, lockerBay, twoRows } from '../props/lockers/placement'
 import type { Rect } from '../gen/types'
 import { resolve, type Player, type Point } from './player'
 
@@ -9,6 +9,7 @@ type Spot = {
   pivot: Point
   wait: Point
   face: number
+  rest: number
   sign: number
 }
 type Swing = (x: number, z: number, angle: number) => void
@@ -18,7 +19,7 @@ const ease = (x: number, a: number, b: number) => {
   return t * t * (3 - 2 * t)
 }
 
-export function entrance(p: Point & { yaw: number }, solids: Rect[]) {
+export function entrance(p: Point & { yaw: number; pitch?: number }, solids: Rect[]) {
   let best: Spot | undefined,
     score = Infinity
   for (const b of solids) {
@@ -31,12 +32,13 @@ export function entrance(p: Point & { yaw: number }, solids: Rect[]) {
     const door = b.shelter === 'locker'
     const sign = Math.sign(door ? u : v)
     const gap = door ? Math.abs(u) - b.w / 2 : Math.abs(v) - b.d / 2
+    if (door && ((sign < 0 && !twoRows(b)) || Math.abs(v) > b.d / 2 || gap > 1.2)) continue
     if (gap < 0.14 || gap > 1.42 || (!door && b.deskFront && sign !== b.deskFront)) continue
     const side = door ? v : u
     if (Math.abs(side) > (door ? b.d : b.w) / 2 + 0.09) continue
     const face = b.a + (door ? (-sign * Math.PI) / 2 : sign > 0 ? Math.PI : 0)
     const facing = -Math.cos(face - p.yaw)
-    if (gap > 0.64 && facing < 0.12) continue
+    if (door ? facing * Math.cos(p.pitch ?? 0) < 0.7 : gap > 0.64 && facing < 0.12) continue
     // Intersect the look direction with the front, in bank-local coordinates.
     // Near the sides a short sideways step is enough to reach the next handle.
     const aim = door && facing > 0.25 ? v - (gap * Math.cos(p.yaw - b.a)) / facing : v
@@ -51,10 +53,12 @@ export function entrance(p: Point & { yaw: number }, solids: Rect[]) {
     const at = door ? bay.center : Math.max(-limit, Math.min(limit, u))
     if (
       Math.abs(side - at) > (door ? 0.82 : 0.48) ||
-      (door && Math.abs(aim - at) > pitch / 2 + 0.18)
+      (door && (Math.abs(aim - at) > pitch / 2 + 0.025 || Math.hypot(gap, side - at) > 1.201))
     )
       continue
-    const inside = door ? world(sign * 0.117, at) : world(at, sign * Math.max(0, b.d / 2 - 0.58))
+    const inside = door
+      ? world(b.bank ? sign * (b.w / 2 - 0.268) : sign * 0.117, at)
+      : world(at, sign * Math.max(0, b.d / 2 - 0.58))
     const wait = door
       ? world(sign * (b.w / 2 + pitch + 0.2), at)
       : world(at, sign * (b.d / 2 + 0.31))
@@ -91,6 +95,7 @@ export function entrance(p: Point & { yaw: number }, solids: Rect[]) {
     best = {
       kind: b.shelter,
       sign,
+      rest: bay.ajar,
       inside,
       wait,
       face,
@@ -102,6 +107,16 @@ export function entrance(p: Point & { yaw: number }, solids: Rect[]) {
 
 export class Hiding {
   private session?: { spot: Spot; origin: Pose; progress: number; leaving: boolean; hold: boolean }
+  get locker() {
+    return this.session?.spot.kind === 'locker' &&
+      this.session.progress === 1 &&
+      !this.session.leaving
+      ? this.session.spot
+      : undefined
+  }
+  forceExit() {
+    if (this.session) this.session.leaving = true
+  }
   get active() {
     return !!this.session
   }
@@ -160,13 +175,23 @@ export class Hiding {
     p.torch = false
     if (door && (last !== t || t === 0)) {
       const open = ease(t, 0.17, 0.4) * (1 - ease(t, 0.75, 1))
-      swing(spot.pivot.x, spot.pivot.z, (spot.sign * open * Math.PI) / 2)
+      swing(
+        spot.pivot.x,
+        spot.pivot.z,
+        (spot.sign * open * Math.PI) / 2 - spot.rest * ease(t, 0.17, 0.4),
+      )
     }
     if (last < 1 && !s.leaving) {
       const turn = spot.face - origin.yaw
       pose.yaw = p.yaw =
         origin.yaw + Math.atan2(Math.sin(turn), Math.cos(turn)) * ease(t, 0.37, 0.96)
       pose.pitch = p.pitch = mix(origin.pitch, door ? 0 : -0.05, ease(t, 0, 0.87))
+    }
+    if (door && t === 1) {
+      const turn = p.yaw - spot.face
+      pose.yaw = p.yaw =
+        spot.face + Math.max(-0.31, Math.min(0.31, Math.atan2(Math.sin(turn), Math.cos(turn))))
+      pose.pitch = p.pitch = Math.max(-0.29, Math.min(0.29, p.pitch))
     }
     if ((last < 1 && t === 1) || t === 0) sound(false, door)
     if (t === 0) {

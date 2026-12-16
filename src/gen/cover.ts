@@ -1,19 +1,8 @@
-﻿import { hash, M, type Room, type Rect } from './types'
+﻿import { hash, M, type Room } from './types'
 import { builder } from './build'
 
-export const bays = (b: Rect) => Math.max(1, Math.round(b.d / 0.635))
-// Local coordinates shared by the moving sheet, fixed knuckles and player.
-export function lockerBay(b: Rect, index: number, sign: number) {
-  const pitch = b.d / bays(b)
-  const center = (index + 0.5) * pitch - b.d / 2
-  const width = pitch - 0.042
-  return {
-    center,
-    width,
-    hingeX: sign * (b.w / 2 + 0.023),
-    hingeZ: center - width / 2 - 0.003,
-  }
-}
+import { bays, lockerBay, twoRows, placeBanks } from '../props/lockers/placement'
+export { bays, lockerBay }
 const digits = [0x3f, 0x06, 0x5b, 0x4f, 0x66, 0x6d, 0x7d, 0x07, 0x7f, 0x6f]
 export function fitCover(r: Room, seed: number, extra = false) {
   const { part, tube } = builder(r)
@@ -68,6 +57,11 @@ export function fitCover(r: Room, seed: number, extra = false) {
       break
     }
   }
+  placeBanks(r, n, seed)
+  modelCover(r, n)
+}
+export function modelCover(r: Room, n: number) {
+  const { part } = builder(r)
   for (const b of r.solids) {
     if (!b.shelter) continue
     const c = Math.cos(b.a),
@@ -109,19 +103,15 @@ export function fitCover(r: Room, seed: number, extra = false) {
       }
       continue
     }
-    // Each aisle has separate compartments with a shared steel back.
-    r.boxes = r.boxes.filter((o) => o !== b)
     const count = bays(b),
       H = b.h!,
       w = b.w,
       pitch = b.d / count
-    const id = hash(n, Math.floor(b.x * 100), Math.floor(b.z * 100))
-    const vintage = r.scene === 'storage' || (id & 8) !== 0
-    const paint = vintage
-      ? [0x626e88, 0x69758b, 0x55647e][id % 3]
-      : r.level === 1
-        ? 0x628d96
-        : [0x72847d, 0x788587, 0x948972, 0x74776a][id % 4]
+    const id = b.bank?.seed ?? n,
+      double = twoRows(b),
+      sides = double ? [-1, 1] : [1]
+    const paint = [0x6b7275, 0x526481, 0x526c61, 0x90554b, 0x727348][id % 5]
+    const rear = double ? 0 : -w / 2 + 0.009
     const iron = 0x333936,
       bright = 0xc6bca5,
       inside = 0x454e4b,
@@ -130,19 +120,19 @@ export function fitCover(r: Room, seed: number, extra = false) {
     piece(0, 0.102, 0, w + 0.02, 0.022, b.d, paint)
     piece(0, H - 0.03, 0, w + 0.024, 0.06, b.d, paint)
     piece(0, H - 0.065, 0, w + 0.019, 0.01, b.d, iron)
-    piece(0, H / 2, 0, 0.014, H - 0.15, b.d, inside)
-    piece(0, H - 0.161, 0, w - 0.025, 0.015, b.d, iron)
+    piece(rear, H / 2, 0, 0.018, H - 0.11, b.d, double ? inside : paint)
+    piece(0, H - 0.12, 0, w - 0.025, 0.015, b.d, iron)
     for (let i = 0; i <= count; i++) {
       const z = i * pitch - b.d / 2
       piece(0, H / 2, z, w - 0.016, H - 0.092, 0.019, inside)
-      for (const side of [-1, 1]) {
+      for (const side of sides) {
         piece(side * (w / 2 - 0.009), H / 2, z, 0.028, H - 0.106, 0.039, iron)
         piece(side * (w / 2 + 0.007), H / 2, z, 0.008, H - 0.113, 0.028, paint)
       }
     }
     for (let i = 0; i < count; i++) {
-      for (const sign of [-1, 1]) {
-        const { center, width, hingeX, hingeZ } = lockerBay(b, i, sign)
+      for (const sign of sides) {
+        const { center, width, hingeX, hingeZ, wear, ajar } = lockerBay(b, i, sign)
         const door = (
           x: number,
           y: number,
@@ -152,31 +142,88 @@ export function fitCover(r: Room, seed: number, extra = false) {
           d: number,
           color: number,
         ) => {
-          const leaf = piece(sign * (w / 2 + x), y, center + z, depth, h, d, color)
+          const dx = sign * (w / 2 + x) - hingeX,
+            dz = center + z - hingeZ
+          const leaf = piece(
+            hingeX + dx * Math.cos(ajar) + dz * Math.sin(ajar),
+            y + (wear % 5) * 0.0007,
+            hingeZ + dz * Math.cos(ajar) - dx * Math.sin(ajar),
+            depth,
+            h,
+            d,
+            color,
+          )
+          leaf.a += ajar
           leaf.swing = {
             dx: c * hingeX + s * hingeZ + b.x - leaf.x,
             dz: -s * hingeX + c * hingeZ + b.z - leaf.z,
           }
           return leaf
         }
+        const back = rear + sign * 0.03
         for (const side of [-1, 1]) {
-          piece(sign * 0.015, 0.949, center + side * width * 0.34, 0.018, 1.49, 0.023, 0x66746c)
-          piece(sign * 0.017, 1.66, center + side * width * 0.36, 0.019, 0.041, 0.057, 0x948974)
+          const z = center + side * width * 0.31
+          piece(back, 1.44, z, 0.023, 0.083, 0.021, iron)
+          piece(back + sign * 0.018, 1.408, z, 0.061, 0.012, 0.012, bright)
+          piece(back + sign * 0.044, 1.421, z, 0.011, 0.031, 0.011, bright)
         }
-        const face = (id + i + sign) % 7 === 0 ? paint - 0x090907 : paint
+        piece(rear + sign * 0.219, 0.129, center, 0.419, 0.012, width, inside)
+        piece(rear + sign * 0.42, 0.14, center, 0.013, 0.03, width, iron)
+        if (wear % 7 === 1)
+          for (let j = 0; j < 4; j++)
+            piece(
+              rear + sign * 0.21,
+              0.139 + j * 0.004,
+              center,
+              0.242,
+              0.004,
+              0.18,
+              0xc2b691,
+              M.Paper,
+            ).a += 0.05 * j
+        if (wear % 13 === 2) {
+          piece(
+            back + sign * 0.019,
+            0.937,
+            center,
+            0.072,
+            0.902,
+            width * 0.66,
+            0x34332e,
+            M.Fabric,
+          ).profile = 'bead'
+          for (const side of [-1, 1])
+            piece(
+              back + sign * 0.038,
+              1.064,
+              center + side * 0.079,
+              0.064,
+              0.65,
+              0.063,
+              0x292a24,
+              M.Fabric,
+            ).profile = 'bead'
+        }
+        if (wear % 17 === 3) {
+          piece(rear + sign * 0.216, 0.184, center, 0.249, 0.088, 0.103, 0x433124).profile = 'bead'
+          piece(rear + sign * 0.216, 0.148, center, 0.248, 0.019, 0.103, 0x242224)
+        }
+        const face = paint - (wear % 4) * 0x040403
         const vent = width - 0.154
-        door(0.009, 0.766, 0, 0.016, 1.296, width, face)
+        door(0.009, 0.166, 0, 0.016, 0.097, width, face)
+        door(0.009, 0.965, 0, 0.016, 0.898, width, face)
+        for (const end of [-1, 1])
+          door(0.009, 0.365, end * (width / 2 - 0.0385), 0.016, 0.302, 0.077, face)
         door(0.009, (H - 0.075 + 1.716) / 2, 0, 0.016, H - 0.075 - 1.716, width, face)
         for (const end of [-1, 1]) {
           door(0.009, 1.565, end * (width / 2 - 0.0385), 0.016, 0.302, 0.077, face)
           door(-0.009, (H + 0.043) / 2, end * (width / 2 - 0.009), 0.021, H - 0.194, 0.014, iron)
           door(0.018, 0.759, end * (width / 2 - 0.043), 0.004, 1.145, 0.008, inside)
         }
-        if (vintage) {
+        {
           // Recessed enamel grilles. Leave the slot at eye height open
           // and attach the folded frame and its fasteners to the moving leaf.
           for (const mid of [0.365, 1.565]) {
-            if (mid < 1) door(0.019, mid, 0, 0.008, 0.31, vent, seam)
             for (const side of [-1, 1]) {
               door(0.026, mid + 0.16 * side, 0, 0.022, 0.02, vent + 0.039, iron)
               door(0.027, mid, side * (vent / 2 + 0.01), 0.021, 0.307, 0.02, iron)
@@ -190,16 +237,16 @@ export function fitCover(r: Room, seed: number, extra = false) {
                   0.009,
                   0.009,
                   bright,
-                ).sphere = true
+                ).profile = 'bead'
             }
             for (let j = 0; j < 8; j++) {
               const lip = door(
-                mid > 1 ? 0.006 : 0.03,
+                0.009,
                 mid + (j - 3.5) * 0.037,
                 0,
                 vent + 0.002,
-                0.012,
-                0.03,
+                0.009,
+                0.028,
                 j % 3 ? 0x262732 : 0x3b3d46,
               )
               lip.a += (sign * Math.PI) / 2
@@ -219,24 +266,27 @@ export function fitCover(r: Room, seed: number, extra = false) {
               j % 3 ? 0x593c32 : 0xa4977f,
             )
           }
-        } else {
-          // Fold the lips out and down, leaving the gap at eye height clear.
-          for (let j = 0; j < 6; j++) {
-            const y = 1.415 + j * 0.06
-            const lip = door(0.016, y, 0, vent + 0.01, 0.006, 0.035, face)
-            lip.a += (sign * Math.PI) / 2
-            lip.pitch = 0.56
-            door(0.03, y - 0.011, 0, 0.005, 0.008, vent, iron)
-          }
-          for (let j = 0; j < 5; j++) {
-            const y = 0.226 + j * 0.041
-            door(0.018, y, 0, 0.004, 0.019, vent * 0.93, seam)
-            door(0.023, y + 0.008, 0, 0.012, 0.009, vent * 0.96, face)
-          }
+        }
+        if ((wear >>> 5) % 5 === 0) {
+          door(0.018, 1.12 + (wear % 9) * 0.013, -0.047, 0.002, 0.035, 0.111, 0xb2a37f).pitch = 0.15
+          door(0.019, 1.122 + (wear % 9) * 0.013, -0.027, 0.003, 0.029, 0.015, face)
+        }
+        if (wear % 3 === 0) {
+          for (let j = 0; j < 3; j++)
+            door(
+              0.018,
+              0.734 + j * 0.006,
+              -0.045,
+              0.002,
+              0.002,
+              0.073 - j * 0.011,
+              0xa6957c,
+            ).pitch = -0.38
+          door(0.017, 0.673, 0.062, 0.007, 0.073, 0.084, face - 0x121211).profile = 'bead'
         }
         for (const y of [0.258, 0.985, H - 0.217]) {
           const pin = piece(hingeX, y, hingeZ, 0.02, 0.02, 0.103, bright)
-          pin.round = true
+          pin.profile = 'rod'
           pin.pitch = Math.PI / 2
           piece(hingeX - sign * 0.008, y, hingeZ - 0.009, 0.015, 0.093, 0.018, inside)
           door(0.021, y, -width / 2 + 0.018, 0.009, 0.055, 0.043, iron)
@@ -246,24 +296,21 @@ export function fitCover(r: Room, seed: number, extra = false) {
         door(0.026, 1.036, latch, 0.006, 0.17, 0.077, seam)
         for (const y of [0.971, 1.101]) door(0.047, y, latch, 0.048, 0.015, 0.022, bright)
         const grip = door(0.068, 1.036, latch, 0.021, 0.021, 0.146, bright)
-        grip.round = true
+        grip.profile = 'rod'
         grip.pitch = Math.PI / 2
         const barrel = door(0.032, 0.924, latch, 0.034, 0.034, 0.02, iron)
-        barrel.round = true
+        barrel.profile = 'rod'
         barrel.a += Math.PI / 2
         door(0.043, 0.924, latch, 0.003, 0.016, 0.005, seam)
         door(-0.012, 1.016, latch, 0.028, 0.165, 0.059, iron)
         door(-0.019, 1.016, latch + 0.045, 0.012, 0.022, 0.087, bright)
-        if (vintage) {
-          // Stamped index pocket with a missing paper insert.
-          door(0.023, 1.28, 0, 0.012, 0.055, 0.114, inside)
-          door(0.029, 1.28, 0, 0.004, 0.041, 0.099, (id + i) % 3 ? 0xccbd97 : iron)
-          door(0.032, 1.259, 0, 0.009, 0.008, 0.114, iron)
-          continue
+        if (wear % 3 === 1) {
+          door(0.047, 0.884, latch, 0.059, 0.022, 0.007, iron)
+          door(0.064, 0.884, latch, 0.012, 0.011, 0.009, seam)
         }
         // Number plate reads left-to-right from either aisle.
         door(0.021, 1.302, 0, 0.009, 0.084, 0.162, iron)
-        door(0.026, 1.302, 0, 0.004, 0.064, 0.144, 0xeadab6)
+        door(0.026, 1.302, 0, 0.004, 0.064, 0.144, 0xa49677)
         const number = 10 + ((id + i + (sign === 1 ? count : 0)) % 90)
         for (const side of [-1, 1]) {
           const mask = digits[side === 1 ? number % 10 : Math.floor(number / 10)]

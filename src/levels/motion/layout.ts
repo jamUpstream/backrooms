@@ -152,7 +152,11 @@ export function patch(seed: number, i: number, j: number) {
           if (side % 2) place('flat', end, t, 0.24, len, a.h)
           else place('flat', t, end, len, 0.24, a.h)
       }
-      if (fixture(a, u, v).shelter) place('crate', 9, 9, 0.86, 1.29, 1.9).shelter = 'locker'
+      if (fixture(a, u, v).shelter) {
+        const bank = place('crate', 9, 9, 0.94, 1.468, 1.846)
+        bank.shelter = 'locker'
+        bank.bank = { count: 4, double: true, seed: bank.seed }
+      }
     }
   if (items.length) return items
   const r = random(hash(seed, i, j))

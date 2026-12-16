@@ -23,6 +23,18 @@ import {
 import { patina, reliefUV } from './patina'
 import { maps } from '../materials/maps'
 
+export const glimmers = [uniform(new T.Vector4()), uniform(new T.Vector4())]
+function reflectedSmile(color: T.Node<'vec3'>) {
+  let light = color
+  for (const source of glimmers) {
+    const delta = source.xyz.sub(positionWorld)
+    const falloff = source.w
+      .mul(normalWorld.dot(delta).max(0).div(delta.dot(delta).add(0.001).sqrt()))
+      .div(delta.dot(delta).add(0.34))
+    light = light.add(vec3(1, 0.86, 0.54).mul(falloff))
+  }
+  return light
+}
 export const inspectSurface = uniform(0)
 export const steamValve = uniform(new T.Vector4())
 export const cones = [uniform(new T.Vector4()), uniform(new T.Vector4())]
@@ -536,6 +548,7 @@ export function materials(seed: number, mirror: T.Texture, bed: T.Texture) {
         lamp1: cones[1],
         wake: wakes[0],
       }) as T.Node<'vec3'>
+      mat.colorNode = reflectedSmile(mat.colorNode as T.Node<'vec3'>)
       return mat
     }
     const local = floorPoint({
@@ -643,6 +656,7 @@ export function materials(seed: number, mirror: T.Texture, bed: T.Texture) {
       reflection:
         index === 2 ? texture(mirror, mirrorUV.add(distortion.xy.mul(1.85))).rgb : vec3(0),
     }) as T.Node<'vec3'>
+    mat.colorNode = reflectedSmile(mat.colorNode as T.Node<'vec3'>)
     return mat
   })
 }

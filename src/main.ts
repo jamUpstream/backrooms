@@ -1,5 +1,7 @@
 import { setFatalFalls } from './render/filters'
-import { Family, type Emit } from './entities/peekers/family'
+import { JumpscareManager, comfort, sting, envelope, type Comfort } from './jumpscares/manager'
+import { Engulf } from './render/smoke/cloud'
+import { Family, enabled, Appearance, type Emit } from './entities/peekers/family'
 import { names as sightings, type Species, dangerous } from './entities/peekers/sites'
 import { Apparitions } from './render/glitch/cast'
 import { PropEvents } from './sequences/props'
@@ -93,7 +95,8 @@ async function init() {
   const player = new Player()
   const cover = new Hiding()
   let propEvents = new PropEvents()
-  const swing = view.swing.bind(view)
+  const swing = (x: number, z: number, a: number) =>
+    inMotion && motion ? motion.swing(x, z, a) : view.swing(x, z, a)
   const chapters = new Arrivals(),
     chapter = el('chapter')
   const chapterKey = (seed: number) => 'backrooms.arrivals.' + seed
@@ -116,8 +119,42 @@ async function init() {
   let encounters = new Encounters(world)
   const cast = new Cast(view)
   const family = new Family()
+  const jumps = new JumpscareManager()
+  const engulf = new Engulf()
+  const comfortMode = () =>
+    comfort(effects.jumps.value as Comfort, prefs.steady, prefs.reduceGlitch)
+  let stomp = 0
+  function capture(actor: unknown) {
+    const smiler = actor instanceof Appearance && actor.species === 'hunter'
+    const started =
+      smiler &&
+      jumps.start(
+        actor.species,
+        comfortMode(),
+        actor.seed,
+        !inMotion && encounters.time < encounters.grace,
+        !!(
+          chapters.active ||
+          intro.active ||
+          travel.active ||
+          jump ||
+          fall ||
+          glimpse ||
+          intro.dip > 0 ||
+          audio?.phone.active
+        ),
+      )
+    if (!started) audio?.caught()
+    else player.torch = false
+    return started
+  }
   const apparitions = new Apparitions(view)
   const emit: Emit = (actor, cue) => {
+    if (cue === 'thump' && !prefs.steady && !prefs.reduceGlitch)
+      stomp = Math.max(
+        stomp,
+        0.012 * menu.bob * Math.max(0, 1 - Math.hypot(actor.x - player.x, actor.z - player.z) / 17),
+      )
     if (cue !== 'rip' || (effects.glitches.checked && !prefs.steady))
       audio?.apparition(actor, cue, player)
   }
@@ -128,6 +165,8 @@ async function init() {
   const options = () => ({
     mode: encounters.mode,
     hostile: (el('hostile') as HTMLInputElement).checked,
+    smilers: (el('smilers') as HTMLInputElement).checked,
+    creatures: (el('creatures') as HTMLInputElement).checked,
     peekers: (el('peekers') as HTMLInputElement).checked,
   })
   function field() {
@@ -135,15 +174,24 @@ async function init() {
       ? { nav: motion.plan.nav, night: motion.night }
       : { nav: encounters.nav, exit: level === 0 && !world.storey ? site : undefined }
   }
-  function watch(dt: number, hidden: boolean) {
+  let heartbeat = 0
+  function watch(dt: number, hidden: boolean, moving = false) {
+    if (cover.locker) {
+      if (inMotion) audio?.breathe(dt, player, false)
+      heartbeat -= dt
+      if (heartbeat <= 0) {
+        audio?.heartbeat(1 - player.stamina)
+        heartbeat = 0.48 + 0.45 * player.stamina
+      }
+    } else heartbeat = 0
     if (encounters.mode === 'off') return
     if (inMotion && motion?.ascent.mounted) {
       if (family.list.length) clearFamily()
       return
     }
     const o = options()
-    if (!o.hostile && !o.peekers) return
-    return family.update(
+    if (!o.hostile && !o.peekers && !o.smilers) return
+    const caught = family.update(
       field(),
       {
         x: player.x,
@@ -157,7 +205,10 @@ async function init() {
         crouch: player.eye < 1.2,
         step: false,
         sprint: player.running,
-        click: false,
+        click: clicked,
+        moving,
+        locker: cover.locker,
+        breath: Math.min(1, 1 - player.stamina + (heartbeat > 0.72 ? 0.13 : 0)),
         hidden,
       },
       dt,
@@ -165,6 +216,13 @@ async function init() {
       !inMotion && encounters.time < encounters.grace,
       emit,
     )
+    const inspector = family.list.find((e) => e.inspectTime >= 2.2)
+    if (inspector && cover.locker) {
+      inspector.checked = true
+      cover.forceExit()
+      audio?.cover(true, true)
+    }
+    return caught
   }
   let tension = new Disturbance()
   let deaths = 0,
@@ -178,6 +236,7 @@ async function init() {
         swapped: boolean
         outsideHold?: number
         voluntary?: boolean
+        smile?: boolean
       }
     | undefined
   function settings(mode: Parameters<Encounters['configure']>[0], visitors: boolean) {
@@ -446,6 +505,7 @@ async function init() {
     creditTime = 0
     credits.hidden = true
     recovery = undefined
+    jumps.active = undefined
     tension = new Disturbance()
     clearFamily()
     encounters = new Encounters(world, encounters.mode, encounters.visitors)
@@ -587,7 +647,7 @@ async function init() {
     if (testKind.value in sightings) {
       const k = testKind.value as Species
       if (
-        (dangerous(k) ? !options().hostile : !options().peekers) ||
+        !enabled(k, options()) ||
         travel.active ||
         cover.active ||
         jump ||
@@ -597,6 +657,11 @@ async function init() {
         motion?.ascent.mounted
       ) {
         testStatus.textContent = 'Enable this group and return to open ground.'
+        return
+      }
+      if (!inMotion && !testHold.checked && encounters.time < encounters.grace && dangerous(k)) {
+        testStatus.textContent =
+          'Mercy is active. Hold the pose or wait for the grace period to end.'
         return
       }
       const f = field()
@@ -742,7 +807,21 @@ async function init() {
       audio?.volume(menu.volume)
       controls.lock()
     }
-    if (refresh.returnValue === 'no' && !prefs.steady && effects.scares.checked && !loading) {
+    if (
+      refresh.returnValue === 'no' &&
+      comfortMode() === 'full' &&
+      effects.scares.checked &&
+      !loading &&
+      !recovery &&
+      !intro.active &&
+      !chapters.active &&
+      !travel.active &&
+      !glimpse &&
+      !jump &&
+      !fall &&
+      encounters.time >= encounters.grace &&
+      jumps.start('disturbance', 'full', world.seed, false, false)
+    ) {
       fright = 0.39
       audio?.startle(1)
     }
@@ -882,6 +961,8 @@ async function init() {
     visibility.value = Math.min(world.coverage, visibility.value + dt * 23)
     hallFade.value += (Number(world.span > 0) - hallFade.value) * (1 - Math.exp(-dt * 2.4))
     let hint = ''
+    const event = jumps.tick(document.hidden ? 0 : Math.min(0.3, elapsedMs * 0.001))
+    if (event === 'sting' && jumps.active) audio?.sting(sting(jumps.active.seed, jumps.active.mode))
     player.sprintSeconds = encounters.mode === 'off' ? 9 : 7
     let playing = false
     if (standby.error) throw Error(standby.error)
@@ -1077,15 +1158,27 @@ async function init() {
         player.releaseInput()
         player.hasTorch = intro.owned
       }
+    } else if (recovery?.smile && jumps.active?.kind === 'smile') {
+      const a = jumps.active
+      const shake = envelope(a.time / a.length, a.mode).shake * menu.bob
+      pose.yaw = player.yaw + shake * 0.068 * Math.sin(a.time * 32)
+      pose.roll = shake * 0.039 * Math.sin(a.time * 48)
+      standby.update(recovery.target.x, recovery.target.z)
+      player.torch = false
     } else if (recovery) {
       const r = recovery
+      if (r.smile) {
+        r.smile = false
+        r.time = 1.44
+        audio?.caught()
+      }
       clock += dt
       r.time += dt
       if (!r.swapped) {
         standby.update(r.target.x, r.target.z)
         const t = r.time
         grade.value.w = 1 - ease(t, 0.52, 1.42)
-        if (!r.voluntary) {
+        if (!r.voluntary && t < 1.44) {
           waking.value.y =
             ease(t, 0, 0.58) *
             (0.76 + (prefs.steady || prefs.reduceGlitch ? 0 : 0.13 * Math.sin(t * 12)))
@@ -1277,7 +1370,9 @@ async function init() {
         cameraTrip = undefined
         const route = motion.ascent,
           previous = { x: player.x, z: player.z }
+        const tap = player.keys.has('Space')
         const step =
+          !cover.active &&
           !route.floating &&
           player.update(
             dt,
@@ -1295,11 +1390,30 @@ async function init() {
           pitch: player.pitch,
           roll: player.roll,
         }
-        const hidden =
-          !player.torch &&
-          (held('KeyC') || held('ControlLeft') || held('ControlRight')) &&
-          shelter(player, motion.plan.solids, 1)?.kind === 'locker'
-        const hit = motion.play(dt, player, encounters) || watch(dt, !!hidden)
+        if (!route.mounted && !route.floating) {
+          player.keys.delete('Space')
+          if (cover.active) {
+            player.stamina = Math.min(1, player.stamina + dt / 18)
+            player.running = false
+          }
+          hint = cover.update(
+            player,
+            pose,
+            motion.plan.floor,
+            dt,
+            tap,
+            !!(held('KeyC') || held('ControlLeft') || held('ControlRight')),
+            swing,
+            (open, metal) => audio?.cover(open, metal),
+          )
+        }
+        const hit =
+          motion.play(dt, player, encounters, cover.hidden) ||
+          watch(
+            dt,
+            cover.active,
+            Math.hypot(previous.x - player.x, previous.z - player.z) > 0.00001,
+          )
         const stage = hallAt(world.seed, Math.floor(player.x / 12), Math.floor(player.z / 12))
         const home = motion.plan.core.door
         audio?.music(
@@ -1323,9 +1437,10 @@ async function init() {
         if (hit || leaving) {
           if (hit) {
             el('catches').textContent = String(++catches)
-            audio?.caught()
+            cover.reset(swing)
           }
           recovery = {
+            smile: !!hit && capture(hit),
             time: hit ? 0 : 0.54,
             target: returnSpot,
             swapped: false,
@@ -1353,7 +1468,9 @@ async function init() {
           travel.sound = undefined
           travel.hint = ''
           player.running = false
-          player.stamina = player.developer ? 1 : Math.min(1, player.stamina + dt / 11)
+          player.stamina = player.developer
+            ? 1
+            : Math.min(1, player.stamina + dt / (cover.locker ? 18 : 11))
         }
         const next = cover.active
           ? undefined
@@ -1525,7 +1642,12 @@ async function init() {
                   click: clicked || player.torch !== lastTorch,
                 },
                 dt,
-              ) || watch(dt, hidden || cover.active || travel.low)
+              ) ||
+              watch(
+                dt,
+                hidden || cover.active || travel.low,
+                Math.hypot(player.x - px, player.z - pz) > 0.00001,
+              )
             clicked = false
             lastTorch = player.torch
             playing = !caught
@@ -1546,7 +1668,7 @@ async function init() {
               encounters.list,
               mark(world.seed, level, world.storey, player),
               safe,
-              !prefs.steady && effects.scares.checked,
+              !prefs.steady && effects.scares.checked && (!jumps.remaining || tension.elapsed >= 0),
               effects.distort.checked,
               false, // Signal glitches now belong exclusively to the entity director.
             )
@@ -1584,10 +1706,13 @@ async function init() {
                   actor.splash = false
                 }
               }
-            if (hit) {
+            if (hit && jumps.start('disturbance', comfortMode(), world.seed, false, false)) {
               const event = scare.event(level, tension.variation)
-              if (event) audio?.surprise(event, tension.side)
-              else audio?.startle(tension.side)
+              if (comfortMode() === 'reduced') audio?.sting(sting(world.seed, 'reduced'))
+              else if (comfortMode() === 'full') {
+                if (event) audio?.surprise(event, tension.side)
+                else audio?.startle(tension.side)
+              }
             }
             if (caught) {
               catches++
@@ -1598,11 +1723,10 @@ async function init() {
                 [...encounters.list, ...family.list].filter((e) => e.enemy),
                 catches,
               )
-              recovery = { time: 0, target, swapped: false }
+              recovery = { time: 0, target, swapped: false, smile: capture(caught) }
               clear()
               standby.reset(world.seed, level, world.storey)
               player.releaseInput()
-              audio?.caught()
               cover.reset(swing)
               intro.hint = 0
             }
@@ -1708,7 +1832,19 @@ async function init() {
       fright = Math.max(0, fright - dt)
       disturbance.value.set(0.22, Math.min(1, fright * 6), 0.73 - fright, 17)
     }
-    scare.show(level, tension, playing && !prefs.steady && effects.scares.checked && !player.photo)
+    if (comfortMode() === 'off') disturbance.value.y = 0
+    if (comfortMode() === 'reduced') {
+      disturbance.value.y *= 0.31
+      if (tension.elapsed > 0.53) tension.elapsed = -1
+    }
+    scare.show(
+      level,
+      tension,
+      playing && comfortMode() === 'full' && effects.scares.checked && !player.photo,
+    )
+    engulf.draw(jumps.active)
+    if (cover.locker && family.list.some((e) => e.inspectTime > 0))
+      hint = 'Latch moving  /  Space to escape'
     items.update(
       world,
       !inMotion && !glimpse && !intro.active,
@@ -1728,7 +1864,8 @@ async function init() {
     const cam = view.camera
     const point = player.photo && cameraTrip ? cameraTrip : pose
 
-    cam.position.set(point.x, point.y, point.z)
+    stomp *= Math.exp(-dt * 13)
+    cam.position.set(point.x, point.y + stomp * Math.sin(clock * 54), point.z)
     cam.rotation.set(point.pitch, point.yaw, point.roll, 'YXZ')
     view.photo = player.photo
     if (player.torch) cam.getWorldDirection(torch.value)

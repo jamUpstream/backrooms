@@ -1,3 +1,6 @@
+import { drift } from '../smiler/behavior'
+import { pursue } from '../creatures/behavior'
+import { smile, creature, ceiling } from './sites'
 import { Entity, type Mode, type Observer } from '../encounters'
 import { distance, heading, point } from '../../ai/navigation'
 import { hash, SIZE } from '../../gen/types'
@@ -20,6 +23,11 @@ import {
 } from './sites'
 
 export class Appearance extends Entity {
+  inspectTime = 0
+  checked = false
+  doorTime = 0
+  reach = 0
+  glow = 0
   reveal = 0
   leaving = false
   countdown = 0
@@ -55,9 +63,27 @@ export class Appearance extends Entity {
     return true
   }
 }
-export type Cue = 'breath' | 'creak' | 'scrape' | 'tone' | 'skip' | 'step' | 'rip'
+export type Cue =
+  | 'breath'
+  | 'creak'
+  | 'scrape'
+  | 'tone'
+  | 'skip'
+  | 'step'
+  | 'rip'
+  | 'hum'
+  | 'giggle'
+  | 'thump'
+  | 'rattle'
+  | 'pulse'
 export type Emit = (e: Appearance, cue: Cue) => void
-export type Options = { mode: Mode; hostile: boolean; peekers: boolean }
+export type Options = {
+  mode: Mode
+  hostile: boolean
+  peekers: boolean
+  smilers?: boolean
+  creatures?: boolean
+}
 const speed = { rare: 0.8, normal: 1, relentless: 1.18, off: 0 }
 const period = { rare: 41, normal: 21, relentless: 10, off: Infinity }
 export function attention(f: Field, p: Observer, e: Appearance) {
@@ -69,14 +95,21 @@ export function attention(f: Field, p: Observer, e: Appearance) {
   const y =
     e.site.y +
     (k === 'under' ? 0.1 * s : fixed(k) || k === 'patch' ? 0 : k === 'duplicate' ? 0.3 : 2.28 * s)
-  const vertical = Math.atan2(y - p.eye, d)
+  const height = smile(k)
+    ? e.site.y + 1.4
+    : k === 'spindle'
+      ? (e.roof ?? e.site.y + 2.79 * s) - 0.63 * s
+      : k === 'heavy'
+        ? e.site.y + 1.89 * s
+        : y
+  const vertical = Math.atan2(height - p.eye, d)
   const seen =
     inView(p, target, fixed(k) ? 0.13 * s : e.form.radius) &&
     Math.abs(vertical - p.pitch) < 0.82 + Math.atan2(e.form.height * 0.65, d)
   const axis = Math.cos(heading(cam, target) - p.yaw)
   const aligned =
     axis * Math.cos(p.pitch) * Math.cos(vertical) + Math.sin(p.pitch) * Math.sin(vertical)
-  const sight = f.nav.sight(cam, target, Math.min(p.eye, y + 0.05))
+  const sight = f.nav.sight(cam, target, Math.min(p.eye, height + 0.05))
   e.blocked = !sight
   e.observed = seen && sight
   if (e.observed) e.seen = true
@@ -86,6 +119,10 @@ export function attention(f: Field, p: Observer, e: Appearance) {
   }
 }
 
+export function enabled(k: Species, o: Options) {
+  if (o.mode === 'off' || (dangerous(k) && !o.hostile)) return false
+  return smile(k) ? !!o.smilers : creature(k) ? !!o.creatures : dangerous(k) || o.peekers
+}
 export class Family {
   list: Appearance[] = []
   readonly director = new Director()
@@ -93,10 +130,14 @@ export class Family {
   private next = 5
   private hostileAt = 24
   private serial = 0
+  private nextNew = 12
+  private newSerial = 0
   private field?: Field
   reset() {
     this.list.length = 0
     this.director.reset()
+    this.nextNew = 12
+    this.newSerial = 0
     this.next = 5
     this.hostileAt = 24
     this.time = this.serial = 0
@@ -107,11 +148,12 @@ export class Family {
       this.reset()
       return
     }
-    this.list = this.list.filter((e) => (e.enemy ? o.hostile : o.peekers))
+    this.list = this.list.filter((e) => enabled(e.species, o))
     if (this.director.owner && !this.list.includes(this.director.owner)) this.director.reset()
   }
   spawn(f: Field, p: Observer, k: Species, seed: number, inspect = false) {
-    const scale = sizeFor(seed)
+    const u = (hash(seed, 109, 37) % 1001) / 1000
+    const scale = smile(k) ? 0.33 + 1.77 * u : creature(k) ? 0.6 + 1.4 * u ** 1.7 : sizeFor(seed)
     const site = findSite(f, k, p, seed, scale, inspect)
     if (
       !site ||
@@ -119,8 +161,27 @@ export class Family {
     )
       return
     const e = new Appearance(k, site, seed, scale)
+    if (k === 'spindle') e.roof = ceiling(f, site, scale)
     this.list.push(e)
     return e
+  }
+  private visitors(f: Field, p: Observer, o: Options, mercy: boolean) {
+    if ((!o.smilers && !o.creatures) || this.time < this.nextNew) return
+    const { level, storey, seed } = f.nav.space
+    const id = hash(seed ^ 0x973ab, level + 71 * storey, ++this.newSerial)
+    const hard = !mercy && !this.list.some((e) => e.enemy)
+    const room = this.list.filter((e) => smile(e.species)).length < 2
+    const kinds: Species[] = ['hunter', 'heavy', 'spindle', 'smiler', 'follower']
+    if (level === 9 || level === 3) kinds.push('hunter', 'spindle')
+    const choices = kinds.filter(
+      (k) =>
+        enabled(k, o) &&
+        (!smile(k) || room) &&
+        (dangerous(k) ? hard : this.list.filter((e) => !e.enemy).length < 4) &&
+        !this.list.some((e) => e.species === k),
+    )
+    const e = choices.length ? this.spawn(f, p, choices[id % choices.length], id) : undefined
+    this.nextNew = this.time + (e ? period[o.mode] * (e.enemy ? 1.85 : 1.1) : 4.2)
   }
   private schedule(f: Field, p: Observer, o: Options, mercy: boolean) {
     const { level, storey, seed } = f.nav.space
@@ -310,7 +371,10 @@ export class Family {
     }
     this.time += dt
     this.director.advance(dt, this.list)
-    if (!p.hidden) this.schedule(f, p, o, mercy)
+    if (!p.hidden) {
+      this.visitors(f, p, o, mercy)
+      this.schedule(f, p, o, mercy)
+    }
     for (let i = this.list.length - 1; i >= 0; i--) {
       const e = this.list[i],
         d = distance(e, p)
@@ -322,7 +386,20 @@ export class Family {
         continue
       }
       const { direct, beam } = attention(f, p, e)
-      if (e.enemy) {
+      if (smile(e.species) || creature(e.species)) {
+        const result = (smile(e.species) ? drift : pursue)(
+          e,
+          f,
+          p,
+          dt,
+          d,
+          beam,
+          speed[o.mode],
+          emit,
+        )
+        if (result === 'caught') return e
+        if (result === 'gone') this.list.splice(i, 1)
+      } else if (e.enemy) {
         if (this.hunt(e, f, p, dt, d, beam, o, emit)) return e
         if (e.state === 'lost' || (e.state === 'retreat' && !e.reveal)) this.list.splice(i, 1)
       } else if (!this.visitor(e, f, dt, d, direct, emit)) this.list.splice(i, 1)

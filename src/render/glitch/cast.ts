@@ -1,3 +1,7 @@
+import { heavy, spindle, wallGrip } from '../../entities/creatures/rig'
+import { smile } from '../../entities/peekers/sites'
+import { Cloud } from '../smoke/cloud'
+import { glimmers } from '../shade'
 import * as T from 'three/webgpu'
 import { Body } from '../bodies'
 import { falloff } from '../entities'
@@ -133,7 +137,11 @@ class Shape {
         ? peeking(f, k === 'under')
         : k === 'gripper'
           ? grip(t, e.seed % 2 === 0)
-          : walker(e.stride / s, t, k === 'leaning' ? 0.16 * f : 0)
+          : k === 'heavy'
+            ? heavy(e.stride / s, t, e.reach)
+            : k === 'spindle'
+              ? spindle(e.stride / s, e.stride / s, e.reach, wallGrip(e, nav))
+              : walker(e.stride / s, t, k === 'leaning' ? 0.16 * f : 0)
     this.body.sighting(e, rig, nav, motion, t, power, artifacts, this.view.camera.position)
     const shadow = this.shade!
     if (this.fingerShade) this.fingerShade.visible = !!rig.digits
@@ -203,6 +211,7 @@ class Shape {
   }
 }
 export class Apparitions {
+  private smoke = new Map<Appearance, Cloud>()
   private shapes = new Map<Appearance, Shape>()
   private pool: Shape[] = []
   private release(shape: Shape) {
@@ -225,6 +234,9 @@ export class Apparitions {
     }
   }
   clear(dispose = false) {
+    for (const cloud of this.smoke.values()) cloud.dispose()
+    this.smoke.clear()
+    for (const lamp of glimmers) lamp.value.w = 0
     for (const shape of this.shapes.values()) this.release(shape)
     if (dispose) for (const shape of this.pool.splice(0)) shape.dispose()
     this.shapes.clear()
@@ -261,8 +273,32 @@ export class Apparitions {
     }
     // Limit first-time mesh uploads after a batch change, such as resuming
     // from settings. Existing actors continue to move on the same frame.
+    for (const [e, cloud] of this.smoke)
+      if (!family.list.includes(e) || cloud.low !== this.view.quality >= 4) {
+        cloud.dispose()
+        this.smoke.delete(e)
+      }
+    let index = 0
+    for (const lamp of glimmers) lamp.value.w = 0
     let uploads = 0
     for (const e of family.list) {
+      if (smile(e.species)) {
+        let cloud = this.smoke.get(e)
+        if (!cloud) {
+          cloud = new Cloud(e, this.view.quality >= 4)
+          this.smoke.set(e, cloud)
+          this.view.scene.add(cloud.group)
+        }
+        cloud.draw(this.view.camera, !!motion)
+        if (index < 2)
+          glimmers[index++].value.set(
+            e.x,
+            cloud.group.position.y,
+            e.z,
+            e.reveal * e.scale * (0.029 + 0.089 * e.glow),
+          )
+        continue
+      }
       let shape = this.shapes.get(e)
       if (!shape) {
         if (e.reveal <= 0 || (!e.enemy && uploads >= 2)) continue

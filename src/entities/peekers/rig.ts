@@ -18,7 +18,7 @@ export type Rig = {
   chest?: Joint
 }
 
-function skeleton(root: Joint) {
+export function skeleton(root: Joint) {
   const rig: Rig = { root, bones: [], tips: [], palms: [], feet: [] }
   function link(a: Joint, b: Joint, r: number, end = r, role: Bone['role'] = 'skin') {
     rig.bones.push({ a, b, r, end, role })

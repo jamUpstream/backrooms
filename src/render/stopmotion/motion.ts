@@ -110,7 +110,10 @@ export class Motion extends T.Group {
         (prefs.steady || prefs.reduceGlitch ? 0.86 : 0.86 + Math.sin(f * 10) * 0.11),
     )
   }
-  play(dt: number, p: Player, encounters: Encounters) {
+  swing(x: number, z: number, a: number) {
+    for (const { batch } of this.hills.values()) batch.swing(x, z, a)
+  }
+  play(dt: number, p: Player, encounters: Encounters, hidden = false) {
     this.time += dt
     this.reveal.update(p)
     if (this.plan.stream(p)) this.rebuild(Math.round(p.x / 1.2) * 1.2, Math.round(p.z / 1.2) * 1.2)
@@ -125,6 +128,7 @@ export class Motion extends T.Group {
       this.ascent.mounted ? 'off' : encounters.mode,
       encounters.visitors,
       encounters.hostileEnabled,
+      hidden,
     )
     if (this.lastPose !== t || !this.company.figures.length) {
       this.lastPose = t

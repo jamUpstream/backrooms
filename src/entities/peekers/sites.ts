@@ -6,6 +6,11 @@ import type { Loose } from '../../gen/loose'
 import { earth, type Piece } from '../../levels/motion/layout'
 
 export const names = {
+  smiler: 'Watcher Smiler',
+  follower: 'Following Smiler',
+  hunter: 'Hunting Smiler',
+  spindle: 'The Spindle',
+  heavy: 'The Heavy',
   leaning: 'The Leaning One',
   peeker: 'The Peeker',
   gripper: 'The Gripper',
@@ -17,7 +22,11 @@ export const names = {
   patch: 'Missing Patch',
 }
 export type Species = keyof typeof names
-export const dangerous = (k: Species) => k === 'skipper' || k === 'stretch'
+export const smile = (k: Species) => k === 'smiler' || k === 'hunter' || k === 'follower'
+export const creature = (k: Species) => k === 'spindle' || k === 'heavy'
+export const dangerous = (k: Species) =>
+  k === 'skipper' || k === 'stretch' || k === 'hunter' || creature(k)
+export const darkEnough = (f: Field, q: Point) => ambient(f, q) < 0.11
 export const glitching = (k: Species) => ['static', 'duplicate', 'patch', 'skipper'].includes(k)
 export const fixed = (k: Species) => ['peeker', 'gripper', 'under'].includes(k)
 export type Site = Point & {
@@ -48,6 +57,9 @@ export function sizeFor(seed: number) {
       : 0.7 + (n - 150) * 0.00081
 }
 export function dimensions(k: Species, s: number) {
+  if (smile(k)) return { height: 1.46 + 0.48 * s, radius: 0.32 * s }
+  if (k === 'heavy') return { height: 2.18 * s, radius: 0.79 * s }
+  if (k === 'spindle') return { height: 2.79 * s, radius: 1.08 * s }
   if (k === 'duplicate') return { height: 0.92, radius: 0.8 }
   const h = k === 'under' ? 0.21 : k === 'patch' ? 0.04 : fixed(k) ? 0.96 : 2.5
   const r = k === 'under' ? 0.45 : k === 'patch' ? 1.1 : fixed(k) ? 0.79 : 0.62
@@ -135,6 +147,23 @@ export function anchors(f: Field, k: Species, s: number, b: Rect) {
   }
   return sites
 }
+export function ceiling(f: Field, q: Point, s: number) {
+  const tile = f.nav.tile(q)
+  if (
+    !tile ||
+    tile.cuts.some((c) => c.ceiling) ||
+    tile.h > 10 ||
+    tile.h < 2.79 * s ||
+    !f.nav.fits(q, q, 1.08 * s, tile.h)
+  )
+    return
+  for (const dx of [-1, 1])
+    for (const dz of [-1, 1]) {
+      const other = f.nav.tile({ x: q.x + dx * 0.75 * s, z: q.z + dz * 0.75 * s })
+      if (other?.h !== tile.h || other.cuts.some((c) => c.ceiling)) return
+    }
+  return tile.h
+}
 export function findSite(
   f: Field,
   k: Species,
@@ -217,11 +246,13 @@ export function findSite(
   for (let i = 0; i < 48; i++) {
     const d = hard
       ? 25.25 + radius + rng() * 2
-      : k === 'leaning'
-        ? 15 + radius + rng() * 9
-        : k === 'static'
-          ? 10 + radius + rng() * 7
-          : 4.4 + radius + rng() * 5
+      : smile(k)
+        ? 9 + radius + rng() * 5
+        : k === 'leaning'
+          ? 15 + radius + rng() * 9
+          : k === 'static'
+            ? 10 + radius + rng() * 7
+            : 4.4 + radius + rng() * 5
     const a = inspect
       ? p.yaw + (i % 2 ? -1 : 1) * i * 0.051
       : p.yaw + Math.PI + (rng() - 0.5) * 3.64
@@ -236,7 +267,10 @@ export function findSite(
       reserved(f, q)
     )
       continue
-    if (!nav.sight(p, q, 1.36) && (k !== 'skipper' || inspect)) continue
+    if (smile(k) && !darkEnough(f, q)) continue
+    if (k === 'spindle' && (!darkEnough(f, q) || nav.space.level === 10 || !ceiling(f, q, s)))
+      continue
+    if (!nav.sight(p, q, 1.36) && ((k !== 'skipper' && k !== 'heavy') || inspect)) continue
     if (
       k === 'stretch' &&
       (ambient(f, q) > 0.045 || !nav.fits(q, point(q, heading(q, p), 12), radius, height))

@@ -104,6 +104,14 @@ export class Sound {
         )
     }
   }
+  sting(samples: Float32Array) {
+    const source = this.ctx.createBufferSource()
+    source.buffer = this.ctx.createBuffer(1, samples.length, 16000)
+    source.buffer.getChannelData(0).set(samples)
+    source.connect(this.bus)
+    source.start()
+    caption('A sharp rising shriek')
+  }
   caught() {
     caption('Heartbeat surges')
     this.hushed = false
@@ -500,6 +508,11 @@ export class Sound {
     this.burst(109, 0.46, 0.84, 0, -0.2, 1.2)
     this.burst(912, 0.159, 0.23, side * 0.31, -0.2, 0.89, 0.012)
     this.burst(211, 0.54, 0.34, -side * 0.48, -0.41, 2.3, 0.042)
+  }
+  heartbeat(load: number) {
+    const gain = 0.18 + 0.39 * load
+    this.burst(71, 0.16, gain, 0, 0, 2.1)
+    this.burst(53, 0.21, gain * 0.72, 0, 0, 2.4, 0.135)
   }
   breathe(dt: number, p: Player, moving = true) {
     if (this.waking) this.resetBreathing(this.seed)

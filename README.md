@@ -16,6 +16,28 @@ A first-person exploration game by **jamUpstream**. You wake up on damp carpet u
 - Listen before you run. The Listener follows noise, the Watcher stops when you look at it, and light holds back the Dark Thing. Hide in a locker or under a desk, or switch entities off for a quiet walk.
 - Collect batteries, almond water and notes. Photograph what you find, including with a detached camera and high-resolution PNG export.
 
+## Lockers and creatures in expansion 10
+
+**Face the numbered door and press Space.** The player steps back for the door swing, climbs in and looks out through the upper grille. Press Space again to leave. Holding C while stationary also works. Release C to step out. Entry requires a clear path, a look angle within about 46 degrees of the door normal and a distance of at most 1.2 m from the selected bay. The camera can turn about 18 degrees either way through the grille.
+
+Each steel bay is 36.7 cm wide, 47 cm deep and 1.846 m high. Rows have 2–12 compartments. Single rows can back onto walls. Freestanding rows use two banks with opposing doors and a shared solid steel back. The generator reserves both aisles before accepting a location. The rivets, chipped paint, hardware, ajar leaves and occasional stored items are procedural. Motion uses the same compartments with its miniature finish.
+
+Hiding cuts sight. Heavy breathing after a sprint carries farther than a resting heartbeat. Stamina takes about 18 seconds to refill inside. **A rattling latch gives you 2.2 seconds to leave** before the door opens. The creature pauses briefly so you can move away. Desks and corners still work.
+
+| Encounter | How to react |
+| --- | --- |
+| Watcher Smiler | Harmless. Approach it or shine the flashlight on it to disperse the smoke. |
+| Following Smiler | Harmless. It aims to stay about 8–11 m behind you. Light drives it away. |
+| Hunting Smiler | Listen for a wavering hum, a rising giggle and a breath. Aim at the face or reach light. It needs 2.6 continuous seconds of unobstructed contact within 2.05 m in darkness to catch you. |
+| The Spindle | Look at it to freeze it. Hold the beam on its small head for 2.15 seconds to repel it. It needs a continuous overhead surface in darkness. It can probe a locker if its arms reach. |
+| The Heavy | Break sight and stop making noise. It follows footsteps, checks doors and listens at lockers. It loses the trail after 2.7 quiet seconds. A normal sprint outruns it. |
+
+Use **Esc > Encounters** for **Smilers**, **New creatures** and **Jumpscares**. Hostile disables the Hunting Smiler, Spindle and Heavy along with earlier hunters. Entities Off removes all of them. The separate Ambient scares control covers the original world events. Full gives the Hunting Smiler a 2.42 s camera scare. Reduced uses 1.36 s, a quieter sting and no camera shake. Off uses a 1.05 s dim to black. Reduce glitch and flashing caps Full at Reduced. Reduce flicker uses Off. A 90 s interval separates camera scares. A catch during that interval uses ordinary recovery. Audio levels are digital limits. Your playback volume still matters.
+
+The new encounters have their own seed sequence and begin checking after 12 seconds. The director allows two Smilers at once within the existing limits of four harmless visitors and one hunter in this family. Normal hostile placements require 25 m of separation, a path and an escape. The Spindle and Heavy scale from 0.6× to 2×. Smiler face widths range from roughly 16 cm to a metre. Smilers use the navigation light estimate below 0.11, including Motion's night cycle. Very Low and Ultra Low use a single dithered smoke layer.
+
+For a quick look, use the developer encounter picker described below. Try the dark floor for Smilers and the Spindle. [Browser captures](docs/screenshots/entities-10.jpg) and [lower tiers](docs/screenshots/entities-10-tiers.jpg) include stills of the camera scare. See [the review log](ENTITY_LOG_3.md) for what was staged, performance measurements and limitations.
+
 ## Being watched in expansion 9
 
 A falling tone, a breath or a dry scrape can give away a hiding place. Use **Esc > Encounters** to set **Entities** to Off, Rare, Normal or Relentless. **Hostile** controls both generations of threats, including Motion's night hunters. **Peekers** controls the seven new harmless sightings. **Passive sightings** still controls the older visitors. **Glitch effects** switches off the image breakup and optional signal noise. The Skipper keeps its audible warning and movement timing.

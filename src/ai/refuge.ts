@@ -1,3 +1,4 @@
+import { twoRows } from '../props/lockers/placement'
 import { room } from '../gen/room'
 import { hash, random, SIZE, type Rect } from '../gen/types'
 import { Navigation, distance, type Space, type Point } from './navigation'
@@ -67,7 +68,7 @@ export function shelter(p: Point, solids: Rect[], ambient: number) {
       const depth = Math.sign(z) * (b.d / 2 - 0.27)
       return { kind: b.shelter, x: b.x + c * x + s * depth, z: b.z - s * x + c * depth }
     }
-    if (b.shelter === 'locker' && u > 0.14 && u < 0.65 && v < -0.26)
+    if (b.shelter === 'locker' && (x > 0 || twoRows(b)) && u > 0.14 && u < 0.65 && v < -0.26)
       return { kind: b.shelter, x: p.x, z: p.z }
     if ((b.h ?? 3) > 1.21) {
       if (u < 0.78 && v < 0) along = true

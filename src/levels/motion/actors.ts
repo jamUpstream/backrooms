@@ -1,4 +1,3 @@
-import { shelter } from '../../ai/refuge'
 import { distance, type Point } from '../../ai/navigation'
 import type { Mode } from '../../entities/encounters'
 import { hash } from '../../gen/types'
@@ -19,6 +18,7 @@ export class Company {
     mode: Mode,
     passive: boolean,
     hostile = true,
+    hiding = false,
   ) {
     const time = tick(t)
     if (
@@ -58,10 +58,6 @@ export class Company {
     const { nav } = plan
     const sheltered = (q: Point) =>
       plan.core.items.some((o) => o.kind === 'lamp' && distance(o, q) < 3.35)
-    const hiding =
-      !p.torch &&
-      (p.keys?.has('KeyC') || p.keys?.has('ControlLeft') || p.keys?.has('ControlRight')) &&
-      shelter(p, plan.solids, 1)?.kind === 'locker'
     const count =
       mode === 'rare'
         ? 1

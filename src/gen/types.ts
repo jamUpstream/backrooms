@@ -32,6 +32,7 @@ export interface Rect {
   a: number
   h?: number
   shelter?: 'desk' | 'locker'
+  bank?: { count: number; double: boolean; seed: number }
   deskFront?: 1 | -1
   guard?: boolean
   steam?: boolean

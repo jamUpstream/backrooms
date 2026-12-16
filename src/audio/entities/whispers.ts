@@ -4,6 +4,11 @@ import { hash, random } from '../../gen/types'
 import { caption } from '../../ui/accessibility'
 
 const labels = {
+  pulse: 'A breath catches beside you',
+  hum: 'A low wavering hum',
+  giggle: 'A thin rising giggle',
+  thump: 'A heavy step shakes the floor',
+  rattle: 'The latch rattles. Leave the locker!',
   breath: 'A drawn breath',
   creak: 'Dry joints creak',
   scrape: 'Fingers scrape the wall',
@@ -16,6 +21,11 @@ export function samples(seed: number, cue: Cue) {
   const rng = random(hash(seed, 98, 29)),
     rate = 16000
   const time = {
+    pulse: 1.6,
+    hum: 1.68,
+    giggle: 1.14,
+    thump: 0.69,
+    rattle: 1.2,
     skip: 0.58,
     rip: 0.27,
     creak: 0.85,
@@ -54,6 +64,16 @@ export function samples(seed: number, cue: Cue) {
     }
     if (cue === 'step')
       v = (0.66 * Math.sin(421 * t - 240 * t * t) + filtered * 1.53) * Math.exp(-u * 5)
+    if (cue === 'hum')
+      v = 0.39 * Math.sin(556 * t + Math.sin(t * 12) * 0.71) + 0.14 * Math.sin(857 * t)
+    if (cue === 'pulse') v = (filtered + 0.21 * Math.sin(392 * t)) * Math.sin(t * 7) ** 4
+    if (cue === 'giggle')
+      v = 0.31 * Math.sin(hz * 2262 * t + 13 * Math.sin(t * 31)) * Math.sin(t * 11) ** 4
+    if (cue === 'thump')
+      v = (0.79 * Math.sin(358 * t - 91 * t * t) + 0.7 * filtered + 0.105 * n) * Math.exp(-3 * u)
+    if (cue === 'rattle')
+      v =
+        (0.38 * Math.sin(5102 * t) + 0.31 * n + 0.24 * Math.sin(8761 * t)) * Math.sin(13 * t) ** 10
     data[i] = v * env
   }
   if (cue === 'skip' || cue === 'rip')
@@ -81,11 +101,18 @@ export function whisper(
   pan.positionX.value = x * Math.cos(a) - z * Math.sin(a)
   pan.positionZ.value = x * Math.sin(a) + z * Math.cos(a)
   pan.positionY.value = e.site.y - p.eye
-  pan.refDistance = cue === 'skip' ? 9 : 5
+  pan.refDistance = cue === 'thump' ? 18 : cue === 'skip' ? 9 : 5
   pan.rolloffFactor = 0.69
   gain.gain.value =
-    (cue === 'skip' ? 0.35 : cue === 'step' ? 0.66 : cue === 'rip' ? 0.13 : 0.42) *
-    Math.sqrt(e.scale)
+    (cue === 'thump'
+      ? 0.96
+      : cue === 'skip'
+        ? 0.35
+        : cue === 'step'
+          ? 0.66
+          : cue === 'rip'
+            ? 0.13
+            : 0.42) * Math.sqrt(e.scale)
   src.connect(gain).connect(pan)
   pan.connect(bus)
   pan.connect(early)

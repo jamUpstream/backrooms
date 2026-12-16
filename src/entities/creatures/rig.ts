@@ -1,0 +1,214 @@
+import { joint as j, type Joint } from '../../anim/skeleton'
+import { skeleton } from '../peekers/rig'
+import { local } from '../peekers/sites'
+import type { Appearance } from '../peekers/family'
+import type { Navigation } from '../../ai/navigation'
+
+export function heavy(stride: number, t: number, reach = 0) {
+  const phase = stride / 1.18,
+    a = phase * Math.PI * 2
+  const hip = j(0.062 * Math.sin(a), 1.012 + 0.029 * Math.cos(2 * a), 0.011)
+  const { rig, link, bend } = skeleton(hip)
+  const tilt = 0.306 + 0.042 * Math.sin(t * 2.3) + 0.24 * reach
+  const chest = (rig.chest = link(
+    hip,
+    j(hip.x, hip.y + 0.617 * Math.cos(tilt), hip.z - 0.617 * Math.sin(tilt)),
+    0.216,
+    0.305,
+  ))
+  const neck = link(chest, j(chest.x, chest.y + 0.143, chest.z - 0.093), 0.231, 0.149)
+  rig.face = link(neck, j(neck.x, neck.y + 0.109, neck.z - 0.111), 0.156, 0.139)
+  for (const side of [-1, 1]) {
+    const roll = 0.123 * Math.sin(a)
+    const shoulder = link(
+      chest,
+      j(chest.x + side * 0.357 * Math.cos(roll), chest.y - side * 0.357 * Math.sin(roll), chest.z),
+      0.213,
+      0.164,
+    )
+    const hand = bend(
+      shoulder,
+      j(
+        shoulder.x + side * (0.11 - 0.34 * reach),
+        shoulder.y - 0.796 + 0.53 * reach,
+        shoulder.z + 0.18 * side * Math.sin(a) - 0.65 * reach,
+      ),
+      0.467,
+      j(side * 0.4, -0.23, 1),
+      0.153,
+      0.094,
+    )
+    const palm = link(
+      hand,
+      j(hand.x, hand.y - 0.112 * Math.cos(reach), hand.z - 0.112 * Math.sin(reach)),
+      0.086,
+      0.076,
+    )
+    for (let i = -2; i <= 2; i++) {
+      const joint = link(
+        palm,
+        j(palm.x + i * 0.023, palm.y - 0.061, palm.z - 0.012),
+        0.022,
+        0.016,
+        'finger',
+      )
+      const curl = 0.47 + i * 0.112 + 0.076 * Math.cos(t + i) + reach
+      link(
+        joint,
+        j(joint.x, joint.y - 0.093 * Math.cos(curl), joint.z - 0.093 * Math.sin(curl)),
+        0.016,
+        0.011,
+        'finger',
+      )
+    }
+    const f = (phase + (side > 0 ? 0.5 : 0)) % 1
+    const u = Math.max(0, (f - 0.63) / 0.37)
+    const z = 1.18 * (f - 0.315 - u * u * (3 - 2 * u))
+    const knee = link(hip, j(hip.x + 0.167 * side, hip.y, hip.z), 0.178, 0.159)
+    const ankle = bend(
+      knee,
+      j(0.213 * side, 0.112 + 0.135 * Math.sin(u * Math.PI), z),
+      0.535,
+      j(0.13 * side, 0, -1),
+      0.154,
+      0.089,
+      'cloth',
+    )
+    const rollFoot = 0.39 * Math.sin(u * Math.PI * 2)
+    const heel = link(ankle, j(ankle.x, ankle.y - 0.052, ankle.z + 0.054), 0.087, 0.063, 'foot')
+    const toe = link(
+      heel,
+      j(heel.x, heel.y - 0.233 * Math.sin(rollFoot), heel.z - 0.233 * Math.cos(rollFoot)),
+      0.077,
+      0.062,
+      'foot',
+    )
+    rig.feet.push(toe)
+  }
+  return rig
+}
+// The fixed grip plane is local Y=2.79. Swing arcs are measured from distance
+// travelled, so a stance point cancels translation along the direction of travel.
+export function spindle(stride: number, t: number, reach = 0, wall?: Joint) {
+  const cycle = stride / 1.18,
+    a = cycle * 2 * Math.PI
+  const top = j(0.044 * Math.sin(a), 2.19 + 0.053 * Math.cos(a * 2), 0)
+  const { rig, link, bend } = skeleton(top)
+  rig.chest = top
+  rig.face = link(top, j(top.x + 0.046, top.y + 0.109, -0.137), 0.052, 0.064)
+  let spine = top
+  for (let i = 0; i < 6; i++) {
+    const k = 0.235 * Math.sin(i * 2.35 + t * 0.96)
+    spine = link(
+      spine,
+      j(spine.x + 0.133 * Math.sin(k), spine.y - 0.133 * Math.cos(k), spine.z + 0.012),
+      0.035 - i * 0.002,
+      0.033 - i * 0.002,
+    )
+  }
+  for (const side of [-1, 1]) {
+    const shoulder = link(top, j(top.x + side * 0.184, top.y + 0.038, 0.019), 0.071, 0.042)
+    const phase = (cycle + (side === 1 ? 0.5 : 0)) % 1,
+      u = Math.max(0, (phase - 0.61) / 0.39)
+    const z = 1.18 * (phase - 0.305 - u * u * (3 - 2 * u))
+    const grip = bend(
+      shoulder,
+      j(side * 0.458, 2.79 - 0.124 * Math.sin(Math.PI * u), z),
+      0.46,
+      j(side, 0.1, 0.31),
+      0.034,
+      0.017,
+    )
+    if (!u) rig.palms.push(grip)
+    for (const sign of [-1, 1])
+      link(grip, j(grip.x + sign * 0.075, grip.y, grip.z + 0.054), 0.016, 0.005, 'finger')
+    const root = link(spine, j(spine.x + side * 0.115, spine.y - 0.034, spine.z), 0.033, 0.029)
+    const leg = bend(
+      root,
+      j(side * 0.319, 0.798 + 0.053 * side * Math.sin(a), 0.276),
+      0.438,
+      j(side, 0, -0.47),
+      0.03,
+      0.021,
+    )
+    const foot = bend(
+      leg,
+      j(side * 0.557, 0.04 + 0.135 * Math.sin(Math.PI * u), z),
+      0.505,
+      j(-side, 0.14, 0.38),
+      0.022,
+      0.012,
+    )
+    rig.feet.push(foot)
+    const elbow = bend(
+      shoulder,
+      j(side * 0.657, 1.48 + 0.156 * side * Math.cos(a), -0.12),
+      0.573,
+      j(side, 0.16, -1),
+      0.045,
+      0.03,
+    )
+    const end =
+      wall && side * wall.x > 0
+        ? wall
+        : j(
+            side * (0.53 - 0.29 * reach),
+            0.536 + 0.528 * reach,
+            -0.263 + 0.128 * Math.sin(t * 1.46 + side) - 0.731 * reach,
+          )
+    const wrist = bend(elbow, end, 0.676, j(side * 0.48, 0, -1), 0.032, 0.015)
+    if (end === wall) rig.tips.push(wrist)
+    else
+      for (let i = -1; i <= 1; i++) {
+        const curl = 0.3 * i + 0.18 * Math.sin(t * 1.46 + side)
+        const pin = link(
+          wrist,
+          j(wrist.x + 0.13 * Math.sin(curl), wrist.y - 0.13 * Math.cos(curl), wrist.z - 0.024),
+          0.014,
+          0.008,
+          'finger',
+        )
+        link(pin, j(pin.x - 0.026 * side, pin.y - 0.087, pin.z - 0.056), 0.009, 0.002, 'finger')
+      }
+  }
+  return rig
+}
+// Probe the rendered wall's plane, excluding detail props and passage triggers.
+export function wallGrip(e: Appearance, nav: Navigation) {
+  const s = e.scale
+  for (const side of [-1, 1]) {
+    const q = local(e, e.yaw, 1.5 * s * side, 0)
+    for (const b of nav.tile(q)?.solids ?? []) {
+      if (
+        b.prop ||
+        b.guard ||
+        b.gate ||
+        b.duct ||
+        b.shelter ||
+        !b.h ||
+        b.h < (e.roof ?? 0) - 1.58 * s
+      )
+        continue
+      const c = Math.cos(b.a),
+        sn = Math.sin(b.a)
+      // Hold the contact fixed during stance. During the short transfer the
+      // fingertips move along the same face to their next purchase.
+      const phase = (e.stride / (1.18 * s) + (side === 1 ? 0.5 : 0)) % 1
+      const transfer = Math.max(0, (phase - 0.61) / 0.39)
+      const advance = 1.18 * s * (phase - 0.305 - transfer * transfer * (3 - 2 * transfer))
+      const dx = e.x - b.x + advance * Math.sin(e.yaw),
+        dz = e.z - b.z + advance * Math.cos(e.yaw)
+      const u = dx * c - dz * sn,
+        v = dx * sn + dz * c
+      const contact = local(
+        b,
+        b.a,
+        Math.max(-b.w / 2, Math.min(b.w / 2, u)),
+        Math.max(-b.d / 2, Math.min(b.d / 2, v)),
+      )
+      const x = ((contact.x - e.x) * Math.cos(e.yaw) - (contact.z - e.z) * Math.sin(e.yaw)) / s
+      const z = ((contact.z - e.z) * Math.cos(e.yaw) + (contact.x - e.x) * Math.sin(e.yaw)) / s
+      if (x * side >= 1.065 && x * side < 1.57 && Math.abs(z) < 0.42) return j(x, 1.21, z)
+    }
+  }
+}

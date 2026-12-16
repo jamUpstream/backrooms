@@ -5,10 +5,13 @@ import assert from 'node:assert/strict'
 const dir = 'output/playwright/seen-' + (process.argv[2] || 'trial'),
   outDir = 'output/seen-build'
 await mkdir(dir, { recursive: true })
+import { stage, review } from './ten.mjs'
+const ten = process.argv.includes('--ten')
 const inject = `
 const ticks=[]
 let pinned
 window.seen={
+ ${ten ? stage : ''}
  go(l){
    player.developer=true
    if(inMotion)removeExterior()
@@ -165,7 +168,9 @@ await build({
         if (id.endsWith('/src/main.ts'))
           return (
             `import {fault} from './render/glitch/signal'
-import {Appearance} from './entities/peekers/family'
+import {findHall as hallForQA} from './gen/halls/layout'
+import {meshRoom as batchForQA} from './render/geometry'
+import {modelCover as doorsForQA} from './gen/cover'
 import {anchors,fixed,local,floor} from './entities/peekers/sites'
 import {Navigation,heading,point} from './ai/navigation'
 import {room} from './gen/room'
@@ -250,123 +255,131 @@ try {
       n.dispatchEvent(new Event('input', { bubbles: true }))
       n.dispatchEvent(new Event('change', { bubbles: true }))
     }, state)
-  for (const level of portraits ? [7, 0, 3, 12] : bench || smoke ? [0] : [0, 7, 3, 9, 12]) {
-    if (portraits || level !== 0) await p.evaluate((l) => window.seen.go(l), level)
-    await p.waitForFunction(() => window.seen.ready())
-    await p.waitForTimeout(660)
-    if (level === 9) {
-      await contact('stretch')
-      continue
-    }
-    for (const k of portraits ? ['peeker', 'gripper'] : bench ? [] : smoke ? ['skipper'] : kinds) {
-      try {
-        await p.evaluate((k) => window.seen.setup(k), k)
-        await p.waitForFunction(() => window.seen.streamed(), null, { timeout: 15000 })
-        const site = await p.evaluate(([k, l]) => window.seen.scene(k, l !== 0), [k, level])
-        await p.waitForTimeout(k === 'under' ? 850 : 360)
-        const entry = { level, k, site, held: await frame() }
-        await shoot(level + '-' + k)
-        if (portraits) {
-          await p.evaluate(() => window.seen.detail())
-          await p.waitForTimeout(660)
-          await shoot(level + '-' + k + '-detail')
+  if (ten) await review(p, shoot, toggle, contact, report)
+  else
+    for (const level of portraits ? [7, 0, 3, 12] : bench || smoke ? [0] : [0, 7, 3, 9, 12]) {
+      if (portraits || level !== 0) await p.evaluate((l) => window.seen.go(l), level)
+      await p.waitForFunction(() => window.seen.ready())
+      await p.waitForTimeout(660)
+      if (level === 9) {
+        await contact('stretch')
+        continue
+      }
+      for (const k of portraits
+        ? ['peeker', 'gripper']
+        : bench
+          ? []
+          : smoke
+            ? ['skipper']
+            : kinds) {
+        try {
+          await p.evaluate((k) => window.seen.setup(k), k)
+          await p.waitForFunction(() => window.seen.streamed(), null, { timeout: 15000 })
+          const site = await p.evaluate(([k, l]) => window.seen.scene(k, l !== 0), [k, level])
+          await p.waitForTimeout(k === 'under' ? 850 : 360)
+          const entry = { level, k, site, held: await frame() }
+          await shoot(level + '-' + k)
+          if (portraits) {
+            await p.evaluate(() => window.seen.detail())
+            await p.waitForTimeout(660)
+            await shoot(level + '-' + k + '-detail')
+            report.push(entry)
+            console.log(level, k, 'detail')
+            continue
+          }
+          await p.evaluate(() => window.seen.live())
+          await p.waitForTimeout(k === 'gripper' ? 2150 : k === 'stretch' ? 680 : 520)
+          entry.live = await frame()
           report.push(entry)
-          console.log(level, k, 'detail')
-          continue
+          console.log(level, k, entry.live.alive, entry.live.reveal.toFixed(2))
+        } catch (e) {
+          console.log(level, k, e.message.slice(0, 140))
+          report.push({ level, k, error: e.message })
         }
-        await p.evaluate(() => window.seen.live())
-        await p.waitForTimeout(k === 'gripper' ? 2150 : k === 'stretch' ? 680 : 520)
-        entry.live = await frame()
-        report.push(entry)
-        console.log(level, k, entry.live.alive, entry.live.reveal.toFixed(2))
-      } catch (e) {
-        console.log(level, k, e.message.slice(0, 140))
-        report.push({ level, k, error: e.message })
       }
-    }
-    if (portraits) continue
-    if (level === 0 && !smoke) {
-      await p.waitForFunction(() => window.seen.streamed())
-      await p.waitForTimeout(2100)
-      console.log(
-        'baseline',
-        await p.evaluate(() => {
-          const t = window.seen.ticks
-          return [t.length, t.slice(-10).map((v, i) => v - t[t.length - 11 + i])]
-        }),
-      )
-      await p.evaluate(() => window.seen.bench())
-      await p.waitForTimeout(4800)
-      const active = await frame()
-      console.log('active', active.n, active.backend, active.q)
-      assert.equal(active.n, 6)
-      assert.equal(active.visible, 6)
-      const ticks = await p.evaluate(() => window.seen.stop())
-      await p.waitForTimeout(1400)
-      const post = await p.evaluate(() => window.seen.ticks)
-      const frames = ticks.slice(1).map((v, i) => v - ticks[i])
-      const stats = {
-        active,
-        p95: frames.slice().sort((a, b) => a - b)[Math.floor(0.95 * frames.length)],
-        adapter: await p.evaluate(async () => {
-          const gpu = await navigator.gpu?.requestAdapter()
-          return [gpu?.info.vendor, gpu?.info.architecture, gpu?.info.description]
-        }),
-        tail: frames.slice(-10),
-        fps: (1000 * frames.length) / (ticks.at(-1) - ticks[0]),
-        max: Math.max(...frames),
-        first: frames.slice(0, 5),
-        remove: post
-          .slice(ticks.length, ticks.length + 4)
-          .map((v, i) => v - post[ticks.length + i - 1]),
-        n: ticks.length,
-      }
-      console.log(stats)
-      report.push(stats)
-    }
-    if (level === 0 && !bench) {
-      await p.evaluate(() => window.seen.scene('skipper'))
-      await toggle('hostile', false)
-      assert.equal((await frame()).n, 0)
-      assert.equal((await frame()).hostile, false)
-      await toggle('hostile', true)
-      await p.evaluate(() => window.seen.scene('peeker'))
-      await toggle('peekers', false)
-      assert.equal((await frame()).n, 0)
-      await toggle('peekers', true)
-      for (const mode of ['off', 'rare', 'relentless', 'normal']) {
-        await toggle('entities', mode)
-        assert.equal((await frame()).mode, mode)
-      }
-      await p.evaluate(() => window.seen.scene('skipper'))
-      for (const tier of ['Very Low', 'Ultra Low', 'Low', 'High', 'Ultra', 'Medium']) {
-        await toggle('quality', tier)
-        await p.waitForTimeout(700)
-        await p.evaluate(() => window.seen.pulse())
-        await p.waitForTimeout(80)
-        const item = await frame()
-        console.log(tier, item.q, item.backend, item.power)
-        assert.equal(
-          item.q,
-          ['Low', 'Medium', 'High', 'Ultra', 'Very Low', 'Ultra Low'].indexOf(tier),
+      if (portraits) continue
+      if (level === 0 && !smoke) {
+        await p.waitForFunction(() => window.seen.streamed())
+        await p.waitForTimeout(2100)
+        console.log(
+          'baseline',
+          await p.evaluate(() => {
+            const t = window.seen.ticks
+            return [t.length, t.slice(-10).map((v, i) => v - t[t.length - 11 + i])]
+          }),
         )
-        await shoot('burst-' + tier)
-        report.push({ tier, item })
+        await p.evaluate(() => window.seen.bench())
+        await p.waitForTimeout(4800)
+        const active = await frame()
+        console.log('active', active.n, active.backend, active.q)
+        assert.equal(active.n, 6)
+        assert.equal(active.visible, 6)
+        const ticks = await p.evaluate(() => window.seen.stop())
+        await p.waitForTimeout(1400)
+        const post = await p.evaluate(() => window.seen.ticks)
+        const frames = ticks.slice(1).map((v, i) => v - ticks[i])
+        const stats = {
+          active,
+          p95: frames.slice().sort((a, b) => a - b)[Math.floor(0.95 * frames.length)],
+          adapter: await p.evaluate(async () => {
+            const gpu = await navigator.gpu?.requestAdapter()
+            return [gpu?.info.vendor, gpu?.info.architecture, gpu?.info.description]
+          }),
+          tail: frames.slice(-10),
+          fps: (1000 * frames.length) / (ticks.at(-1) - ticks[0]),
+          max: Math.max(...frames),
+          first: frames.slice(0, 5),
+          remove: post
+            .slice(ticks.length, ticks.length + 4)
+            .map((v, i) => v - post[ticks.length + i - 1]),
+          n: ticks.length,
+        }
+        console.log(stats)
+        report.push(stats)
       }
-      await toggle('reduceGlitch', true)
-      await p.evaluate(() => window.seen.pulse())
-      await p.waitForTimeout(100)
-      assert((await frame()).reduced && (await frame()).power < 0.16)
-      await toggle('glitches', false)
-      await p.evaluate(() => window.seen.pulse())
-      await p.waitForTimeout(100)
-      assert.equal((await frame()).power, 0)
-      await toggle('glitches', true)
-      await toggle('reduceGlitch', false)
-      if (!smoke) await contact('skipper')
+      if (level === 0 && !bench) {
+        await p.evaluate(() => window.seen.scene('skipper'))
+        await toggle('hostile', false)
+        assert.equal((await frame()).n, 0)
+        assert.equal((await frame()).hostile, false)
+        await toggle('hostile', true)
+        await p.evaluate(() => window.seen.scene('peeker'))
+        await toggle('peekers', false)
+        assert.equal((await frame()).n, 0)
+        await toggle('peekers', true)
+        for (const mode of ['off', 'rare', 'relentless', 'normal']) {
+          await toggle('entities', mode)
+          assert.equal((await frame()).mode, mode)
+        }
+        await p.evaluate(() => window.seen.scene('skipper'))
+        for (const tier of ['Very Low', 'Ultra Low', 'Low', 'High', 'Ultra', 'Medium']) {
+          await toggle('quality', tier)
+          await p.waitForTimeout(700)
+          await p.evaluate(() => window.seen.pulse())
+          await p.waitForTimeout(80)
+          const item = await frame()
+          console.log(tier, item.q, item.backend, item.power)
+          assert.equal(
+            item.q,
+            ['Low', 'Medium', 'High', 'Ultra', 'Very Low', 'Ultra Low'].indexOf(tier),
+          )
+          await shoot('burst-' + tier)
+          report.push({ tier, item })
+        }
+        await toggle('reduceGlitch', true)
+        await p.evaluate(() => window.seen.pulse())
+        await p.waitForTimeout(100)
+        assert((await frame()).reduced && (await frame()).power < 0.16)
+        await toggle('glitches', false)
+        await p.evaluate(() => window.seen.pulse())
+        await p.waitForTimeout(100)
+        assert.equal((await frame()).power, 0)
+        await toggle('glitches', true)
+        await toggle('reduceGlitch', false)
+        if (!smoke) await contact('skipper')
+      }
     }
-  }
-  if (!bench) {
+  if (!bench && !ten) {
     await p.reload()
     await p.waitForSelector('#begin:visible', { timeout: 45000 })
     assert(await p.isHidden('#safety'))

@@ -111,6 +111,24 @@ export class Body {
     this.geo.boundingSphere!.center.set(0, rig.chest ? 1.2 : 0, 0)
     this.geo.boundingSphere!.radius = 2.15
     if (motion && !this.geo.hasAttribute('pigment')) this.geo.setAttribute('pigment', this.dye)
+    if (k === 'spindle' || k === 'heavy') {
+      this.monster(rig, k === 'heavy', motion, t)
+      if (k === 'spindle')
+        this.mesh.position.y = (e.roof ?? e.site.y + 2.79 * e.scale) - 2.79 * e.scale
+      for (let i = 0; i < this.cursor; i++) {
+        const y = this.pos.getY(i)
+        if (y < 0 || (k === 'spindle' && y > 2.79)) this.pos.setY(i, y < 0 ? 0 : 2.79)
+        if (motion)
+          this.dye.setXYZ(
+            i,
+            this.dye.getX(i) * 0.58,
+            this.dye.getY(i) * 0.48,
+            this.dye.getZ(i) * 0.57,
+          )
+      }
+      this.upload()
+      return
+    }
     for (const { a, b, r, end, role } of rig.bones) {
       if (rig.digits && role === 'finger') continue
       const shrouded = corner && (a === rig.root || b === rig.face || b.z > 0.145)
@@ -312,6 +330,199 @@ export class Body {
       if (this.pos.getY(i) < floor + 0.001) this.pos.setY(i, floor)
     }
     this.upload()
+  }
+  private monster(rig: Rig, heavy: boolean, motion: boolean, t: number) {
+    const color = heavy ? (motion ? 0xe07832 : 0x894629) : 0x100e12
+    const shade = heavy ? 0x69321e : 0x07060a
+    const c = rig.chest!,
+      p = rig.root,
+      h = rig.face!
+    this.segments = 12
+    for (const { a, b, r, end, role } of rig.bones) {
+      if (heavy && b === c) continue
+      const finger = role === 'finger',
+        foot = role === 'foot'
+      const section = (f: number, w: number): Section => [
+        a.x + (b.x - a.x) * f,
+        a.y + (b.y - a.y) * f,
+        a.z + (b.z - a.z) * f,
+        w,
+      ]
+      this.cord(
+        foot && heavy ? shade : color,
+        [
+          section(-0.04, r * 0.75),
+          section(0.09, r),
+          section(0.34, (r + end) * (heavy ? 0.609 : 0.396)),
+          section(0.68, (r + end) * 0.47),
+          section(0.91, end),
+          section(1.04, end * 0.71),
+        ],
+        M.Fabric,
+        finger ? 6 : 11,
+      )
+      if (!heavy && !finger && Math.hypot(b.x - a.x, b.y - a.y, b.z - a.z) > 0.36) {
+        const start = section(0.05, r * 0.74),
+          path: Section[] = [start]
+        for (let i = 1; i < 9; i++) {
+          const node = section(i / 10, 0.004 + i * 0.0006)
+          const phase = 11 * a.x + 8 * b.z + i * 0.86
+          node[0] += 0.029 * Math.sin(phase)
+          node[2] += 0.044 * Math.cos(phase)
+          path.push(node)
+        }
+        path.push(section(1, end * 0.7))
+        this.cord(0x211a17, path, M.Fabric, 5)
+      }
+      if (!finger && b !== h) this.bulb(color, b.x, b.y, b.z, end * 1.12, end * 1.16, end * 1.14)
+    }
+    if (heavy) {
+      for (const foot of rig.feet) {
+        this.bulb(0x6c3a29, foot.x, foot.y + 0.018, foot.z + 0.081, 0.113, 0.083, 0.173)
+        for (let j = -2; j <= 2; j++)
+          this.bulb(
+            0x633528,
+            foot.x + j * 0.037,
+            foot.y - 0.007,
+            foot.z - 0.065 + 0.008 * j * j,
+            0.024,
+            0.042,
+            0.066,
+          )
+      }
+      const lift = 0.013 * Math.sin(t * 3.2)
+      this.segments = 32
+      const torso = this.cursor
+      this.skin(
+        color,
+        [
+          [p.x, p.y - 0.207, p.z, 0.117, 0.084],
+          [p.x, p.y - 0.108, p.z, 0.297, 0.214],
+          [p.x, p.y + 0.075, p.z - 0.019, 0.279, 0.229],
+          [p.x, p.y + 0.156, p.z - 0.047, 0.297, 0.248],
+          [p.x, p.y + 0.209, p.z - 0.056, 0.301, 0.249],
+          [p.x, p.y + 0.27, p.z - 0.079, 0.317, 0.254],
+          [c.x, c.y - 0.24, c.z + 0.054, 0.37, 0.255],
+          [c.x, c.y - 0.172, c.z + 0.022, 0.386, 0.258],
+          [c.x, c.y - 0.143, c.z, 0.388, 0.262],
+          [c.x, c.y - 0.112, c.z, 0.403, 0.277],
+          [c.x, c.y - 0.069, c.z, 0.423, 0.279],
+          [c.x, c.y - 0.035, c.z, 0.429, 0.271],
+          [c.x, c.y + 0.031, c.z + 0.012, 0.426, 0.257],
+          [c.x, c.y + 0.095, c.z + 0.038, 0.401, 0.254],
+          [c.x, c.y + 0.209, c.z + 0.042, 0.263, 0.206],
+          [c.x, c.y + 0.244, c.z, 0.114, 0.116],
+        ],
+        0.022,
+      )
+      for (let i = torso; i < this.cursor; i++) {
+        const x = Math.abs(this.pos.getX(i) - c.x),
+          y = this.pos.getY(i) - c.y - lift
+        if (this.pos.getZ(i) > c.z) continue
+        const muscle = Math.exp(-(((x - 0.176) / 0.182) ** 2 + ((y + 0.061) / 0.103) ** 2))
+        const crease = Math.exp(
+          -(((x - 0.171) / 0.195) ** 2 + ((y + 0.149 - 0.106 * x) / 0.017) ** 2),
+        )
+        this.pos.setZ(i, this.pos.getZ(i) - 0.064 * muscle + 0.026 * crease)
+        const f = 1 - 0.36 * crease
+        this.dye.setXYZ(i, this.dye.getX(i) * f, this.dye.getY(i) * f, this.dye.getZ(i) * f)
+      }
+      this.sculptNormals(torso, this.segments)
+      this.segments = 16
+      for (const side of [-1, 1]) {
+        this.cord(0x90462c, [
+          [c.x + side * 0.33, c.y + 0.037, c.z - 0.083, 0.082],
+          [c.x + side * 0.13, c.y + 0.158, c.z - 0.131, 0.097],
+          [h.x + side * 0.067, h.y - 0.041, h.z + 0.011, 0.068],
+        ])
+      }
+      // A heavy, folded mask sinks into the trapezius. Most of the jaw is
+      // hidden behind the collar of skin. The eyes sit deep in narrow pits.
+      const start = this.cursor,
+        cols = 44
+      for (let row = 0; row <= 36; row++)
+        for (let i = 0; i < cols; i++) {
+          const v = row / 36,
+            theta = (i / cols - 0.5) * tau
+          const width = Math.sqrt(1 - (v * 2 - 1) ** 2)
+          const x = 0.163 * width * Math.sin(theta),
+            y = v * 0.399 - 0.205,
+            front = Math.cos(theta)
+          const u = Math.abs(x)
+          const bell = (a: number, b: number) => Math.exp(-a * a - b * b)
+          const socket = bell((u - 0.066) / 0.043, (y - 0.014) / 0.027)
+          const brow = bell((u - 0.071) / 0.072, (y - 0.055 + 0.09 * u) / 0.029)
+          const nose = bell(x / 0.036, (y + 0.026) / 0.065)
+          const mouth = bell(x / 0.072, (y + 0.089 + 0.046 * Math.sin(x * 18) ** 2) / 0.019)
+          const noseHole = bell((u - 0.018) / 0.011, (y + 0.061) / 0.012)
+          const ridge = 0.5 + 0.5 * Math.sin(142 * y + Math.abs(x) * 21 + 2 * Math.cos(46 * x))
+          const fold = bell(0, (y + 0.133) / 0.075) * ridge
+          const pore = Math.sin(i * 473 + row * 77 + this.entity.seed)
+          const z =
+            -0.176 * width * front -
+            0.037 +
+            (front > 0
+              ? 0.047 * socket -
+                0.028 * brow -
+                0.043 * nose +
+                0.025 * mouth +
+                0.014 * fold +
+                0.012 * noseHole
+              : 0)
+          const id = this.cursor++,
+            shade =
+              (0.8 + 0.08 * pore - 0.19 * fold) *
+              (front > 0 ? (1 - 0.97 * socket) * (1 - 0.93 * mouth) * (1 - 0.95 * noseHole) : 0.7)
+          this.pos.setXYZ(id, h.x + x, h.y + y, h.z + z + 0.002 * pore)
+          this.dye.setXYZW(id, 0.62 * shade, 0.307 * shade, 0.173 * shade, 0)
+          if (row) this.join(id, i, cols)
+        }
+      this.sculptNormals(start, cols)
+      for (const side of [-1, 1]) {
+        this.bulb(shade, h.x + 0.151 * side, h.y - 0.047, h.z, 0.037, 0.066, 0.043)
+        for (let i = 0; i < 3; i++) {
+          this.cord(i === 1 ? 0x593125 : 0x894b31, [
+            [c.x + side * 0.361, c.y - 0.06, c.z - 0.13, 0.017],
+            [c.x + side * 0.251, c.y + 0.106 - i * 0.026, c.z - 0.151, 0.039],
+            [h.x + side * 0.106, h.y - 0.095 - i * 0.033, h.z - 0.067, 0.023],
+            [h.x, h.y - 0.16 - i * 0.026, h.z - 0.12, 0.029],
+          ])
+        }
+      }
+      for (let i = 0; i < start; i++) {
+        const x = this.pos.getX(i),
+          y = this.pos.getY(i),
+          z = this.pos.getZ(i)
+        const stain =
+          0.86 +
+          0.11 * Math.sin(x * 71 + y * 18) * Math.sin(z * 87 + y * 23) +
+          0.089 * Math.cos(i * 7.3 + this.entity.seed)
+        this.dye.setXYZ(
+          i,
+          this.dye.getX(i) * stain,
+          this.dye.getY(i) * stain,
+          this.dye.getZ(i) * stain,
+        )
+      }
+    } else {
+      this.bulb(shade, h.x, h.y, h.z, 0.092, 0.133, 0.11)
+      for (const side of [-1, 1]) {
+        for (let i = 0; i < 4; i++) {
+          const x = c.x + side * (0.071 + 0.026 * i)
+          this.cord(i % 2 ? 0x241d1c : shade, [
+            [c.x, c.y - 0.265, 0.021, 0.009],
+            [x, c.y - 0.071, -0.044, 0.022],
+            [x + 0.07 * side, c.y + 0.018, 0.014, 0.013],
+            [h.x, h.y + 0.04, h.z, 0.004],
+          ])
+        }
+        this.cord(0x352b28, [
+          [h.x + side * 0.031, h.y + 0.056, h.z - 0.083, 0.008],
+          [h.x + side * 0.062, h.y - 0.016, h.z - 0.083, 0.006],
+          [h.x + side * 0.016, h.y - 0.116, h.z - 0.034, 0.003],
+        ])
+      }
+    }
   }
   private walkerDetails(e: Appearance, chest: Joint, hip: Joint, t: number) {
     const { x, y, z } = chest

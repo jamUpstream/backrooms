@@ -5,9 +5,28 @@ import { Appearance } from '../src/entities/peekers/family'
 import { grip, peeking, slit, walker } from '../src/entities/peekers/rig'
 import { dimensions, type Species } from '../src/entities/peekers/sites'
 import { Navigation } from '../src/ai/navigation'
+import { heavy, spindle } from '../src/entities/creatures/rig'
 
 const nav = new Navigation({ level: 7, seed: 2417, storey: 0, tiles: new Map() })
 const material = new MeshBasicNodeMaterial()
+it('keeps creature uploads finite and within the shared draw buffers during a reach', () => {
+  for (const kind of ['spindle', 'heavy'] as const) {
+    const group = new Group(),
+      e = new Appearance(kind, { x: 0, z: 0, y: 0, yaw: 0 }, 328, 1)
+    const b = new Body(e, group, material)
+    const geo = (group.children[0] as Mesh).geometry
+    for (let i = 0; i < 40; i++) {
+      const f = i / 39
+      b.sighting(e, (kind === 'heavy' ? heavy : spindle)(f * 1.18, f, f), nav, i % 2 === 0, f, 0, 0)
+      const pos = geo.getAttribute('position') as BufferAttribute
+      const end = pos.updateRanges[0].count
+      expect(end).toBeLessThanOrEqual(pos.array.length)
+      expect(geo.drawRange.count).toBeLessThanOrEqual(geo.index!.count)
+      expect(pos.array.subarray(0, end).every(Number.isFinite)).toBe(true)
+    }
+    b.dispose()
+  }
+})
 it('measures rendered vertex envelopes, actual finger pads and temple contact at all sampled scales', () => {
   for (const kind of [
     'gripper',

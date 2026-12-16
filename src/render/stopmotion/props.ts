@@ -1,9 +1,24 @@
+import { modelCover } from '../../gen/cover'
+import type { Room } from '../../gen/types'
 import { random } from '../../gen/types'
 import { earth, type Piece } from '../../levels/motion/layout'
 import { Kit, iron, ivory, gold, brick, sea, paints } from './kit'
 export function landscape(items: Piece[], worldSeed: number) {
   const k = new Kit()
-  for (const { kind, x, y, z, h, w, d, seed } of items) {
+  for (const item of items) {
+    const { kind, x, y, z, h, w, d, seed } = item
+    if (item.bank) {
+      const room: Room = { x: 0, z: 0, h: 3, boxes: [], solids: [item], lamps: [], cuts: [] }
+      modelCover(room, seed)
+      k.move()
+      k.at = 0
+      for (const b of room.boxes) {
+        k.pivot = b.swing ? { x: b.x + b.swing.dx, z: b.z + b.swing.dz } : undefined
+        k.add(b.profile === 'bead' ? 5 : 0, b.color, b.x, b.y, b.z, b.w, b.h, b.d, 0, b.pitch, b.a)
+      }
+      k.pivot = undefined
+      continue
+    }
     const r = random(seed),
       tint = paints[seed % 6]
     k.move(x, y, z)

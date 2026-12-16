@@ -1,0 +1,54 @@
+# Lockers, Smilers and creatures
+
+16 December 2026 · World 2417 · Windows · Ryzen 5 5600 · GeForce GTX 1660 SUPER · Chrome headless at 960×540
+
+The [Medium contact sheet](docs/screenshots/entities-10.jpg) and [Very Low and Ultra Low sheet](docs/screenshots/entities-10-tiers.jpg) contain stills of the camera scare. Each column follows a single setting through the bank, vents, creatures and camera view.
+
+## What the browser exercised
+
+The QA build loads the same hall coordinates in the Yellow Rooms, garage, offices and Motion. It uses warm ambient light, flashlight on concrete, cool office lighting and the brighter miniature set. It holds the creatures in comparable poses and starts the camera effect through the registry. The bright-room Smilers are deliberately staged for material review. Normal play restricts them to darkness. The harness enters a generated locker with Space, looks through the actual louvers, and leaves. In the garage a Heavy is placed near the occupied locker to verify the warning and forced exit.
+
+In Lights Out the harness also places a live hunter in reach, then lets the attack timer, camera effect, recovery and wake-up run. The final wake was 81.34 m away with mercy active. Spawn distance, dark placement, evasion and the cooldown are separate simulation tests.
+
+## Browser rounds
+
+| Run | Observations and changes |
+| --- | --- |
+| ten1 | Reviewed five views per setting plus the view through the vent. The Heavy had round eyes and a bright bulbous torso. The Spindle looked like bare rods, the grin was too regular and the latch reflected too much light. Added a folded skull, recessed eyes, uneven skin, fibrous strands and curved, irregular teeth. The hunter wake was 72.49 m away. Rejected the first performance sample because the framing cropped the Spindle. |
+| ten2 | Widening the view to include every actor exposed a severe slowdown. The full scene averaged 5.95 FPS with 200.7 ms at the 95th percentile. Dense round fasteners repeated across every door were expensive. Replaced them with low-cost bead and barrel profiles, darkened the plates and softened the eye glow. Switched the capture trigger to elapsed simulation time to catch the smile after the snap even on slow frames. |
+| ten3 | The same held scene reached 198.62 FPS with 8.1 ms at the 95th percentile. Close views still showed seams around the chest and feet. Adjusted the Heavy's toes, stance and torso contours and added a second run with live AI. |
+| ten4 | Measured 199.25 FPS with live AI. Reviewed the flashlight view and the 81.34 m wake. Blended the abdomen and chest, refined the reaching pose and added a browser assertion that a warning precedes removal from cover. |
+| ten-final | Repeated the four Medium scenes and both lower garage tiers. Checked the two group toggles, three comfort modes, vent view, the Heavy's locker inspection, live hunter catch and recovery. No page or console errors. The checked-in sheets use these captures. |
+| tenGL, ten-confirm-gl and ten-wall-gl | Forced WebGL and repeated the garage views, comfort and group controls, entry, warning and forced exit on the fallback renderer. No page or console errors. |
+
+## Medium performance
+
+The test stages two rows of ten numbered doors, a hunter, a follower, a Spindle and a Heavy together. This overrides normal encounter limits. It measures five seconds of animation frame callbacks after warm-up. These rates measure browser frame submissions on this machine. They do not establish display refresh, cold shader compilation time or performance at higher resolutions.
+
+| Final sample | Mean FPS | 95th percentile | Slowest frame |
+| --- | ---: | ---: | ---: |
+| Held poses in the Yellow Rooms | 199.48 | 8.3 ms | 10.9 ms |
+| Live actors in Lights Out | 195.89 | 8.7 ms | 11.8 ms |
+
+## Regression checks and limits
+
+- All 287 tests in 39 files passed. Type checking and the production build succeeded. Vite warned about the main bundle exceeding 500 kB after minification.
+
+- The first full suite found that a relocated bank covered an exit in seed 626. Reserved exit cells now retain their original aisle. A comparison against the cover generator in `f12de4b` checked seeds 0–9,999. All 678 natural exits matched, including coordinates.
+- The locker suite replays 100 seeds, checks steel backs, aisle overlaps and opposing doors, and sweeps the camera against hinged leaves and interior parts. A separate case checks the folded top against a full wall and rejects a short pillar as backing. The remaining 1 mm gap accommodates the top lip. A moving prop arriving after entry is outside the camera sweep test.
+- Rig tests sample 36,000 frames per creature, cycling scales from 0.6× to 2×. They measure link lengths, connection to the root and Spindle contact with known wall and ceiling planes. The Heavy's reach toward a latch is approximate. Fingers can miss the handle, especially at extreme sizes. The Heavy still looks segmented in close flashlight views, and the Spindle's long limbs can read as straight rods against bright ceilings.
+- Smoke uses layered seeded noise. The cheaper single layer looks flatter at low settings. The Spindle requires continuous overhead clearance, so a change in ceiling height can end pursuit. A Heavy can inspect a locker even after the player stops moving. The warning allows 2.2 seconds to react.
+- The comfort tests sample the fade and face visibility at 120 Hz. Full and Reduced each have one face pulse. Off has none. Absolute digital sting peaks across 16 seeds were 0.32, 0.105 and 0 respectively. Physical loudness and panel luminance were not measured.
+
+## Reproduce
+
+Run `npm ci` once. The game starts with `npm run dev`. The browser scripts build and serve their own test copy. Screenshots and `review.json` go to `output/playwright/seen-<run>/`.
+
+```sh
+npm test -- --maxWorkers=3
+npm run typecheck
+npm run build
+node qa/seen.mjs ten-final --ten
+node qa/ten-sheet.mjs ten-final
+node qa/seen.mjs ten-confirm-gl --ten --gl
+```

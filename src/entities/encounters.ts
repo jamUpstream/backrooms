@@ -40,6 +40,8 @@ export type Observer = Point & {
   step: boolean
   sprint: boolean
   click: boolean
+  locker?: { wait: Point; inside: Point; face: number }
+  breath?: number
   moving?: boolean
   hidden: boolean
   camera?: Point

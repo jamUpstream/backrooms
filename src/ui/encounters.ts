@@ -4,9 +4,15 @@ import type { Mode } from '../entities/encounters'
 export function encounterSettings(onChange: (mode: Mode, visitors: boolean) => void) {
   const mode = document.getElementById('entities') as HTMLSelectElement
   const visitors = document.getElementById('visitors') as HTMLInputElement
-  const controls = ['disturb', 'scares', 'glitches', 'hostile', 'peekers'].map(
-    (id) => document.getElementById(id) as HTMLInputElement,
-  )
+  const controls = [
+    'disturb',
+    'scares',
+    'glitches',
+    'hostile',
+    'peekers',
+    'smilers',
+    'creatures',
+  ].map((id) => document.getElementById(id) as HTMLInputElement)
   for (const c of controls) {
     try {
       c.checked = localStorage.getItem('backrooms.' + c.id) !== 'off'
@@ -23,7 +29,18 @@ export function encounterSettings(onChange: (mode: Mode, visitors: boolean) => v
     if (m && ['off', 'rare', 'normal', 'relentless'].includes(m)) mode.value = m
     visitors.checked = localStorage.getItem('backrooms.passive') !== 'off'
   } catch {}
+  const jumps = document.getElementById('jumpscares') as HTMLSelectElement
+  try {
+    const value = localStorage.getItem('backrooms.jumpscares')
+    if (value && ['full', 'reduced', 'off'].includes(value)) jumps.value = value
+  } catch {}
+  jumps.onchange = () => {
+    try {
+      localStorage.setItem('backrooms.jumpscares', jumps.value)
+    } catch {}
+  }
   function apply() {
+    jumps.disabled = mode.value === 'off'
     for (const c of controls) c.disabled = mode.value === 'off'
     visitors.disabled = mode.value === 'off'
     onChange(mode.value as Mode, visitors.checked)
@@ -48,6 +65,7 @@ export function encounterSettings(onChange: (mode: Mode, visitors: boolean) => v
   }
   apply()
   return {
+    jumps,
     hostile: controls[3],
     peekers: controls[4],
     reduced,
