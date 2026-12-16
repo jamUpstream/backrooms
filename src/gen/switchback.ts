@@ -52,6 +52,8 @@ export function switchback(r: Room, l: Link, m: M, color: number) {
   wall(x + spacing / 2, back + 0.03, 3.4, 0.06)
   wall(x, -0.055, 1.4, 0.106).gate = true
   const landing = -s * 7 * rise
+  const railOffset = w / 2 - 0.09
+  const diameter = 0.049
   part(
     x + spacing / 2,
     landing - 0.096,
@@ -76,10 +78,10 @@ export function switchback(r: Room, l: Link, m: M, color: number) {
     for (const side of [-1, 1]) {
       const u = outer ? (entry + end) / 2 : end / 2
       const rail = tube(
-        a + side * 0.61,
+        a + side * railOffset,
         0.91 - s * rise * (n / 2 + (outer ? 0 : 7)),
         z(u),
-        0.049,
+        diameter,
         Math.hypot(run, rise) * n + 0.025,
         brass,
       )
@@ -112,7 +114,33 @@ export function switchback(r: Room, l: Link, m: M, color: number) {
     }
   }
   if (s === -1) part(x + 0.8, ceiling, z((back + end) / 2), 0.21, 0.11, back - end, dye, material)
-  tube(x + 0.8, landing + 0.91, z(back - 0.09), 0.05, 2.88, brass, 'x')
+  // Both flights meet the same height. Wrap one rail around the divider and
+  // carry the other along the side walls and across the back of the landing.
+  const mid = x + spacing / 2,
+    y = landing + 0.91
+  const radius = 0.86 * diameter // centreline radius of the shared quarter bend
+  for (const outside of [true, false]) {
+    const half = spacing / 2 + (outside ? railOffset : -railOffset)
+    const turn = outside ? back - 0.09 : end + 0.09
+    const length = turn - radius - end
+    tube(mid, y, z(turn), diameter, 2 * (half - radius) + 0.006, brass, 'x')
+    for (const side of [-1, 1]) {
+      const px = mid + side * half
+      tube(px, y, z(end + length / 2), diameter, length + 0.006, brass)
+      const elbow = part(
+        px - side * radius,
+        y,
+        z(turn - radius),
+        diameter,
+        diameter,
+        diameter,
+        brass,
+      )
+      elbow.profile = 'bend'
+      elbow.a = Math.PI / 4 - Math.atan2(s, side)
+      if (outside) tube(px + side * 0.045, y, z((end + back) / 2), 0.04, 0.1, iron, 'x')
+    }
+  }
   for (const v of [-1, 1])
     tube(x + 0.8 + v * 1.12, landing + 0.91, z(back - 0.045), 0.04, 0.1, iron)
   glow(x + 0.8, landing + 1.92, z(back - 0.05), 1.03, 0.14, 0.082, 1.19, 0xffddb1)

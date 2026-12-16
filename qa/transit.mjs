@@ -62,7 +62,7 @@ await build({
       transform(code, id) {
         if (!id.endsWith('/src/main.ts')) return
         return (
-          "import {dividerWake} from './render/shade';import {room} from './gen/room';import {wing,duct,link,ladderFace} from './gen/routes'\n" +
+          "import {dividerWake} from './render/shade';import {room} from './gen/room';import {duct,link,ladderFace} from './gen/routes'\n" +
           code.replace(
             'await view.renderer.setAnimationLoop',
             source + '\nawait view.renderer.setAnimationLoop',

@@ -50,7 +50,9 @@ export function environment(
           tube(x, 4.93 - j * 0.064, z, 0.29 + j * 0.118, 0.066, 0x525455, 'y')
         if (rng() < 0.84) glow(x, 4.626, z, 0.62, 0.047, 0.62, 5, 0xffdfa4)
       }
-      for (const x of [4.87, 7.13]) part(x, 0.003, 6, 0.072, 0.006, 11.91, 0xbea156, M.Concrete)
+      // Flat markings share the floor mesher's shaft cuts, including the return landing.
+      for (const x of [4.87, 7.13])
+        part(x, 0.006, 6, 0.072, 0, 11.91, 0xbea156, M.Concrete, false, false)
       if (rng() < 0.37)
         for (let j = 0; j < 3; j++) {
           const x = 9.4,
@@ -289,7 +291,8 @@ export function environment(
         }
       }
       for (const v of sides)
-        for (const dx of [0.83, 0.92]) part(6 + v * dx, 0.004, 6, 0.034, 0.008, 12, brass, M.Carpet)
+        for (const dx of [0.83, 0.92])
+          part(6 + v * dx, 0.008, 6, 0.034, 0, 12, brass, M.Carpet, false, false)
       break
     }
     case 9: {
