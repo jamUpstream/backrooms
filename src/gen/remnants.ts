@@ -132,37 +132,14 @@ export function remnants(r: Room, seed: number) {
     part(x, h - 0.146, z, length, 0.008, 0.021, 0xb1a989)
   }
   const seat = (x: number, z: number, width: number, color: number) => {
-    part(x, 0.24, z, width, 0.354, 0.83, 0x48342a, M.Wood, true)
-    for (const s of [-1, 1])
-      for (const t of [-1, 1]) {
-        const u = x + s * (width / 2 - 0.113),
-          v = z + t * 0.321
-        tube(u, 0.043, v, 0.097, 0.086, 0x412f22, 'y', M.Wood)
-        tube(u, 0.012, v, 0.103, 0.024, iron, 'y')
-      }
-    part(x, 0.63, z - 0.307, width, 0.565, 0.24, color, M.Fabric).profile = 'padded'
-    for (const side of [-1, 1])
-      part(x + side * (width / 2 - 0.091), 0.435, z, 0.192, 0.39, 0.83, color, M.Fabric).profile =
-        'padded'
-    const count = Math.round((width - 0.35) / 0.595)
+    r.solids.push({ x, z, w: width, d: 0.83, h: 0.354, a: 0 })
+    part(x, 0.45, z, width, 0.9, 0.83, color, M.Fabric).profile = 'sofaFrame'
+    // The full frame has three 683 mm bays between the upholstered arms.
+    const count = width > 2 ? 3 : 2
+    const pitch = ((width / 2.421) * (3 * 0.683)) / count
     for (let i = 0; i < count; i++) {
-      const w = (width - 0.352) / count,
-        u = x + w * (i + 0.5 - count / 2)
-      part(u, 0.393, z + 0.073, w - 0.005, 0.146, 0.68, color, M.Fabric).profile = 'padded'
-      const back = part(u, 0.66, z - 0.154, w - 0.002, 0.481, 0.201, color, M.Fabric)
-      back.profile = 'padded'
-      back.pitch = -0.107
-      for (const side of [-1, 1])
-        part(
-          u + side * w * 0.245,
-          0.705,
-          z - 0.055,
-          0.025,
-          0.025,
-          0.021,
-          0x40342b,
-          M.Fabric,
-        ).sphere = true
+      const u = x + (i - (count - 1) / 2) * pitch
+      part(u, 0.45, z, pitch, 0.9, 0.83, color, M.Fabric).profile = 'sofaCushion'
     }
   }
   if (r.scene === 'tunnel') {

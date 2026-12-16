@@ -24,50 +24,12 @@ export function trolley(r: Room, x: number, z: number, a: number) {
 }
 
 export function checkout(r: Room, x: number, z: number) {
-  const { part, tube } = builder(r)
+  const { part } = builder(r)
   r.solids.push({ x, z, w: 0.992, d: 2.26, a: 0, h: 0.93, prop: true })
-  part(x, 0.081, z, 0.886, 0.162, 2.121, rubber)
-  part(x, 0.466, z, 0.932, 0.697, 2.18, 0xb8a989, M.Plastic)
-  part(x, 0.807, z, 0.974, 0.154, 2.22, red, M.Metal)
-  part(x, 0.888, z, 0.987, 0.043, 2.237, steel)
-  part(x, 0.919, z - 0.427, 0.843, 0.02, 1.246, rubber, M.Plastic)
-  for (const s of [-1, 1]) {
-    const u = x + s * 0.474
-    part(u, 0.933, z, 0.044, 0.097, 2.237, steel)
-    part(u, 0.979, z, 0.046, 0.016, 2.216, rubber)
-    for (const v of [-0.52, 0.52]) {
-      part(x + 0.47 * s, 0.425, z + v, 0.014, 0.471, 0.945, 0x827864)
-      part(x + 0.479 * s, 0.425, z + v, 0.011, 0.45, 0.921, ivory)
-    }
-    for (let j = 0; j < 4; j++)
-      part(x + s * 0.39, 0.914, z + 0.409 + j * 0.16, 0.09, 0.019, 0.027, 0x625c54)
-  }
-  // Cash drawer, sloped key bank and a separate customer display on its stem.
-  const u = x - 0.136,
-    v = z + 0.706
-  part(u, 0.981, v, 0.509, 0.144, 0.453, 0xafa589, M.Plastic)
-  part(u, 1.035, v + 0.228, 0.481, 0.018, 0.012, rubber)
-  part(u, 1.006, v + 0.236, 0.061, 0.022, 0.025, steel)
-  part(u, 1.132, v - 0.112, 0.491, 0.212, 0.205, ivory, M.Plastic)
-  part(u, 1.136, v - 0.004, 0.323, 0.076, 0.01, rubber)
-  part(u - 0.02, 1.095, v + 0.108, 0.414, 0.08, 0.22, 0x47433a).pitch = 0.191
-  for (let i = 0; i < 10; i++)
-    for (let j = 0; j < 5; j++)
-      part(
-        u - 0.191 + i * 0.038,
-        1.159 - j * 0.0075,
-        v + 0.031 + j * 0.039,
-        0.032,
-        0.021,
-        0.031,
-        i < 6 ? ivory : i === 9 ? red : 0x857567,
-        M.Plastic,
-      ).pitch = 0.191
-  tube(x + 0.273, 1.183, v - 0.14, 0.043, 0.554, steel, 'y')
-  part(x + 0.273, 1.477, v - 0.14, 0.36, 0.136, 0.096, 0x45453e, M.Plastic)
-  part(x + 0.273, 1.477, v - 0.087, 0.322, 0.092, 0.011, 0x14241e, M.Glazing)
-  tube(u, 1.214, v - 0.128, 0.094, 0.163, ivory, 'x', M.Plastic)
-  part(u, 1.261, v - 0.048, 0.153, 0.005, 0.158, ivory, M.Plastic)
+  part(x, 0.4935, z, 0.992, 0.987, 2.26, ivory, M.Metal).profile = 'checkoutLane'
+  const worktop = 0.909
+  part(x - 0.136, worktop + 0.636 / 2, z + 0.706, 0.509, 0.636, 0.453, ivory, M.Plastic).profile =
+    'cashRegister'
 }
 
 export function cooler(r: Room, x: number, z: number) {
@@ -250,28 +212,8 @@ export function handTruck(r: Room, x: number, z: number, boxes: number) {
 }
 
 export function floorLamp(r: Room, x: number, z: number, tone: number) {
-  const { part, tube } = builder(r)
-  const brass = 0x966832
-  tube(x, 0.026, z, 0.368, 0.052, 0x433123, 'y')
-  tube(x, 0.056, z, 0.286, 0.034, brass, 'y')
-  tube(x, 0.768, z, 0.036, 1.416, brass, 'y')
-  for (const y of [0.089, 0.152, 1.258, 1.307, 1.459]) tube(x, y, z, 0.064, 0.031, 0x553922, 'y')
-  part(x, 1.52, z, 0.487, 0.364, 0.487, tone, M.Fabric).profile = 'shade'
-  part(x, 1.526, z, 0.103, 0.141, 0.103, ivory, M.Plastic).sphere = true
-  for (const [y, radius] of [
-    [1.34, 0.242],
-    [1.7, 0.151],
-  ])
-    tube(x, y, z, 2 * radius, 0.018, 0x80512a, 'y').profile = 'rim'
-  for (let j = 0; j < 3; j++) {
-    const a = (j * Math.PI * 2) / 3
-    const arm = tube(x + 0.074 * Math.sin(a), 1.575, z + 0.074 * Math.cos(a), 0.007, 0.299, brass)
-    arm.a = a
-    arm.pitch = -Math.PI / 3
-  }
-  tube(x + 0.008, 1.452, z + 0.056, 0.071, 0.009, brass)
-  tube(x + 0.008, 1.286, z + 0.086, 0.004, 0.333, brass, 'y')
-  part(x + 0.008, 1.12, z + 0.086, 0.024, 0.041, 0.024, 0x613b24, M.Wood).sphere = true
+  const { part } = builder(r)
+  part(x, 0.855, z, 0.488, 1.71, 0.488, tone, M.Fabric).profile = 'readingLamp'
   r.solids.push({ x, z, w: 0.41, d: 0.41, a: 0, h: 1.71, prop: true })
 }
 

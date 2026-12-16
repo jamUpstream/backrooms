@@ -171,25 +171,6 @@ export function tableCover() {
   return geo
 }
 
-function shade() {
-  const geo = new T.LatheGeometry(
-    [
-      [0.475, -0.5],
-      [0.491, -0.5],
-      [0.3, 0.5],
-      [0.285, 0.5],
-      [0.475, -0.5],
-    ].map(([x, y]) => new T.Vector2(x, y)),
-    144,
-  )
-  const p = geo.attributes.position
-  for (let i = 0; i < p.count; i++) {
-    const pleat = 1 + 0.035 * Math.cos(36 * Math.atan2(p.getX(i), p.getZ(i)))
-    p.setXYZ(i, p.getX(i) * pleat, p.getY(i), p.getZ(i) * pleat)
-  }
-  geo.computeVertexNormals()
-  return geo
-}
 export const forms = {
   ...furniture,
   ...furnishings,
@@ -199,6 +180,5 @@ export const forms = {
   rod: () => new T.CylinderGeometry(0.5, 0.5, 1, 12).rotateX(Math.PI / 2),
   cake: slicedCake,
   cloth: tableCover,
-  shade,
   bead: () => new T.SphereGeometry(0.5, 14, 10),
 }

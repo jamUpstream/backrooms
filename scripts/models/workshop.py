@@ -141,6 +141,21 @@ def rod(name, a, b, r, mat, n=12):
     return o
 
 
+def lathe(name, x, y, section, mat, n=24):
+    # Open profiles let neighbouring sections share a ring at a colour change.
+    n = n if game else 64
+    v = [(r * cos(i * tau / n), r * sin(i * tau / n), z) for r, z in section for i in range(n)]
+    f = []
+    for j in range(len(section) - 1):
+        for i in range(n):
+            a = j * n + i
+            b = j * n + (i + 1) % n
+            f.append((a, b, b + n, a + n))
+    o = shape(name, v, f, mat, (x, y, 0))
+    for p in o.data.polygons:
+        p.use_smooth = True
+
+
 def bend(name, points, r, mat, closed=False):
     c = bpy.data.curves.new(name, "CURVE")
     c.dimensions = "3D"

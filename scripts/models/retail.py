@@ -1,7 +1,7 @@
 """Retail and waiting room fixtures, in millimetres. Pass -- game to bake."""
 
 import sys
-from math import cos, sin, tau, pi
+from math import cos, sin, pi
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
@@ -16,6 +16,7 @@ from workshop import (
     model,
     finish,
     shape,
+    lathe,
     block,
     rod,
     bend,
@@ -54,21 +55,6 @@ def face(name, x, z, y, w, h, d, mat, b=0):
 
 def disk(name, x, z, y, r, d, mat, n=16):
     return rod(name, (x, d - y, z), (x, -y, z), r, mat, n)
-
-
-def lathe(name, x, y, section, mat, n=24):
-    # Open profiles let neighbouring sections share a ring at a colour change.
-    n = n if game else 64
-    v = [(r * cos(i * tau / n), r * sin(i * tau / n), z) for r, z in section for i in range(n)]
-    f = []
-    for j in range(len(section) - 1):
-        for i in range(n):
-            a = j * n + i
-            b = j * n + (i + 1) % n
-            f.append((a, b, b + n, a + n))
-    o = shape(name, v, f, mat, (x, y, 0))
-    for p in o.data.polygons:
-        p.use_smooth = True
 
 
 model("VM-08", "Eight selection soda machine")

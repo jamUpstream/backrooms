@@ -62,6 +62,11 @@ export const furnishingNames = [
   'basketCart',
   'caster',
   'sodaMachine',
+  'sofaFrame',
+  'sofaCushion',
+  'readingLamp',
+  'checkoutLane',
+  'cashRegister',
 ] as const
 export const propNames = [
   'slide',
@@ -70,7 +75,6 @@ export const propNames = [
   'rod',
   'cake',
   'cloth',
-  'shade',
   'bead',
   'chairFrame',
   'chairSpine',

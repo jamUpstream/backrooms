@@ -25,6 +25,9 @@ export const exhibits = {
   cart: ['Basket cart', 0, 'market'],
   till: ['Checkout', 0, 'market'],
   lounge: ['TV lounge', 0, 'lounge'],
+  sofa: ['Lounge sofa', 0, 'lounge'],
+  loveseat: ['Waiting sofa', 2, 'waiting'],
+  register: ['Cash register', 0, 'market'],
   lamp: ['Floor lamp', 0, 'lounge'],
   storage: ['Storage locker', 0, 'storage'],
   lockerAisle: ['Opposite lockers', 0, 'storage'],
@@ -104,6 +107,12 @@ function view(r: Room, key: Exhibit, seed: number, taken?: ReadonlySet<string>) 
       return (key === 'bridge') === r.h >= 3.34 ? at(6, 10.9) : undefined
     case 'cake':
       return at(8.43, 9.36, 0, -0.52)
+    case 'sofa':
+      return at(4.08, 5.12, 0.25, -0.495)
+    case 'loveseat':
+      return at(3.1, 8.95, -0.2, -0.53)
+    case 'register':
+      return at(4.81, 10.16, 0.3, -0.365)
     case 'lamp':
       return at(3.01, 4.86, 0.506, -0.36)
     case 'storage':
@@ -119,7 +128,7 @@ function view(r: Room, key: Exhibit, seed: number, taken?: ReadonlySet<string>) 
     case 'cart':
       return at(6.09, 10.37, -0.85, -0.57)
     case 'till':
-      return at(5.55, 9.87, 0.78, -0.43)
+      return at(5.9, 10.34, 0.622, -0.355)
     case 'vending': {
       const b = r.boxes.find((q) => q.profile === 'sodaMachine')
       return b && face(b.x, b.z, b.a - 0.28, 2.07, 1.02)

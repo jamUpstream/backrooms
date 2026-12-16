@@ -280,6 +280,19 @@ npm run build
 node qa/collectibles.mjs retail --retail
 ```
 
+### Lounge and checkout
+
+Open **Dev > Rooms & props** and select **Lounge sofa**, **Waiting sofa**, **Floor lamp**, **Checkout** or **Cash register**. The SF-30 frame uses three SF-01 cushion pairs in the lounge. Waiting rooms have teal upholstery and a two-seat version beside the magazine table. The LP-62 lamp keeps both seeded shade colours and stays unlit. The CO-12 counter and RG-50 register are static scenery. The models use the existing placement and collision footprints.
+
+The studio scene and render are written to `output/models/Lounge.blend` and `output/models/Lounge.png`. The game export uses lighter meshes with simplified key markings. Rebuild the models and preview each in Chrome with the flashlight off and on using the following commands.
+
+```sh
+blender --background --factory-startup --python-exit-code 1 --python scripts/models/lounge.py
+blender --background --factory-startup --python-exit-code 1 --python scripts/models/lounge.py -- game
+npm run build
+node qa/collectibles.mjs lounge --lounge
+```
+
 ## Inside the project
 
 Built with strict TypeScript, Three.js, TSL, cannon-es, Web Audio and Vite. Geometry, materials, animation and sound are generated in code. The captures and audio samples in `docs/` are documentation only.
