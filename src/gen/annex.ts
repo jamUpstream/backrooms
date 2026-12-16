@@ -1,3 +1,4 @@
+import { pressureGauge } from './services'
 import { bellCart } from './furniture'
 import { builder } from './build'
 import { M, hash, random, type Room } from './types'
@@ -99,8 +100,8 @@ export function annex(r: Room, seed: number) {
           tube(u + d, 1.204, z, 1.306, 1.91, 0x905742, 'y', M.Rust)
           for (const y of [0.384, 1.3, 2.084]) tube(u + d, y, z, 1.337, 0.085, iron, 'y')
           tube(u + d, (h + 2.1) / 2, z, 0.191, h - 2.1, iron, 'y')
-          tube(u + d, 1.41, z + 0.668, 0.274, 0.124, bone)
-          tube(u + d, 1.41, z + 0.741, 0.026, 0.169, iron, 'x')
+          const reading = ((code >>> (d > 0 ? 12 : 4)) & 255) / 255
+          pressureGauge(r, u + d, 1.41, z + 0.643, 0.274, (reading - 0.5) * 3.9)
         } else {
           part(u + d, 1.084, z, 1.33, 1.67, 1.85, 0x586864, M.Metal, false, false)
           for (let i = 0; i < 11; i++)

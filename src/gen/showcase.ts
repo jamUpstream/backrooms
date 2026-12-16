@@ -39,6 +39,10 @@ export const exhibits = {
   intercom: ['Intercom', 4, 'tunnel'],
   plant: ['Plant room', 5, 'plant'],
   valve: ['Valve & gauge', 5, 'plant'],
+  dial: ['Pressure gauge', 5, 'plant'],
+  headers: ['Supply pipes', 5, 'plant'],
+  steam: ['Steam valve', 5],
+  tanks: ['Tank gauges', 5],
   terminal: ['CRT desks', 7],
   chairs: ['Visitor chairs', 7],
   records: ['Filing cabinets', 7],
@@ -140,13 +144,27 @@ function view(r: Room, key: Exhibit, seed: number, taken?: ReadonlySet<string>) 
     }
     case 'cooler':
       return at(7.53, 6.005, 0.357, -0.635)
+    case 'tanks': {
+      const dial = r.boxes.find((b) => b.profile === 'gaugeCase' && b.w === 0.274)
+      return dial && face(dial.x, dial.z, 0.25, 1.63, 1.32)
+    }
+    case 'steam': {
+      const stem = r.boxes.find((b) => b.profile === 'steamStem' && b.a < 0)
+      return stem && face(stem.x, stem.z, stem.a + 0.51, 1.07, stem.y)
+    }
+    case 'headers':
+      return at(5.21, 3.18, 1.27, Math.atan2(r.h - 2.36, 2.19))
+    case 'dial': {
+      const dial = r.boxes.find((b) => b.profile === 'gaugeCase')
+      return dial && face(dial.x, dial.z, 0.19, 0.731, dial.y)
+    }
     case 'valve':
       return at(3.54, 7.24, 0.34, -0.31)
     case 'tunnel':
       return at(6, 10.9, 0, 0.21)
     case 'intercom': {
       const b = r.solids.find((s) => s.prop && s.h === 1.74)
-      return b && at(3.54, b.z - baseZ + 0.43, 1.28, -0.21)
+      return b && face(b.x, b.z, 1.34, 1.08, 1.376)
     }
     case 'door': {
       const b = r.boxes.find((o) => o.w === 1.133 && o.h === 2.037 && Math.abs(o.a) > 1)

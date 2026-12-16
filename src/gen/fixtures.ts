@@ -1,4 +1,5 @@
 ﻿import { builder } from './build'
+import { handwheel, pipeFoot, pipeBand, pressureGauge } from './services'
 import { parcel } from './loose'
 import { M, type Room } from './types'
 
@@ -124,39 +125,12 @@ export function birthday(r: Room, x: number, z: number, rand: () => number) {
 export function valve(r: Room, x: number, z: number, h: number, turn: number) {
   const { part, tube } = builder(r)
   const y = 1.13
-  // A branch runs from the distribution pipe down to a floor flange.
   tube(x, (h - 0.18) / 2, z, 0.129, h - 0.18, 0x786b51, 'y', M.Rust)
-  for (const v of [y - 0.157, y + 0.157, 0.078, h - 0.356]) {
-    tube(x, v, z, 0.202, 0.063, steel, 'y')
-    tube(x, v, z, 0.205, 0.011, rubber, 'y')
-  }
-  part(x, y, z, 0.234, 0.256, 0.223, red, M.Metal).sphere = true
-  tube(x, y, z + 0.164, 0.058, 0.312, steel)
-  tube(x, y, z + 0.319, 0.338, 0.033, red).profile = 'rim'
-  tube(x, y, z + 0.32, 0.076, 0.055, red)
-  for (let i = 0; i < 3; i++) {
-    const a = turn + (i * Math.PI) / 3
-    const spoke = tube(x, y, z + 0.32, 0.015, 0.311, red)
-    spoke.pitch = a
-    spoke.a = Math.PI / 2
-  }
-  tube(x, y, z + 0.355, 0.033, 0.017, steel)
-  tube(x, 1.574, z + 0.056, 0.158, 0.124, 0x49433b)
-  tube(x, 1.574, z + 0.12, 0.138, 0.009, ivory)
-  for (let i = -5; i <= 5; i++) {
-    const a = i * 0.43
-    tube(x + 0.056 * Math.sin(a), 1.574 + 0.056 * Math.cos(a), z + 0.125, 0.006, 0.003, rubber)
-  }
-  const needle = tube(
-    x + 0.022 * Math.cos(turn),
-    1.574 - 0.022 * Math.sin(turn),
-    z + 0.128,
-    0.005,
-    0.05,
-    red,
-  )
-  needle.a = Math.PI / 2
-  needle.pitch = turn
+  pipeFoot(r, x, 0, z, 0.129)
+  pipeBand(r, x, h - 0.356, z, 0.129, true)
+  part(x, y, z, 0.232, 0.386, 0.323, red).profile = 'globeValve'
+  handwheel(r, x, y, z + 0.32, 0.338, 0, turn)
+  pressureGauge(r, x, 1.574, z + 0.056, 0.158, turn)
   r.solids.push({ x, z: z + 0.142, w: 0.304, d: 0.466, h: h - 0.18, a: 0, prop: true })
 }
 
@@ -217,28 +191,21 @@ export function floorLamp(r: Room, x: number, z: number, tone: number) {
   r.solids.push({ x, z, w: 0.41, d: 0.41, a: 0, h: 1.71, prop: true })
 }
 
-// Emergency intercom on the left tunnel kerb. Model the deep hood,
-// grille holes, call button, status light and incoming rigid conduit.
+// The conduit shoe sits on the tunnel kerb. Brackets reach the wall at x=2.
 export function intercom(r: Room, z: number) {
-  const { part, tube } = builder(r),
-    x = 2.104
-  const enamel = 0xc7671f
-  tube(x, 0.79, z, 0.045, 1.28, steel, 'y')
-  tube(x, 0.189, z, 0.094, 0.07, steel, 'y')
-  for (let j = 0; j < 3; j++) part(x - 0.048, 0.383 + j * 0.265, z, 0.138, 0.029, 0.062, steel)
-  part(x, 1.403, z, 0.215, 0.635, 0.459, enamel)
-  part(x + 0.112, 1.402, z, 0.016, 0.529, 0.362, steel)
-  part(x + 0.041, 1.724, z, 0.302, 0.026, 0.486, enamel)
-  for (const s of [-1, 1]) part(x + 0.115, 1.43, z + s * 0.214, 0.14, 0.584, 0.023, enamel)
-  for (let j = -3; j <= 3; j++) part(x + 0.124, 1.492 + j * 0.021, z, 0.008, 0.011, 0.224, rubber)
-  for (const [offset, size, tone] of [
-    [0.131, 0.114, rubber],
-    [0.148, 0.089, red],
-  ])
-    tube(x + offset, 1.274, z, size, 0.024, tone, 'x')
-  tube(x + 0.127, 1.615, z, 0.026, 0.013, 0x8ec689, 'x')
-  for (const s of [-1, 1])
-    for (const t of [-1, 1])
-      tube(x + 0.121, 1.402 + s * 0.241, z + t * 0.158, 0.013, 0.011, rubber, 'x')
+  const x = 2.104
+  builder(r).part(
+    x,
+    0.154 + 1.585 / 2,
+    z,
+    0.486,
+    1.585,
+    0.3,
+    0xc7671f,
+    M.Metal,
+    false,
+    true,
+    Math.PI / 2,
+  ).profile = 'intercom'
   r.solids.push({ x: x + 0.043, z, w: 0.3, d: 0.486, h: 1.74, a: 0, prop: true })
 }

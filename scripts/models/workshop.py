@@ -154,6 +154,7 @@ def lathe(name, x, y, section, mat, n=24):
     o = shape(name, v, f, mat, (x, y, 0))
     for p in o.data.polygons:
         p.use_smooth = True
+    return o
 
 
 def bend(name, points, r, mat, closed=False):

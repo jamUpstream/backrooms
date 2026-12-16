@@ -9,6 +9,7 @@
   vending,
   valve,
 } from './fixtures'
+import { pipeFoot, pipeBand } from './services'
 import { parcel } from './loose'
 import { playground } from './playground'
 import { builder } from './build'
@@ -455,13 +456,30 @@ export function remnants(r: Room, seed: number) {
       for (let j = 0; j < 3; j++) {
         const u = x + sign * (0.36 + j * 0.36)
         const v = h - 0.186
-        tube(u, v, 6, 0.276, 7.7, j === 1 ? 0x774329 : 0x938474, 'z', j === 1 ? M.Rust : M.Metal)
-        for (const z of [2.217, 9.783]) {
-          tube(u, v / 2, z, 0.27, v, 0x87725b, 'y')
-          part(u, v, z, 0.276, 0.276, 0.276, 0x938474).sphere = true
-          tube(u, 0.092, z, 0.335, 0.183, iron, 'y')
+        const radius = 0.3,
+          drop = v - radius,
+          halfRun = 3.783 - radius
+        const tone = j === 1 ? 0x774329 : 0x938474
+        tube(u, v, 6, 0.276, 2 * halfRun, tone, 'z', j === 1 ? M.Rust : M.Metal)
+        for (const end of [-1, 1]) {
+          const z = 6 + end * 3.783
+          tube(u, drop / 2, z, 0.276, drop, 0x87725b, 'y')
+          part(
+            u,
+            drop,
+            z,
+            0.276,
+            0.438,
+            0.338,
+            tone,
+            M.Metal,
+            false,
+            true,
+            end > 0 ? 0 : Math.PI,
+          ).profile = 'headerElbow'
+          pipeFoot(r, u, 0, z, 0.276)
         }
-        for (const z of [2.57, 4.62, 6.72, 9.43]) tube(u, v, z, 0.309, 0.089, iron)
+        for (const z of [2.69, 4.62, 6.72, 9.31]) pipeBand(r, u, v, z, 0.276)
       }
       for (const z of [4, 8]) {
         const u = x + sign * 1.73
@@ -469,7 +487,9 @@ export function remnants(r: Room, seed: number) {
         b.round = true
         b.pitch = Math.PI / 2
         r.solids.push({ x: u, z, w: 0.551, d: 0.551, h, a: 0 })
-        for (const y of [0.135, h - 0.135]) tube(u, y, z, 0.637, 0.265, iron, 'y')
+        pipeFoot(r, u, 0, z, 0.551)
+        const flange = pipeFoot(r, u, h, z, 0.551)
+        flange.pitch = Math.PI / 2
       }
       for (const z of [2.217, 9.783])
         r.solids.push({ x: x + sign * 0.69, z, w: 1.104, d: 0.285, h, a: 0 })

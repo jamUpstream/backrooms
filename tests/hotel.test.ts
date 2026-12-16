@@ -1,11 +1,10 @@
 ﻿import { it, expect } from 'vitest'
-import { Box3, DoubleSide, Mesh, MeshBasicMaterial, Raycaster, Vector3 } from 'three/webgpu'
+import { Mesh, Raycaster, Vector3 } from 'three/webgpu'
 import { locateExhibit } from '../src/gen/showcase'
 import { room } from '../src/gen/room'
-import { SIZE, propNames, type Room } from '../src/gen/types'
+import { SIZE } from '../src/gen/types'
 import { propBody } from '../src/physics/props'
-import { furnishings } from '../src/render/furnishings'
-import { meshRoom, propOffset, shapeTag } from '../src/render/geometry'
+import { fixtures } from './fixtureMeshes'
 
 function visit(seed: number, key: 'hotel' | 'case' = 'hotel') {
   const p = locateExhibit(seed, key)!
@@ -13,24 +12,6 @@ function visit(seed: number, key: 'hotel' | 'case' = 'hotel') {
   return room(seed, x, z, p.level)
 }
 
-// Read the actual instance transforms and physics bindings after packing.
-function fixtures(r: Room) {
-  const { details: d, bodies } = meshRoom(r, [r])
-  const material = new MeshBasicMaterial({ side: DoubleSide })
-  return (profile: keyof typeof furnishings) => {
-    const result = []
-    for (let i = 0; i < d.length; i += 13) {
-      if (propNames[Math.floor(d[i + 7] / shapeTag) - propOffset] !== profile) continue
-      const mesh = new Mesh(furnishings[profile](), material)
-      mesh.position.fromArray(d, i)
-      mesh.scale.set(d[i + 3], d[i + 4], -d[i + 5])
-      mesh.rotation.set(d[i + 12], d[i + 6], 0, 'YXZ')
-      mesh.updateMatrixWorld()
-      result.push({ mesh, bounds: new Box3().setFromObject(mesh), id: bodies?.[i] })
-    }
-    return result
-  }
-}
 function height(m: Mesh, x: number, z: number, from: number, direction: number) {
   return new Raycaster(new Vector3(x, from, z), new Vector3(0, direction, 0)).intersectObject(m)[0]
     .point.y

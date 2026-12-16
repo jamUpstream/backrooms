@@ -65,21 +65,19 @@ try {
   await p.waitForSelector(mobile ? '#touchHud[data-mode=play]' : '#hud:visible')
   await p.waitForFunction(() => !document.querySelector('canvas[aria-busy=true]'))
   await p.waitForTimeout(2600)
-  const hotel = process.argv.includes('--hotel')
-  const lounge = process.argv.includes('--lounge')
-  const retail = process.argv.includes('--retail')
-  const office = process.argv.includes('--office')
-  const scenery = hotel || lounge || retail
-  if (scenery || office || process.argv.includes('--furniture')) {
-    const exhibits = hotel
-      ? ['hotel', 'luggage', 'case', 'reception', 'serviceBell']
-      : lounge
-        ? ['sofa', 'lamp', 'loveseat', 'till', 'register']
-        : retail
-          ? ['vending', 'cooler', 'cart']
-          : office
-            ? ['television', 'consoleTV', 'records', 'terminal', 'typing', 'cubicle']
-            : ['chair', 'parcels', 'truck', 'chairs', 'crates', 'storage', 'lockerAisle']
+  const galleries = {
+    industrial: ['valve', 'dial', 'headers', 'steam', 'tanks', 'intercom'],
+    hotel: ['hotel', 'luggage', 'case', 'reception', 'serviceBell'],
+    lounge: ['sofa', 'lamp', 'loveseat', 'till', 'register'],
+    retail: ['vending', 'cooler', 'cart'],
+    office: ['television', 'consoleTV', 'records', 'terminal', 'typing', 'cubicle'],
+    furniture: ['chair', 'parcels', 'truck', 'chairs', 'crates', 'storage', 'lockerAisle'],
+  }
+  const gallery = Object.keys(galleries).find((key) => process.argv.includes('--' + key))
+  if (gallery) {
+    const exhibits = galleries[gallery]
+    const office = gallery === 'office'
+    const scenery = !office && gallery !== 'furniture'
     for (const [i, name] of exhibits.entries()) {
       await dev(i === 0)
       await act('[data-exhibit="' + name + '"]')

@@ -308,6 +308,21 @@ npm run build
 node qa/collectibles.mjs hotel --hotel
 ```
 
+### Industrial fittings and tunnel intercom
+
+Open **Dev > Rooms & props** to inspect **Supply pipes**, **Valve & gauge**, **Pressure gauge**, **Steam valve**, **Tank gauges** or **Intercom**. Supply pipes use 300 mm centreline bends between the straight runs and the floor risers. The game scales the bolted flanges and collars to each pipe diameter. The horizontal stem keeps the Pipe Dreams steam effect at its packing seal.
+
+The handwheels and gauge needles turn around separate shaft origins during generation. Their angles are fixed by the room seed. The intercom mounts against the tunnel wall with its conduit seated on the kerb. The controls are scenery and have no new interactions.
+
+The studio command writes `output/models/Industrial.blend` and `output/models/Industrial.png`. The game command rebuilds nine shared meshes. The Chrome preview captures each view twice with the flashlight off and on. Set `TOUCH=1` and `GL=1` for the touch layout on WebGL 2.
+
+```sh
+blender --background --factory-startup --python-exit-code 1 --python scripts/models/industrial.py
+blender --background --factory-startup --python-exit-code 1 --python scripts/models/industrial.py -- game
+npm run build
+node qa/collectibles.mjs industrial --industrial
+```
+
 ## Inside the project
 
 Built with strict TypeScript, Three.js, TSL, cannon-es, Web Audio and Vite. Geometry, materials, animation and sound are generated in code. The captures and audio samples in `docs/` are documentation only.

@@ -1,4 +1,4 @@
-import { overhead, returnPipe } from './services'
+import { handwheel, overhead, returnPipe } from './services'
 import { parcel } from './loose'
 import { keys } from './dressing'
 import { M, type Room, type Level } from './types'
@@ -92,23 +92,11 @@ export function environment(
             c = [steel, 0x7f958d, 0xbd6539, 0xdeb067][i]
           returnPipe(r, a, y, v, size, c, i === 2 ? M.Rust : M.Metal)
         }
-        // wheel valve with hub and spokes
         const b = a - v * 0.26
-        tube(b, 1.46, 5.42, 0.102, 0.47, steel, 'x')
-        for (let j = 0; j < 12; j++) {
-          const f = (j * Math.PI) / 6
-          const ring = tube(
-            b - v * 0.23,
-            1.46 + 0.202 * Math.cos(f),
-            5.42 + 0.202 * Math.sin(f),
-            0.038,
-            0.115,
-            0xcc3720,
-          )
-          ring.pitch = f
-        }
-        for (const a of [0, Math.PI / 2])
-          tube(b - v * 0.23, 1.46, 5.42, 0.025, 0.41, 0xd13a26).pitch = a
+        const stem = tube(b, 1.46, 5.42, 0.102, 0.47, steel, 'x')
+        stem.a = (-v * Math.PI) / 2
+        stem.profile = 'steamStem'
+        handwheel(r, b - v * 0.23, 1.46, 5.42, 0.42, stem.a, 0)
       }
       for (const x of [5.52, 5.86, 6.44]) overhead(r, x, h - 0.14, 0.122, 0x9b7860, M.Rust)
       for (let i = 0; i < 38; i++) part(6, 0.004, 0.16 + i * 0.311, 0.52, 0.01, 0.069, 0x373634)

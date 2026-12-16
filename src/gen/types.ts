@@ -72,6 +72,15 @@ export const furnishingNames = [
   'suitcase',
   'hotelDesk',
   'serviceBell',
+  'pipeFoot',
+  'pipeBand',
+  'headerElbow',
+  'globeValve',
+  'steamStem',
+  'handwheel',
+  'gaugeCase',
+  'gaugePointer',
+  'intercom',
 ] as const
 export const propNames = [
   'slide',

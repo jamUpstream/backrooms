@@ -26,6 +26,15 @@ import wheel from './models/LW-18.bin?url&inline'
 import suitcase from './models/SC-63.bin?url&inline'
 import hotelDesk from './models/HD-60.bin?url&inline'
 import serviceBell from './models/SB-19.bin?url&inline'
+import foot from './models/PF-28.bin?url&inline'
+import band from './models/PC-28.bin?url&inline'
+import elbow from './models/PE-28.bin?url&inline'
+import globe from './models/GV-13.bin?url&inline'
+import stem from './models/GS-10.bin?url&inline'
+import rim from './models/HW-34.bin?url&inline'
+import dial from './models/PG-16.bin?url&inline'
+import pointer from './models/PN-05.bin?url&inline'
+import callBox from './models/IC-48.bin?url&inline'
 import door from './models/LK-02.bin?url&inline'
 
 // Project each face in metres before normalization. Grain then travels
@@ -51,10 +60,19 @@ function model(url: string) {
 
 // Normalise about each collider centre before applying the seeded dimensions.
 // Per-chunk instance attributes and disposal belong to the copy.
-function template(url: string, w: number, h: number, d: number) {
+function template(url: string, w: number, h: number, d: number, anchorY = h / 2) {
   const geometry = model(url)
-    .translate(0, -h / 2, 0)
+    .translate(0, -anchorY, 0)
     .scale(1 / w, 1 / h, 1 / d)
+  return () => geometry.clone()
+}
+
+// The instance pitch turns about X. Orient the shaft along X so the
+// handwheel and pointer roll on their bearings without tilting the dial.
+function spindle(url: string, diameter: number, depth: number) {
+  const geometry = model(url)
+    .rotateY(Math.PI / 2)
+    .scale(1 / depth, 1 / diameter, 1 / diameter)
   return () => geometry.clone()
 }
 
@@ -75,6 +93,16 @@ for (let i = 0; i < triangles.length; i += 3) {
 // references the wooden case so the aerials extend above its physics body.
 const card = model(drawer).scale(1 / 0.744, 1 / 0.305, 1 / 0.039)
 export const furnishings = {
+  // Pipe fittings are anchored at their ports, not at a bounding box centre.
+  pipeFoot: template(foot, 0.342, 0.342, 0.077, 0),
+  pipeBand: template(band, 0.345, 0.316, 0.096, 0),
+  headerElbow: template(elbow, 0.276, 0.438, 0.338, 0),
+  globeValve: template(globe, 0.232, 0.386, 0.323, 0),
+  steamStem: template(stem, 0.102, 0.102, 0.47, 0),
+  handwheel: spindle(rim, 0.338, 0.072),
+  gaugeCase: template(dial, 0.158, 0.158, 0.093, 0),
+  gaugePointer: spindle(pointer, 0.158, 0.093),
+  intercom: template(callBox, 0.486, 1.585, 0.3),
   bellCart: template(bellCart, 1.138, 1.81, 0.696),
   porterWheel: template(wheel, 0.178, 0.178, 0.057),
   suitcase: template(suitcase, 0.636, 0.494, 0.26),
