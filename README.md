@@ -8,6 +8,17 @@ A first-person exploration game by **jamUpstream**. You wake up on damp carpet u
 
 > **Flashing lights, glitches and sudden sounds.** Select **Yes** at the **Reduce flicker?** prompt to soften the lighting effects. You can also disable jump scares and entities in **Encounters**, or enable subtitles and rebind controls.
 
+## Phones and tablets
+
+Play in landscape. Start requests fullscreen and a landscape lock. If either request is unavailable, rotate the device manually. Portrait pauses the simulation and clears held controls. A fullscreen button appears when supported outside fullscreen. The web app manifest also requests landscape and fullscreen when launched from a home screen.
+
+- Drag the left stick to walk. Push to its rim to sprint. Swipe on the right to look. Adjust swipe sensitivity under **Access**.
+- Tap the hand to interact. Hold the crouch control to crawl or hide. The arrows in deep water dive and surface. Hold the eye to check behind you, or slide it sideways to lean.
+- Hold the clipboard for your objective. The book opens the journal and the backpack opens inventory. Pause opens settings, save slots and the floor directory. **World** includes touch instructions and developer access.
+- Hold **Skip** during a skippable sequence. In photo mode use the arrows for height, the shutter for a still and **Exit photo** to resume.
+
+Run `npm run test:mobile` for Chrome touch emulation. Set `GL=1` to simulate the WebGL 2 fallback without fullscreen or orientation lock, and `INTRO=1` to exercise the intro. Device performance and native orientation behavior need physical testing.
+
 ## Continue a run
 
 Choose **New Game** with the displayed seed or type another unsigned seed. **Continue** opens the most recent valid save. **Load Game** lists the autosave and three manual slots with their previews. Use **Esc > Save / Load** during play. Export downloads JSON. Import into a manual slot. Replacing an occupied slot and deleting a slot require confirmation. Delete also removes its backup. Saves live in IndexedDB on the current browser and origin. Copy an export before clearing site data.

@@ -15,6 +15,7 @@
     "test:compat": "node qa/compat.mjs",
     "test:features": "node qa/features.mjs",
     "test:inventory": "node qa/inventory.mjs",
+    "test:mobile": "npm run build && node qa/mobile.mjs",
     "test:browser": "npm run build && node qa/browser.mjs",
     "bench": "node qa/browser.mjs --walk",
     "test:transit": "node qa/transit.mjs",

@@ -486,14 +486,16 @@ export class Menu {
     const msg =
       hint ||
       (performance.now() - this.start < 6200
-        ? drag
-          ? 'Drag to look'
-          : locked
-            ? ['KeyW', 'KeyA', 'KeyS', 'KeyD'].map((k) => label(binds.physical(k))).join('') +
-              ' to walk / ' +
-              label(binds.physical('KeyI')) +
-              ' inventory / Esc for settings'
-            : 'WASD to walk  ·  Click to look  ·  Esc for settings'
+        ? document.documentElement.classList.contains('mobile')
+          ? 'Left stick to walk / Swipe right side to look'
+          : drag
+            ? 'Drag to look'
+            : locked
+              ? ['KeyW', 'KeyA', 'KeyS', 'KeyD'].map((k) => label(binds.physical(k))).join('') +
+                ' to walk / ' +
+                label(binds.physical('KeyI')) +
+                ' inventory / Esc for settings'
+              : 'WASD to walk  ·  Click to look  ·  Esc for settings'
         : '')
     if (el('hint').textContent !== msg) el('hint').textContent = msg
     el('hint').hidden = !msg

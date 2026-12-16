@@ -213,7 +213,11 @@ export class Supplies {
   take() {
     if (!this.canTake || !this.near || !this.pack.take(this.near)) return false
     this.feedback(
-      names[this.near.kind] + ' collected / ' + label(binds.physical('KeyI')) + ' Inventory',
+      names[this.near.kind] +
+        ' collected / ' +
+        (document.documentElement.classList.contains('mobile')
+          ? 'Inventory'
+          : label(binds.physical('KeyI')) + ' Inventory'),
       this.near.kind,
     )
     this.near = undefined
@@ -302,7 +306,12 @@ export class Supplies {
     else if (performance.now() > this.message) {
       hint.hidden = !this.near
       if (this.near)
-        hint.textContent = label(binds.physical('Space')) + ' / Pick up ' + names[this.near.kind]
+        hint.textContent =
+          (document.documentElement.classList.contains('mobile')
+            ? 'Hand'
+            : label(binds.physical('Space'))) +
+          ' / Pick up ' +
+          names[this.near.kind]
     }
   }
 }

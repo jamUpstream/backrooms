@@ -1,0 +1,10 @@
+{
+  "name": "Backrooms",
+  "short_name": "Backrooms",
+  "start_url": "./",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "icons": [{"src":"./backrooms.svg","sizes":"any","type":"image/svg+xml"}],
+  "theme_color": "#11110b",
+  "background_color": "#11110b"
+}

@@ -2,7 +2,12 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#11110b" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <link rel="manifest" href="/game.webmanifest" />
     <title>Backrooms</title>
     <link
       rel="icon"
@@ -81,6 +86,35 @@
         </section>
       </div>
     </div>
+    <dialog id="rotatePhone" aria-labelledby="turnTitle">
+      <svg viewBox="0 0 96 80" aria-hidden="true">
+        <rect x="18" y="29" width="68" height="39" rx="7" />
+        <path d="M78 45v7M10 38V28A18 18 0 0 1 28 10h21m-8-7 8 7-8 7" />
+      </svg>
+      <h2 id="turnTitle">Turn your device</h2>
+      <p>Backrooms plays in landscape.<br>Enable auto-rotate and turn sideways.</p>
+      <button id="turnFull">Enter fullscreen</button>
+    </dialog>
+    <aside id="touchHud" aria-label="Touch controls" hidden>
+      <div id="touchField"></div>
+      <div id="stick"><svg viewBox="0 0 24 24"><path d="m6 15 6-5 6 5M6 9l6-5 6 5"/></svg><span></span></div>
+      <div class="fieldTools">
+        <button data-touch="Tab" aria-label="Hold for objective"><svg viewBox="0 0 24 24"><path d="M8 5H4v16h16V5h-4M8 3h8v4H8zM8 12h8m-8 4h5"/></svg></button>
+        <button data-touch="KeyJ" aria-label="Journal"><svg viewBox="0 0 24 24"><path d="M12 6Q7 3 2 5v15q5-2 10 1 5-3 10-1V5q-5-2-10 1v15"/></svg></button>
+        <button data-touch="KeyI" aria-label="Inventory"><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="16" rx="5"/><path d="M9 5V3q3-2 6 0v2M7 19v-6h10v6M9 9h6"/></svg></button>
+      </div>
+      <div class="fieldMenu">
+        <button id="touchFull" aria-label="Enter fullscreen"><svg viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5M4 15v5h5m6 0h5v-5"/></svg></button>
+        <button data-touch="Escape" aria-label="Pause"><svg viewBox="0 0 24 24"><path stroke-width="4" d="M8 5v14M16 5v14"/></svg></button>
+      </div>
+      <button data-touch="KeyR" aria-label="Hold to look back, slide sideways to lean"><svg viewBox="0 0 24 24"><path d="M2 13q10-14 20 0-10 14-20 0ZM6 2 2 6h5"/><circle cx="12" cy="13" r="3"/></svg></button>
+      <button data-touch="KeyF" aria-label="Flashlight"><svg viewBox="0 0 24 24"><g transform="rotate(35 12 12)"><path d="M6 5h12v4l-3 4v9H9v-9L6 9zM6 9h12M12 2V0M7 2 6 0m11 2 1-2M12 15v2"/></g></svg></button>
+      <button data-touch="KeyC" aria-label="Crouch or dive"><svg viewBox="0 0 24 24"><g class="land"><circle cx="15" cy="4" r="2"/><path d="m12 8-5 6 8 1-3 6m0-13 4 4h5M7 14l-4 5h5"/></g><path class="vertical" d="M12 3v15m-6-6 6 6 6-6M5 22h14"/></svg></button>
+      <button data-touch="Space" aria-label="Interact or swim up"><svg viewBox="0 0 24 24"><path class="land" d="M6.5 13V6a1.5 1.5 0 0 1 3 0v5-7.5a1.5 1.5 0 0 1 3 0V11 4.5a1.5 1.5 0 0 1 3 0V12 7a1.5 1.5 0 0 1 3 0v8a7 7 0 0 1-12 5l-4-6q-1-3 2-2l2 2"/><path class="vertical" d="M12 21V6m-6 6 6-6 6 6M5 2h14"/></svg></button>
+      <button data-touch="Enter" aria-label="Save photo"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="5" fill="currentColor"/></svg></button>
+      <button data-touch="KeyP">Exit photo</button>
+      <button data-touch="skip">Hold to skip</button>
+    </aside>
     <div id="opening" hidden>
       <span>Hold <kbd>Space</kbd> to skip intro</span><i></i>
     </div>
@@ -204,7 +238,7 @@
                 >Save still</button
               ><output id="resolution"></output>
             </div>
-            <p>P toggles photo mode. Move with WASD, Space and C. Enter saves.</p>
+            <p id="photoGuide">P toggles photo mode. Move with WASD, Space and C. Enter saves.</p>
           </div>
           <div class="settings-block">
             <h2>Display</h2>
@@ -304,6 +338,12 @@
             <div id="visited"></div>
           </div>
           <div class="settings-block">
+            <div id="touchGuide" hidden>
+              <h2>Touch controls</h2>
+              <p>Drag on the left to walk. Push to the edge to sprint. Swipe on the right to look. Hold the eye to look back or slide it sideways to lean.</p>
+              <p>Tap the hand to interact. Hold crouch to hide or crawl. In deep water hold the arrows to dive or surface. Hold the clipboard for your objective. Tap the book for your journal or the bag for supplies.</p>
+              <button type="button" class="small" id="touchDev">Developer access</button>
+            </div>
             <h2>Controls</h2><div class="tally">Current objective <kbd>Hold Tab</kbd></div>
             <dl>
               <div>
@@ -362,6 +402,7 @@
         <section id="aid" hidden>
           <div class="settings-block">
             <h2>Comfort</h2>
+            <label id="touchSpeed" hidden>Swipe sensitivity<input id="swipeGain" type="range" min="40" max="200" step="5" value="100" /><output></output></label>
             <label>Reduce glitch and flashing<input id="reduceGlitch" type="checkbox" /></label>
             <p>Softens tearing and steadies lights. You still hear the warning before a skip.</p>
             <label>Reduce flicker<input type="checkbox" id="steady" /></label>

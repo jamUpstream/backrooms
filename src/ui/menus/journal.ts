@@ -1,3 +1,4 @@
+import { touchHint } from '../../player/stick'
 import { wingNames, names } from '../../gen/routes'
 import type { Run } from '../../save/schema'
 import { completion, description, roster } from '../../journal/book'
@@ -47,7 +48,15 @@ export function journal(r: Run, plan: Plan, mode: string, done: () => void) {
   }
   const sections: Record<string, () => void> = {
     Objective: () => {
-      row(t.kind, complete ? 'Outside reached.' : first(plan))
+      const intro = first(plan)
+      row(
+        t.kind,
+        complete
+          ? 'Outside reached.'
+          : document.documentElement.classList.contains('mobile')
+            ? touchHint(intro)
+            : intro,
+      )
       const status = survey(b)
       if (!complete) {
         row('Current task', brief(plan, t, status))

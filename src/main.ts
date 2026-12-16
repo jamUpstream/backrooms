@@ -98,8 +98,11 @@ import { Tide, Aquatic, toward, type Species as Fish } from './entities/water/ti
 import { Surface } from './render/water/surface'
 import { Fauna } from './render/water/fauna'
 import { Lens } from './render/water/lens'
+import { mobileScreen, touchControls } from './ui/mobile'
+import { touchHint } from './player/stick'
 async function init() {
   accessibility()
+  const mobile = mobileScreen()
   let warned = false
   try {
     warned = localStorage.getItem('backrooms.signalWarning') === '1'
@@ -566,6 +569,7 @@ async function init() {
   }
   function resume() {
     menu.close()
+    if (mobile && navigator.userActivation?.isActive) void mobile.enter()
     sound()
     controls.lock()
   }
@@ -703,6 +707,7 @@ async function init() {
     canvas.setAttribute('aria-busy', 'true')
     resume()
   })
+  el('touchDev').onclick = () => menu.access(player, world.seed, () => el('touchDev').focus())
   const effects = encounterSettings(settings)
   function diveTo(l: Level, storey: number, fish?: Fish) {
     if (inMotion) {
@@ -1795,7 +1800,8 @@ async function init() {
         reset(Number(titleSeed.value) >>> 0)
       // Fullscreen consumes the first gesture. The flicker answer supplies
       // a fresh gesture for pointer lock and audio, even in a restricted embed.
-      if (!document.fullscreenElement && document.fullscreenEnabled) {
+      if (mobile) void mobile.enter()
+      else if (!document.fullscreenElement && document.fullscreenEnabled) {
         void document.documentElement.requestFullscreen?.().catch(() => {})
       }
       el('startActions').hidden = el('begin').hidden = el('safety').hidden = true
@@ -1805,6 +1811,7 @@ async function init() {
     el('flickerYes').onclick = () => start(true)
     el('flickerNo').onclick = () => start(false)
     function start(reduce: boolean) {
+      void mobile?.enter()
       try {
         localStorage.setItem('backrooms.signalWarning', '1')
       } catch {}
@@ -1820,9 +1827,44 @@ async function init() {
       resolve()
     }
   })
+  const touch = mobile && touchControls(player, mobile)
+  let portraitPause = false,
+    touchAction = false
   const poll = gamepad(player)
   const pacing = installPacing(view.renderer, backend.device?.queue)
   await view.renderer.setAnimationLoop((now) => {
+    if (mobile && touch) {
+      const turn = mobile.gate.open
+      if (turn !== portraitPause) {
+        portraitPause = turn
+        player.releaseInput()
+        holding = false
+        hideBrief()
+        audio?.volume(turn || menu.opened || blockedDialog() ? 0 : menu.volume)
+        last = now
+      }
+      const off =
+        turn || menu.opened || loadingRun || blockedDialog() || refresh.open || items.dialog.open
+      const skipScene =
+        intro.active || chapters.active || glimpse || recovery?.outsideHold !== undefined
+      touch(
+        off
+          ? 'off'
+          : skipScene
+            ? 'skip'
+            : jump || fall || recovery || jumps.active
+              ? 'off'
+              : player.photo
+                ? 'photo'
+                : 'play',
+        swim.active,
+        touchAction,
+      )
+      if (turn) {
+        last = now
+        return
+      }
+    }
     poll(
       now,
       menu.opened,
@@ -2977,7 +3019,7 @@ async function init() {
       if (!task.hints.length && seconds > 3) {
         const hint = first(plan)
         task.hints.push(hint)
-        notice(hint, 10500)
+        notice(mobile ? touchHint(hint) : hint, 10500)
       }
       if (end && same(end, runPosition())) {
         if (
@@ -2995,7 +3037,7 @@ async function init() {
             ? 'Exit sealed / Survey incomplete'
             : autoExit
               ? 'Opening passage...'
-              : label(binds.physical('Space')) +
+              : 'Space' +
                 ' / ' +
                 (end.door
                   ? 'Open exit passage'
@@ -3113,13 +3155,16 @@ async function init() {
       frames = 0
       from = now
     }
+    if (mobile) touchAction = items.canTake || hint.includes('Space')
     if (!intro.active)
       menu.hud(
         player,
         fps,
-        hint.replace(/\b(Space|W|S|C|F)\b/g, (k) =>
-          label(binds.physical(k === 'Space' ? k : 'Key' + k)),
-        ),
+        mobile
+          ? touchHint(hint)
+          : hint.replace(/\b(Space|W|S|C|F)\b/g, (k) =>
+              label(binds.physical(k === 'Space' ? k : 'Key' + k)),
+            ),
         !!document.pointerLockElement,
         controls.state.drag,
       )

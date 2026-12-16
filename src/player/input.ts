@@ -18,6 +18,7 @@ export function input(
   let dragging = false,
     locked = false
   function lock() {
+    if(document.documentElement.classList.contains('mobile'))return
     if (document.pointerLockElement === canvas) return
     try {
       void canvas.requestPointerLock()?.catch(() => (state.drag = true))
