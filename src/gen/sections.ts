@@ -257,38 +257,25 @@ export function sectionRoom(r: Room, seed: number, area: Sublevel) {
       for (let j = -1; j <= 1; j++) {
         const pz = z + j * 1.55
         tube(a - s * 0.628, 0.215, pz, 0.044, 0.135, 0x887f74, 'x')
-        part(a, 1.16, pz, 0.7, 0.11, 0.89, 0x454c4c)
-        part(a, 1.218, pz, 0.58, 0.02, 0.77, 0x1a1b1a)
+        part(a, 1.159, pz, 0.7, 0.11, 0.89, 0x454c4c).profile = 'counterTray'
         const seat = x - s * 0.83
         // Bolted diner stools with vinyl piping and tubular back supports.
-        tube(seat, 0.27, pz, 0.105, 0.54, 0x858886, 'y')
         r.solids.push({ x: seat, z: pz, w: 0.19, d: 0.19, a: 0, h: 0.54 })
-        for (const [y, dia, thick, c] of [
-          [0.025, 0.407, 0.05, ink],
-          [0.061, 0.35, 0.038, 0x9d9b94],
-          [0.135, 0.134, 0.126, 0x54585e],
-          [0.507, 0.353, 0.04, ink],
-          [0.542, 0.49, 0.045, 0x929597],
-          [0.584, 0.502, 0.075, 0x254367],
-          [0.619, 0.481, 0.011, 0x8aacca],
-        ]) {
-          tube(seat, y, pz, dia, thick, c, 'y', y > 0.55 ? M.Fabric : M.Metal)
-        }
-        part(seat, 0.626, pz, 0.472, 0.086, 0.472, 0x294f77, M.Fabric).sphere = true
-        for (const t of [-1, 1]) {
-          const side = pz + t * 0.147
-          tube(seat - s * 0.204, 0.718, side, 0.027, 0.369, 0xb9b7a9, 'y')
-          tube(seat - s * 0.154, 0.541, side, 0.031, 0.136, 0x8f9392, 'x')
-          tube(seat - s * 0.253, 0.909, side, 0.028, 0.031, 0xa3a5ac, 'x')
-        }
-        part(seat - s * 0.216, 0.924, pz, 0.087, 0.228, 0.459, 0x254367, M.Fabric).profile =
-          'padded'
-        part(seat - s * 0.215, 0.925, pz, 0.09, 0.012, 0.456, 0x91afbf, M.Fabric)
-        const cup = a - s * 0.5,
-          cz = pz + 0.47
-        tube(cup, 1.194, cz, 0.11, 0.18, cream, 'y', M.Plastic).profile = 'vessel'
-        tube(cup, 1.267, cz, 0.093, 0.006, 0x34221a, 'y', M.Plastic)
-        part(cup, 1.217, cz + 0.017, 0.012, 0.222, 0.012, 0xc59863, M.Wood).pitch = 0.24
+        part(
+          seat,
+          0.519,
+          pz,
+          0.502,
+          1.038,
+          0.502,
+          0x254367,
+          M.Fabric,
+          false,
+          true,
+          (s * Math.PI) / 2,
+        ).profile = 'dinerStool'
+        part(a - s * 0.5, 1.224, pz + 0.47, 0.112, 0.24, 0.112, cream, M.Plastic).profile =
+          'strawCup'
       }
       part(
         a,
@@ -323,20 +310,20 @@ export function sectionRoom(r: Room, seed: number, area: Sublevel) {
               part(a, y, z, 0.21, 0.055, depth + 0.05, 0x8a512f, M.Wood)
               for (let i = 0; i < n * 6; i++) {
                 if (rng() < 0.11) continue
-                const d = depth / (n * 6)
+                const d = (depth / n - 0.054) / 6
                 const size = step * (0.53 + rng() * 0.38)
                 const b = part(
                   a + face * 0.034,
                   y + 0.03 + size / 2,
-                  z - depth / 2 + (i + 0.5) * d,
-                  0.13,
-                  size,
+                  z - depth / 2 + (Math.floor(i / 6) * depth) / n + 0.027 + ((i % 6) + 0.5) * d,
                   d * 0.92,
+                  size,
+                  0.13,
                   [0x843125, 0x2a483b, 0x98723c, 0x3d2820, 0x6a532b][Math.floor(rng() * 5)],
                   M.Fabric,
                 )
-                if (i % 5 === 1)
-                  part(b.x + face * 0.07, b.y + size * 0.26, b.z, 0.017, 0.02, d * 0.9, 0xdeba74)
+                b.a = (face * Math.PI) / 2
+                b.profile = 'boundVolume'
               }
             }
             for (let i = 0; i <= n; i++)
@@ -357,9 +344,25 @@ export function sectionRoom(r: Room, seed: number, area: Sublevel) {
               const rows = records ? 4 : 1
               for (let j = 0; j < rows; j++) {
                 const y = 0.05 + ((j + 0.5) * (height - 0.1)) / rows
-                part(a, y, pz, 0.059, (height - 0.1) / rows - 0.02, d - 0.028, color)
-                part(a + face * 0.035, y + 0.065, pz, 0.02, 0.071, 0.164, cream)
-                part(a + face * 0.06, y - 0.044, pz, 0.047, 0.029, 0.15, ink)
+                if (records)
+                  part(
+                    a,
+                    y,
+                    pz,
+                    d - 0.028,
+                    (height - 0.1) / rows - 0.02,
+                    0.059,
+                    color,
+                    M.Metal,
+                    false,
+                    true,
+                    (face * Math.PI) / 2,
+                  ).profile = 'indexDrawer'
+                else {
+                  part(a, y, pz, 0.059, (height - 0.1) / rows - 0.02, d - 0.028, color)
+                  part(a + face * 0.035, y + 0.065, pz, 0.02, 0.071, 0.164, cream)
+                  part(a + face * 0.06, y - 0.044, pz, 0.047, 0.029, 0.15, ink)
+                }
               }
               if (!records)
                 for (let j = 0; j < 4; j++)
@@ -369,15 +372,27 @@ export function sectionRoom(r: Room, seed: number, area: Sublevel) {
         }
       if (!library)
         for (let i = 0; i < 3; i++) {
-          const a = z + (rng() - 0.5) * (depth - 0.6)
-          part(x, height + 0.179, a, 0.52, 0.358, 0.52, 0xb6986a, M.Wood)
-          part(x, height + 0.363, a, 0.542, 0.021, 0.11, 0xd0b681)
+          // One draw per tote, constrained to a separate third of the shelf.
+          const a = z + ((i - 1) * depth) / 3 + (rng() - 0.5) * (depth / 3 - 0.56)
+          part(
+            x,
+            height + 0.179,
+            a,
+            0.52,
+            0.358,
+            0.52,
+            0xb6986a,
+            M.Wood,
+            false,
+            true,
+            (s * Math.PI) / 2,
+          ).profile = 'archiveTote'
         }
       if (library) {
         const a = 6 + s * 1.32
         tube(a, h - 0.345, z, 0.027, 0.68, copper, 'y')
         glow(a, h - 0.802, z, 0.41, 0.25, 0.41, 1.7, 0xffcf7d)
-        for (const y of [h - 0.657, h - 0.95]) part(a, y, z, 0.51, 0.057, 0.51, copper)
+        part(a, h - 0.802, z, 0.51, 0.408, 0.51, copper).profile = 'readingPendant'
       } else lamp(6 + s * 1.46, z + s * 1.17, h - 0.1, 0xd9fff2, 1.32)
     }
   }

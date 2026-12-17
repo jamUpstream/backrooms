@@ -66,6 +66,23 @@ try {
   await p.waitForFunction(() => !document.querySelector('canvas[aria-busy=true]'))
   await p.waitForTimeout(2600)
   const galleries = {
+    fitout: [
+      'archiveDesk',
+      'conferenceTable',
+      'cubicle',
+      'boundVolume',
+      'telephone',
+      'party',
+      'cake',
+      'dinerStool',
+      'suiteDoor',
+      'decoSconce',
+      'streetlight',
+      'shopEntry',
+      'tunnel',
+      'tanks',
+    ],
+    cleaning: ['linenCart', 'wringer', 'wetSign', 'pedalBin'],
     emergency: ['fireBottle', 'hoseReel', 'alarmBox', 'bulkheadLamp', 'redLantern'],
     ceiling: ['ceilingPanel', 'deadPanel', 'supplyVent', 'stripLight', 'twinLight', 'returnVent'],
     stairs: ['upstairs', 'downstairs', 'winding', 'stairwell', 'pit'],
@@ -93,7 +110,36 @@ try {
     furniture: ['chair', 'parcels', 'truck', 'chairs', 'crates', 'storage', 'lockerAisle'],
   }
   const gallery = Object.keys(galleries).find((key) => process.argv.includes('--' + key))
-  if (gallery) {
+  if (process.argv.includes('--showroom')) {
+    await dev(true)
+    await p.selectOption('#forceKind', 'Deep descent')
+    await act('#force')
+    await act('#nextItem')
+    await p.waitForSelector('#developer', { state: 'hidden' })
+    await p.waitForSelector('#hint:visible:has-text("Take")')
+    await shot('pass')
+    await key('KeyF')
+    await shot('pass-lit')
+    await key('Space')
+    await p.waitForSelector('#runNotice:has-text("secured")')
+    await shot('secured')
+    await dev()
+    await act('#nextItem')
+    await p.waitForSelector('#developer', { state: 'hidden' })
+    await p.waitForFunction(() => !document.querySelector('canvas[aria-busy=true]'))
+    await p.waitForSelector('#hint:visible:has-text("Exit sealed")')
+    await shot('reader')
+    await key('KeyF')
+    await dev()
+    await act('#motionProps button:has-text("Film camera")')
+    await p.waitForSelector('canvas[aria-label=Motion]')
+    await p.waitForTimeout(1050)
+    await shot('motion')
+    await dev()
+    await act('#motionProps button:has-text("Model town")')
+    await p.waitForSelector('#developer', { state: 'hidden' })
+    await shot('town')
+  } else if (gallery) {
     const exhibits = galleries[gallery]
     const office = gallery === 'office'
     const scenery = !office && gallery !== 'furniture'

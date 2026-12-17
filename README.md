@@ -495,6 +495,38 @@ npm run build
 node qa/collectibles.mjs emergency --emergency
 ```
 
+### Environmental props and Motion miniatures
+
+The eight Blender scenes below produce 50 game meshes. Open the named `.blend` files in `output/models` after running the studio commands. The matching PNGs show the studio lighting. The game uses the smaller indexed meshes with room lighting, or Motion's painted finish and frame timing. These scenes are generated locally and excluded from Git.
+
+| Scene | Script | Meshes | Where to look |
+| --- | --- | ---: | --- |
+| Custodial | custodial | 4 | Janitorial cart, mop and wringer, wet floor sign and pedal bin |
+| Workrooms | workrooms | 9 | Cubicle and executive desks, boardroom, library stacks, desk phone and blinds |
+| Banquet | banquet | 8 | Folding tables, plates, cups, cake fittings, balloons and diner stools |
+| Frontages | frontages | 7 | Room 101, brass sconce, shop entrance, streetlight, warehouse and tunnel lights |
+| Plantroom | plantroom | 8 | Pressure tanks, pool steps, lounge furniture, aisle signs, pendant, drawers and totes |
+| Clearance | clearance | 4 | Service keycard, service stand, exit reader and maintenance slips |
+| Miniatures | miniatures | 6 | Motion car, water tower and roof, stage light, street lamp and fountain |
+| Soundstage | soundstage | 4 | Motion film camera, model town table, dollhouses and the Snackrooms counter tray |
+
+Open **Dev ? Rooms & props** to visit real seeded examples. **Film camera** and **Model town** are in the Motion section. **Deep descent ? Start objective ? Go to next item** previews the pass and replaces the current objective. The reader has three red indicators while the survey is incomplete. The lever and indicators change with the seal. Taking a service item removes its stand as before.
+
+A separate hash samples a cart or wringer at 3% each and a bin at 4% in eligible rooms. Placement requires a long wall down to the floor, room for the equipment and a clear approach. A folding sign accompanies the cart or wringer. These are fixed props. The phone stand remains part of its original loose body. The room 101 panels and storefronts retain their existing scenery behavior. The procedural generator still builds walls, variable spans, lighting, cloth, slide surfaces, cables, foliage and moving parts. Creature models are unchanged.
+
+Run from the project root in PowerShell with Blender 5.3 on the path. The first command in the loop replaces generated studio files, so save any hand edits separately.
+
+```powershell
+foreach ($scene in 'custodial','workrooms','banquet','frontages','plantroom','clearance','miniatures','soundstage') {
+  blender --background --factory-startup --python-exit-code 1 --python "scripts/models/$scene.py"
+  blender --background --factory-startup --python-exit-code 1 --python "scripts/models/$scene.py" -- game
+}
+npm run build
+node qa/collectibles.mjs cleaning --cleaning
+node qa/collectibles.mjs fitout --fitout
+node qa/collectibles.mjs showroom --showroom
+```
+
 ## Inside the project
 
 Built with strict TypeScript, Three.js, TSL, cannon-es, Web Audio and Vite. Geometry, materials, animation and sound are generated in code. The captures and audio samples in `docs/` are documentation only.

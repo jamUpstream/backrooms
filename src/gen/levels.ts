@@ -49,9 +49,8 @@ export function environment(
       }
       for (const z of [1, 7]) {
         const x = 6 + (rng() - 0.5) * 3
-        tube(x, 5.82, z, 0.031, 2.16, black, 'y')
-        for (let j = 0; j < 5; j++)
-          tube(x, 4.93 - j * 0.064, z, 0.29 + j * 0.118, 0.066, 0x525455, 'y')
+        tube(x, (h + 5.08) / 2, z, 0.031, h - 5.08, black, 'y')
+        part(x, 4.891, z, 0.774, 0.492, 0.774, 0x525455).profile = 'reflector'
         if (rng() < 0.84) glow(x, 4.626, z, 0.62, 0.047, 0.62, 5, 0xffdfa4)
       }
       // Flat markings share the floor mesher's shaft cuts, including the return landing.
@@ -79,12 +78,21 @@ export function environment(
         // A sealed amber bulkhead in the maintenance lane behind the pipe bank.
         const housing = x + v * 1.7
         const zLamp = 5.84 + v * 1.09
-        part(housing, 1.91, zLamp, 0.16, 0.392, 0.271, black)
-        glow(housing + v * 0.104, 1.91, zLamp, 0.059, 0.309, 0.184, 0.59, 0xffb467)
-        for (let k = -2; k <= 2; k++)
-          tube(housing + v * 0.146, 1.91 + k * 0.059, zLamp, 0.011, 0.232, steel)
-        for (const s of sides)
-          tube(housing + v * 0.145, 1.91, zLamp + s * 0.111, 0.014, 0.364, steel, 'y')
+        part(
+          housing + v * 0.007,
+          1.91,
+          zLamp,
+          0.264,
+          0.402,
+          0.174,
+          black,
+          M.Metal,
+          false,
+          true,
+          (v * Math.PI) / 2,
+        ).profile = 'bulkheadLamp'
+        glow(housing + v * 0.032, 1.91, zLamp, 0.081, 0.32, 0.216, 0.59, 0xffb467)
+        r.lamps[r.lamps.length - 1].x = housing + v * 0.104
         tube(housing, (2.1 + h) / 2, zLamp, 0.043, h - 2.1, black, 'y')
         const a = x - v * 1.96
         r.solids.push({ x: a, z: 5.9, w: 0.38, d: 7.84, h: 0.02, a: 0 })
@@ -172,30 +180,65 @@ export function environment(
           const lit = rng() > 0.18
           for (const s of sides)
             glow(x - v * 0.183, 1.89, z + s * 0.643, 0.038, 1.81, 1.22, lit ? 0.99 : 0, 0xc4eee9)
-          for (let i = 0; i < 13; i++)
-            part(x - v * 0.229, 1 + i * 0.143, z, 0.102, 0.042, 2.59, 0xdcd9c2, M.Plastic).pitch =
-              0.006
+          const yaw = (-v * Math.PI) / 2
+          part(
+            x - v * 0.228,
+            1.9,
+            z,
+            2.656,
+            1.972,
+            0.11,
+            0xe3dfd1,
+            M.Metal,
+            false,
+            true,
+            yaw,
+          ).profile = 'blindFrame'
           if (rng() < 0.36) continue
           const a = x - v * 1.24
-          part(a, 0.779, z, 0.92, 0.067, 2.18, 0xb28b61, M.Wood)
+          part(a, 0.40625, z, 2.18, 0.8125, 0.92, 0xb28b61, M.Wood, false, true, yaw).profile =
+            'archiveDesk'
           r.solids.push({ x: a, z, w: 0.92, d: 2.18, a: 0, h: 0.81 })
-          for (const s of sides) {
-            part(a, 0.38, z + 0.84 * s, 0.78, 0.76, 0.39, 0xa19a89)
-            for (let j = 0; j < 3; j++)
-              part(a - v * 0.404, 0.18 + j * 0.235, z + 0.84 * s, 0.037, 0.024, 0.184, black)
-          }
-          part(a, 1.103, z, 0.578, 0.513, 0.619, 0xcdc8a8, M.Plastic)
-          part(a - v * 0.298, 1.121, z, 0.048, 0.399, 0.51, 0x464641)
-          part(a - v * 0.325, 1.128, z, 0.015, 0.352, 0.452, 0x121913)
-          for (let j = 0; j < 7; j++)
-            part(a - v * 0.307, 0.881, z - 0.17 + j * 0.047, 0.02, 0.021, 0.031, 0x827e72)
-          for (const s of sides)
-            for (let j = 0; j < 8; j++)
-              part(a + 0.12 * v, 1.06 + j * 0.027, z + 0.311 * s, 0.21, 0.009, 0.012, 0x77786c)
-          part(a - v * 0.069, 0.812, z - 0.7, 0.32, 0.007, 0.228, 0x926956, M.Wood)
-          tube(a - v * 0.069, 0.835, z - 0.7, 0.085, 0.046, 0xe4d8b7, 'y')
-          part(a, 0.84, z + 0.659, 0.54, 0.058, 0.22, 0xc8bfad, M.Plastic)
-          keys(r, a, 0.874, z + 0.659, 0.504, 0.197, 0x999382)
+          part(
+            a + v * 0.079,
+            1.097,
+            z,
+            0.448,
+            0.569,
+            0.453,
+            0xcdc8a8,
+            M.Plastic,
+            false,
+            true,
+            yaw,
+          ).profile = 'desktopCRT'
+          part(
+            a - v * 0.318,
+            0.828,
+            z,
+            0.467,
+            0.031,
+            0.177,
+            0xc8bfad,
+            M.Plastic,
+            false,
+            true,
+            yaw,
+          ).profile = 'padded'
+          keys(r, a - v * 0.318, 0.849, z, 0.448, 0.159, 0x999382).a = yaw
+          part(
+            a - v * 0.069,
+            0.8735,
+            z - 0.7,
+            0.16,
+            0.122,
+            0.09,
+            0xe4d8b7,
+            M.Plastic,
+            false,
+            true,
+            yaw,
+          ).profile = 'chinaMug'
           for (let j = 0; j < 7; j++)
             part(
               a - v * (0.53 + rng() * 1.07),
@@ -222,73 +265,26 @@ export function environment(
         const a = x - v * 1.31
         for (const y of [0.1, 0.85, h - 0.18]) part(a, y, 6, 0.114, 0.18, 9.12, 0x60341f, M.Wood)
         for (const y of [0.22, 0.966, h - 0.3]) part(a - v * 0.04, y, 6, 0.062, 0.037, 9.1, brass)
+        const yaw = (-v * Math.PI) / 2
         for (const z of [2.87, 5.98, 9.13]) {
-          // Stop the jamb shy of the corridor and keep the entire knob
-          // inside the player's collision clearance, measured from the wall.
-          const face = a - v * 0.061
-          const timber = (
-            out: number,
-            y: number,
-            along: number,
-            d: number,
-            height: number,
-            w: number,
-            c: number,
-            m = M.Wood,
-          ) => part(face - v * out, y, z + along, d, height, w, c, m)
-          timber(-0.023, 1.116, 0, 0.063, 2.232, 1.214, 0x321b15)
-          for (const side of sides) {
-            timber(0.019, 1.074, side * 0.548, 0.041, 2.148, 0.091, 0x663623)
-            timber(0.044, 1.074, side * 0.574, 0.013, 2.148, 0.016, 0xb67a44)
-            timber(0.041, 1.074, side * 0.51, 0.012, 2.148, 0.018, 0x905638)
-          }
-          timber(0.019, 2.192, 0, 0.041, 0.088, 1.186, 0x663623)
-          timber(0.045, 2.215, 0, 0.016, 0.02, 1.219, 0xb67a44)
-          timber(0.01, 1.07, 0, 0.022, 2.118, 0.985, 0x84492c)
-          for (const [mid, height] of [
-            [0.531, 0.716],
-            [1.524, 0.861],
-          ]) {
-            timber(0.022, mid, 0, 0.007, height, 0.719, 0x633520)
-            for (const side of sides) {
-              timber(0.028, mid, side * 0.369, 0.016, height + 0.038, 0.02, 0xa36538)
-              timber(0.028, mid + side * (height / 2 + 0.009), 0, 0.016, 0.019, 0.719, 0xa36538)
-              timber(0.035, mid, side * 0.356, 0.006, height, 0.006, 0x462416)
-            }
-          }
-          // The same 101 plaque follows visitors down the hall.
-          timber(0.033, 1.69, 0, 0.018, 0.115, 0.25, 0x663d1c, M.Metal)
-          timber(0.044, 1.69, 0, 0.008, 0.095, 0.231, brass, M.Metal)
-          for (const t of sides) {
-            for (const offset of [0.055, 0.016])
-              timber(0.049, 1.69, t * offset, 0.003, 0.061, 0.007, 0x412715)
-            timber(0.049, 1.69 + t * 0.028, 0, 0.003, 0.006, 0.035, 0x412715)
-          }
-          const fitting = (
-            out: number,
-            y: number,
-            along: number,
-            dia: number,
-            length: number,
-            c: number,
-          ) => tube(face - v * out, y, z + along, dia, length, c, 'x')
-          fitting(0.03, 1.492, 0, 0.041, 0.018, brass)
-          fitting(0.042, 1.492, 0, 0.025, 0.009, black)
-          timber(0.03, 1, 0.413, 0.014, 0.206, 0.068, 0x88522a, M.Metal)
-          fitting(0.045, 1.022, 0.413, 0.064, 0.017, brass)
-          fitting(0.064, 1.022, 0.413, 0.025, 0.033, 0x976631)
-          timber(0.091, 1.022, 0.413, 0.054, 0.066, 0.066, brass, M.Metal).sphere = true
-          fitting(0.044, 0.953, 0.413, 0.021, 0.015, brass)
-          timber(0.052, 0.953, 0.413, 0.003, 0.012, 0.004, 0x211710, M.Metal)
-          for (const y of [0.261, 1.073, 1.9])
-            tube(face - v * 0.038, y, z - 0.498, 0.021, 0.118, brass, 'y')
+          part(
+            a - v * 0.061,
+            1.116,
+            z,
+            1.214,
+            2.232,
+            0.18,
+            0x84492c,
+            M.Wood,
+            false,
+            true,
+            yaw,
+          ).profile = 'suiteDoor'
         }
         for (const z of [4.41, 7.57]) {
-          tube(a - v * 0.21, 1.91, z, 0.035, 0.46, brass, 'x')
+          part(a, 1.98, z, 0.303, 0.436, 0.48, brass, M.Metal, false, true, yaw).profile =
+            'decoSconce'
           glow(a - v * 0.359, 1.98, z, 0.2, 0.379, 0.266, 1.39, 0xffc077)
-          for (let i = -3; i <= 3; i++)
-            part(a - v * 0.469, 1.98, z + i * 0.037, 0.019, 0.375, 0.005, brass)
-          for (const y of [1.79, 2.17]) part(a - v * 0.359, y, z, 0.22, 0.035, 0.288, brass)
         }
       }
       for (const v of sides)
@@ -358,9 +354,19 @@ export function environment(
           part(a - v * 0.083, 1.39, 1.67 + j * 1.72, 0.134, 2.75, 0.092, 0x313736)
         for (const y of [0.27, 2.21]) part(a - v * 0.07, y, 6, 0.124, 0.094, d, 0x37393a)
         for (const b of [4.62, 5.43]) {
-          for (const dz of [-0.4, 0.4])
-            part(a - v * 0.143, 1.111, b + dz, 0.096, 2.17, 0.068, 0x3e4142)
-          tube(a - v * 0.196, 1.16, b + 0.234, 0.044, 0.46, steel, 'y')
+          part(
+            a,
+            1.085,
+            b,
+            0.8,
+            2.17,
+            0.28,
+            0x3e4142,
+            M.Metal,
+            false,
+            true,
+            (-v * Math.PI) / 2,
+          ).profile = 'shopEntry'
         }
         part(a - v * 0.14, 2.503, 5.07, 0.148, 0.369, 3.42, 0x364140)
         for (let j = 0; j < 8; j++)
@@ -376,10 +382,19 @@ export function environment(
           part(a - v * 0.85, 0.064, 2 + j * 1.34, 0.14, 0.135, 1.321, 0xc5c3b8, M.Concrete)
         if (rng() < 0.58) {
           const b = a - v * 0.61
-          tube(b, 2.53, 2, 0.094, 5.04, black, 'y')
-          tube(b, 0.49, 2, 0.208, 0.98, black, 'y')
-          tube(b - v * 0.58, 5.01, 2, 0.085, 1.2, black, 'x')
-          part(b - v * 1.27, 4.989, 2, 0.63, 0.132, 0.29, black)
+          part(
+            b,
+            2.54,
+            2,
+            0.312,
+            5.08,
+            1.6,
+            black,
+            M.Metal,
+            false,
+            true,
+            (-v * Math.PI) / 2,
+          ).profile = 'streetlight'
           glow(b - v * 1.27, 4.915, 2, 0.48, 0.026, 0.224, 1.94, 0xffdda3)
         }
       }

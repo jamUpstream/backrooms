@@ -27,6 +27,7 @@ def group(name):
 def material(name, rgb, layer=5, metal=0, rough=0.48, tint=0, swatch=None):
     m = bpy.data.materials.new(name)
     m.diffuse_color = (*rgb, 1)
+    m.roughness = rough
     m["layer"] = layer
     m["tint"] = tint
     m["swatch"] = swatch or rgb
@@ -76,9 +77,9 @@ def model(code, label):
     col.objects.link(root)
 
 
-def finish(x, y, angle, z=0):
+def finish(x, y, angle, z=0, *, instrument=False):
     if game:
-        bake(root.name, col, root, None, None, furnishing=True)
+        bake(root.name, col, root, None, None, furnishing=True, instrument=instrument)
     root.location = (x * 0.001, y * 0.001, z * 0.001)
     root.rotation_euler.z = angle
 

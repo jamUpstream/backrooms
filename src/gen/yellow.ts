@@ -303,15 +303,23 @@ export function yellow(r: Room, style: Exclude<Wing, 'classic'>, seed: number) {
         part(u, y + 0.09 - j * 0.021, 2.384, 0.096 + 0.061 * rnd(), 0.005, 0.002, 0x7e725c)
     }
     r.solids.push({ x, z: 6, w: 2.37, d: 3.67, a: 0, h: 0.96 })
-    part(x, 0.758, 6, 1.43, 0.074, 3.63, 0x86522c, M.Wood, false, false)
+    part(x, 0.3975, 6, 1.43, 0.795, 3.63, 0x86522c, M.Wood).profile = 'conferenceTable'
     for (const s of [-1, 1]) {
-      part(x, 0.352, 6 + s * 1.37, 1.13, 0.704, 0.102, brown, M.Wood)
       for (const z of [4.77, 6, 7.23]) {
         const a = x + s * 0.91
-        part(a, 0.451, z, 0.49, 0.07, 0.46, brown, M.Wood)
-        part(a + s * 0.222, 0.745, z, 0.06, 0.49, 0.455, 0x73492b, M.Wood)
-        for (const dx of [-0.2, 0.2])
-          for (const dz of [-0.19, 0.19]) tube(a + dx, 0.21, z + dz, 0.031, 0.42, ink, 'y')
+        part(
+          a,
+          0.452,
+          z,
+          0.492,
+          0.904,
+          0.5,
+          0x73492b,
+          M.Fabric,
+          false,
+          true,
+          (-s * Math.PI) / 2,
+        ).profile = 'visitorSeat'
         for (let j = 0; j < 4; j++)
           part(
             x + s * 0.369,

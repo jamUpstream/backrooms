@@ -33,7 +33,7 @@ window.exitQA={
  },
  door(){const q=motion.plan.core.door;motion.ascent.reveal=6;this.warp([q.x,q.z-1.55+motion.ascent.site.offset,Math.PI,0,27,true])},
    measure(){return {ticks,live}},
-  state(){return {done,t:glimpse?.time,w:recovery?.time,pos:[player.x,player.z],ready:world.ready,door:!!door,site,entities:encounters.list.length,discovered,hud:el('hud').hidden,photo:player.photo,open:menu.opened,mode:encounters.mode,q:view.quality,wid:canvas.width,hei:canvas.height,exterior:!!motion,night:motion?.night,inMotion,fright,catches,actors:motion?.company.figures.length,credit:!credits.hidden}},
+  state(){return {done,mercy:encounters.time < encounters.grace,t:glimpse?.time,w:recovery?.time,pos:[player.x,player.z],ready:world.ready,door:!!door,site,entities:encounters.list.length,discovered,hud:el('hud').hidden,photo:player.photo,open:menu.opened,mode:encounters.mode,q:view.quality,wid:canvas.width,hei:canvas.height,exterior:!!motion,night:motion?.night,inMotion,fright,catches,actors:motion?.company.figures.length,credit:!credits.hidden}},
   restart(){done=false;ticks=[];reset(2417,false,true)},
   seek(t){glimpse.time=t},
   async mem(){await view.renderer.backend.device.queue.onSubmittedWorkDone();return {...view.renderer.info.memory,retained:refs.filter(r=>r.deref()).length,children:view.scene.children.length,tiles:world.tiles.size,other:standby.tiles.size}}
@@ -97,6 +97,8 @@ try {
       () =>
         window.exitQA.state().ready && window.exitQA.state().door && window.exitQA.state().exterior,
     )
+  // A cancelled refresh can only trigger the scare after spawn protection.
+  await wait(() => window.exitQA.state().ready && !window.exitQA.state().mercy)
   assert(await p.isChecked('#counter'))
   await p.keyboard.press('F5')
   if (!bench) await snap('refresh')

@@ -20,7 +20,7 @@ export function officePlan(seed: number, x: number, z: number) {
   return plans[2 * (n % 4) + ((x + z + (seed & 1)) & 1)]
 }
 export function officeHall(r: Room, seed: number) {
-  const { part, tube, glow } = builder(r),
+  const { part, glow } = builder(r),
     { h } = r
   const firstBox = r.boxes.length,
     firstSolid = r.solids.length,
@@ -43,15 +43,8 @@ export function officeHall(r: Room, seed: number) {
   function table(x: number, z: number, w: number, d: number, top = wood) {
     const framedDesk = plan !== 'boardroom'
     r.solids.push({ x, z, w, d, h: 0.78, a: 0, shelter: 'desk', framedDesk })
-    const surface = part(x, 0.743, z, w, 0.063, d, top, M.Wood, false, framedDesk)
-    if (framedDesk) {
-      surface.profile = 'typingDesk'
-      return
-    }
-    part(x, 0.697, z, w - 0.045, 0.035, d - 0.045, ink)
-    for (const dx of [-1, 1])
-      for (const dz of [-1, 1])
-        part(x + dx * (w / 2 - 0.097), 0.35, z + dz * (d / 2 - 0.097), 0.062, 0.7, 0.062, ink)
+    if (framedDesk) part(x, 0.743, z, w, 0.063, d, top, M.Wood).profile = 'typingDesk'
+    else part(x, 0.38725, z, w, 0.7745, d, top, M.Wood).profile = 'conferenceTable'
   }
   function paper(x: number, z: number, y = 0.779) {
     const angle = rng() * 0.55 - 0.275
@@ -83,25 +76,8 @@ export function officeHall(r: Room, seed: number) {
     files(r, x, z, face, plan === 'records' && Math.abs(z - 5.47) < 0.01)
   }
   function notice(x: number, z: number, dir: number) {
-    part(x, 1.56, z, 2.64, 1.37, 0.079, wood, M.Wood)
-    part(x, 1.56, z + 0.048 * dir, 2.57, 1.3, 0.032, 0xccd4cb, M.Plastic)
-    part(x, 0.94, z + 0.089 * dir, 2.58, 0.038, 0.092, ink)
-    // A faint erased diagram and a few dots of dry marker.
-    for (let j = 0; j < 7; j++) {
-      const u = x - 0.83 + 0.212 * j
-      part(u, 1.69 + 0.071 * Math.sin(j * 2), z + dir * 0.066, 0.134, 0.012, 0.002, 0x747e76)
-      part(u, 1.59, z + dir * 0.066, 0.06, 0.007, 0.002, 0x868e87)
-    }
-    for (let j = 0; j < 3; j++)
-      tube(
-        x - 0.67 + j * 0.19,
-        0.976,
-        z + 0.103 * dir,
-        0.026,
-        0.13,
-        [ink, 0x804433, 0x374e62][j],
-        'x',
-      )
+    part(x, 1.56, z, 2.64, 1.37, 0.079, wood, M.Wood, false, true, dir < 0 ? Math.PI : 0).profile =
+      'dryBoard'
   }
   function light(x: number, z: number, power: number) {
     housing(r, x, z, h, h - 0.1145, 1.19, 0.323, true)

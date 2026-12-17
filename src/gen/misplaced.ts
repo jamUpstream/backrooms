@@ -118,13 +118,7 @@ export function misplaced(r: Room, seed: number, root = seed) {
         break
       }
       case 'telephone': {
-        box(0, 0.55, 0, 0.354, 1.1, 0.323, 0x655344, M.Wood)
-        box(0, 1.115, 0, 0.411, 0.055, 0.373, 0x432e24, M.Wood)
-        box(0, 0.037, 0, 0.38, 0.065, 0.352, 0x413020, M.Wood)
-        for (const y of [0.17, 0.52, 0.87]) {
-          box(0, y, 0.165, 0.32, 0.302, 0.022, 0x846146, M.Wood)
-          axle(0, y + 0.06, 0.186, 0.029, 0.026, brass)
-        }
+        box(0, 0.57125, 0, 0.411, 1.1425, 0.373, 0x655344, M.Wood).profile = 'phoneStand'
         height = 1.342
         break
       }

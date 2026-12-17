@@ -1,5 +1,5 @@
 import { housing } from './ceiling'
-﻿import {
+import {
   handTruck,
   marketRack,
   floorLamp,
@@ -137,7 +137,7 @@ export function remnants(r: Room, seed: number) {
       part(6 + sign * 3.04, 0.006, 6, 0.108, 0.012, 8, ivory, M.Plastic)
       for (const z of [3.2, 6, 8.8]) {
         const u = 6 + sign * 3.66
-        part(u, 3.29, z, 0.249, 0.115, 0.565, iron)
+        part(u, 3.29, z, 0.249, 0.115, 0.565, iron).profile = 'tunnelLamp'
         glow(u, 3.215, z, 0.196, 0.042, 0.49, 3.96, 0xffbc64)
         for (const side of [-1, 1]) tube(u, 3.571, z + side * 0.2, 0.024, 0.57, iron, 'y')
       }
@@ -148,7 +148,7 @@ export function remnants(r: Room, seed: number) {
       part(6, 4.33, z, 5.98, 0.126, 0.161, iron)
       for (const s of [-1, 1]) tube(6 + s * 2.78, 4.675, z, 0.067, 0.702, iron, 'y')
       for (const x of [4.38, 7.62]) {
-        part(x, 4.32, z, 0.61, 0.63, 0.207, 0x151210)
+        part(x, 4.32, z, 0.61, 0.63, 0.207, 0x151210).profile = 'laneSignal'
         // LED cross runs through the housing with a lit face on each side.
         for (let i = -5; i <= 5; i++)
           for (const j of i ? [-i, i] : [0]) {
@@ -206,50 +206,32 @@ export function remnants(r: Room, seed: number) {
       }
     for (const x of [3.64, 8.36]) {
       const z = x < 6 ? 5.31 : 7.82
-      part(x, 0.731, z, 2.34, 0.067, 1.05, ivory, M.Plastic, true)
+      part(x, 0.38225, z, 2.34, 0.7645, 1.05, ivory, M.Plastic).profile = 'foldingTable'
+      r.solids.push({ x, z, w: 2.34, d: 1.05, h: 0.765, a: 0 })
       for (const side of [-1, 1]) {
-        for (const j of [-1, 1])
-          tube(x + side * 0.92, 0.358, z + j * 0.381, 0.042, 0.716, iron, 'y')
-        tube(x + side * 0.92, 0.28, z, 0.024, 0.779, iron)
-        for (const j of [-1, 1])
-          tube(x + side * 0.92, 0.032, z + j * 0.381, 0.056, 0.051, 0x241e19, 'y')
         for (let j = 0; j < 3; j++) {
           if (rng() < 0.19) continue
           const u = x + (j - 1) * 0.742,
             v = z + side * 0.302
-          tube(u, 0.789, v, 0.251, 0.013, ivory, 'y', M.Plastic)
-          const rim = tube(u, 0.799, v, 0.252, 0.018, j % 2 ? blue : 0x9d2836, 'y', M.Plastic)
-          rim.profile = 'rim'
-          tube(
+          part(u, 0.794, v, 0.252, 0.024, 0.252, j % 2 ? blue : 0x9d2836, M.Plastic).profile =
+            'sidePlate'
+          part(
             u + 0.176,
             0.842,
             v - side * 0.075,
-            0.081,
+            0.082,
             0.12,
+            0.082,
             j % 2 ? 0x943128 : 0xccae6b,
-            'y',
             M.Plastic,
-          ).profile = 'vessel'
-          for (let k = 0; k < 6; k++) {
-            const a = (k * Math.PI) / 3
-            part(
-              u + Math.cos(a) * 0.097,
-              0.797,
-              v + Math.sin(a) * 0.097,
-              0.012,
-              0.002,
-              0.012,
-              k % 2 ? blue : 0xab2723,
-              M.Plastic,
-            ).profile = 'bead'
-          }
+          ).profile = 'waxCup'
         }
       }
       part(x, 0.65, z, 2.36, 0.264, 1.063, 0xce9e31, M.Fabric).profile = 'cloth'
       if (x > 6) birthday(r, x, z, rng)
       else
         for (let j = 0; j < 6; j++)
-          tube(x, 0.788 + j * 0.009, z, 0.239, 0.012, ivory, 'y', M.Plastic)
+          part(x, 0.794 + j * 0.009, z, 0.239, 0.024, 0.239, blue, M.Plastic).profile = 'sidePlate'
       // Tethered balloons, with the knot seated at the end of each thread.
       for (let i = 0; i < 3; i++) {
         const u = x + (x > 6 ? -0.62 : 0.62) - 0.386 + i * 0.386,
@@ -259,9 +241,17 @@ export function remnants(r: Room, seed: number) {
         tube(u, 0.782 + len / 2, v, 0.004, len, ivory, 'y')
         tube(u, 0.788, v, 0.055, 0.013, [0xa51c31, 0xd69b1d, 0x304b91][i], 'y', M.Plastic)
         part(u, 0.8, v, 0.024, 0.019, 0.024, ivory, M.Plastic).profile = 'bead'
-        part(u, y - 0.235, v, 0.036, 0.036, 0.036, 0x881628, M.Plastic).sphere = true
-        part(u, y, v, 0.377, 0.46, 0.377, [0xa51c31, 0xd69b1d, 0x304b91][i], M.Plastic).sphere =
-          true
+        part(
+          u,
+          y - 0.0015,
+          v,
+          0.377,
+          0.467,
+          0.377,
+          [0xa51c31, 0xd69b1d, 0x304b91][i],
+          M.Plastic,
+        ).profile = 'latexBalloon'
+        true
       }
     }
   } else if (r.scene === 'market') {
@@ -288,7 +278,7 @@ export function remnants(r: Room, seed: number) {
       for (const dx of [-0.42, 0.42]) tube(x + dx, h - length / 2, z, 0.009, length, iron, 'y')
       const flag = part(x, y, z, 1.12, 0.59, 0.021, 0xffdf95, M.Plastic, false, false)
       flag.print = { layer: 9, width: 1.06, y }
-      for (const j of [-1, 1]) part(x, y + j * 0.268, z, 1.12, 0.045, 0.027, 0x98271e)
+      part(x, y, z, 1.12, 0.59, 0.029, 0x98271e).profile = 'signRails'
     }
   } else if (r.scene === 'storage') {
     r.solids.push({
@@ -368,9 +358,7 @@ export function remnants(r: Room, seed: number) {
         seat(x, 6.9, x < 6 ? 1.81 : 2.421, cloth)
         if (x < 6) {
           const u = x + 1.264
-          tube(u, 0.204, 6.89, 0.084, 0.401, iron, 'y')
-          tube(u, 0.036, 6.89, 0.429, 0.065, iron, 'y')
-          tube(u, 0.424, 6.89, 0.609, 0.052, 0x895a34, 'y', M.Wood)
+          part(u, 0.225, 6.89, 0.609, 0.45, 0.609, 0x895a34, M.Wood).profile = 'endTable'
           r.solids.push({ x: u, z: 6.89, w: 0.595, d: 0.595, h: 0.447, a: 0 })
           for (let k = 0; k < 4; k++)
             part(
@@ -389,13 +377,8 @@ export function remnants(r: Room, seed: number) {
         }
       } else {
         const z = 6.347
-        part(x, 0.277, z, 1.354, 0.554, 0.632, 0x51321e, M.Wood, true)
-        part(x, 0.564, z, 1.407, 0.044, 0.674, 0x996236, M.Wood)
-        for (const dx of [-0.312, 0.312]) {
-          part(x + dx, 0.295, z + 0.326, 0.597, 0.415, 0.019, 0x704627, M.Wood)
-          part(x + dx, 0.39, z + 0.362, 0.145, 0.029, 0.029, 0xc3a665)
-          for (const s of [-1, 1]) tube(x + dx + s * 0.054, 0.39, z + 0.346, 0.018, 0.041, 0xc3a665)
-        }
+        part(x, 0.293, z, 1.407, 0.586, 0.674, 0x996236, M.Wood).profile = 'tvCabinet'
+        r.solids.push({ x, z, w: 1.354, h: 0.554, d: 0.632, a: 0 })
         part(x, 1.0035, z, 0.995, 0.835, 0.62, 0x302820, M.Plastic, true).profile = 'tubeTV'
       }
     }

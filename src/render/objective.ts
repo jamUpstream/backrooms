@@ -6,7 +6,7 @@ import { trails, same } from '../objectives/progress'
 import type { Floor } from '../save/schema'
 import { well, inside } from '../water/volumes'
 import { stains } from './stains'
-import { equipment } from './equipment'
+import { equipment, serviceStand, lockReader } from './equipment'
 
 export class ObjectiveView {
   group = new T.Group()
@@ -38,7 +38,9 @@ export class ObjectiveView {
     }
   }
   private marks?: T.BufferGeometry
-  private models = new Map<Plan['kind'], T.BufferGeometry>()
+  private stand = instrument(serviceStand, 0.68).mesh
+  private reader = instrument(lockReader, 0.79).mesh
+  private card = instrument(equipment('Deep descent')).mesh
   private geom = new T.BoxGeometry()
   private mat = new T.MeshBasicMaterial({ color: 0xffffff })
   private mesh?: T.InstancedMesh
@@ -93,13 +95,20 @@ export class ObjectiveView {
     ].join('/')
     // A pedestal never joins the rigid-body simulation. If a batch was
     // removed or displaced, rebuild it from the checked room coordinates.
+    const support = this.stand.parent
     if (
       key === this.key &&
       (!plan.steps[n] ||
         (this.mesh?.parent === this.group &&
           this.mesh.position.lengthSq() === 0 &&
           this.mesh.quaternion.w === 1 &&
-          (!same(plan.steps[n], p) || this.mesh.count > 0)))
+          (!same(plan.steps[n], p) ||
+            (plan.steps[n].door
+              ? this.reader.parent === this.mesh
+              : support?.parent === this.mesh &&
+                support.position.x === plan.steps[n].x &&
+                support.position.z === plan.steps[n].z &&
+                support.position.y === 0.985))))
     )
       return this.refreshSpots(seed, p, spots)
     this.refreshSpots(seed, p)
@@ -140,21 +149,15 @@ export class ObjectiveView {
     }
     if (same(step, p)) {
       const { x, z } = step
-      const steel = 0x363831,
-        ink = 0x181a17,
+      const ink = 0x181a17,
         amber = 0xce8e32
       const b = (u: number, y: number, v: number, w: number, h: number, d: number, c: number) =>
         block(x + u, y, z + v, w, h, d, c)
       if (step.door) {
-        b(0.625, 1.21, 0.134, 0.17, 0.35, 0.075, steel)
-        b(0.625, 1.21, 0.174, 0.147, 0.326, 0.009, 0x736d5e)
-        b(0.625, 1.25, 0.18, 0.112, 0.168, 0.012, ink)
+        this.reader.position.set(x + 0.625, 1.21, z + 0.134)
+        mesh.add(this.reader)
         for (let j = 0; j < 3; j++)
           b(0.625, 1.305 - 0.055 * j, 0.188, 0.08, 0.024, 0.012, sealed ? 0xb2301b : 0x88d898)
-        for (const dx of [-0.06, 0.06])
-          for (const dy of [-0.145, 0.145])
-            b(0.625 + dx, 1.21 + dy, 0.18, 0.009, 0.009, 0.007, 0xd9cab1)
-        b(0.625, 1.102, 0.183, 0.112, 0.044, 0.018, ink)
         b(sealed ? 0.59 : 0.66, 1.102, 0.21, 0.03, 0.035, 0.052, amber)
       } else {
         const pool = well(seed, p.level, p.storey, Math.floor(x / 12), Math.floor(z / 12))
@@ -162,30 +165,18 @@ export class ObjectiveView {
           b(0, -0.081, 0, 0.66, 0.164, 0.62, ink)
           for (const u of [-0.29, 0.29]) b(u, -0.048, 0, 0.083, 0.044, 0.63, amber)
         }
-        b(0, 0.04, 0, 0.46, 0.08, 0.41, ink)
-        b(0, 0.49, 0, 0.31, 0.88, 0.26, steel)
-        b(0, 0.85, 0, 0.32, 0.046, 0.27, amber)
-        b(0, 0.95, 0, 0.45, 0.07, 0.38, 0x615b4c)
-        for (let i = 0; i < 5; i++) b(0, 0.34 + i * 0.048, 0.131, 0.22, 0.022, 0.012, ink)
-        for (const side of [-1, 1]) {
-          b(0.146 * side, 0.49, 0.13, 0.014, 0.86, 0.016, 0x554f41)
-          for (const y of [0.21, 0.74, 0.9])
-            b(side * 0.122, y, 0.137, 0.012, 0.012, 0.008, 0xae9a72)
-        }
-        let geometry = this.models.get(plan.kind)
-        if (!geometry) {
-          geometry = equipment(plan.kind)
-          this.models.set(plan.kind, geometry)
-        }
         const item =
           plan.kind === 'Signal'
             ? this.phone.mesh
             : plan.kind === 'Fuse chain'
               ? this.fuse
-              : new T.Mesh(geometry, this.paint)
+              : this.card
         const approach = step.path[Math.max(0, step.path.length - 5)]
-        item.rotation.y = Math.atan2(approach.x - x, approach.z - z) + 0.12
         item.position.set(x, 0.985, z)
+        item.rotation.y = Math.atan2(approach.x - x, approach.z - z) + 0.12
+        // The pickup owns its mounting so both turn toward the same approach.
+        this.stand.position.set(0, -0.985, 0)
+        item.add(this.stand)
         mesh.add(item)
       }
     }

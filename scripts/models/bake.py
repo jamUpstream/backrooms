@@ -5,7 +5,7 @@ import struct
 from pathlib import Path
 
 
-def bake(code, model, root, receiver, cord, *, furnishing=False):
+def bake(code, model, root, receiver, cord, *, furnishing=False, instrument=False):
     bpy.context.view_layer.update()
     graph = bpy.context.evaluated_depsgraph_get()
     vertices = {}
@@ -26,7 +26,7 @@ def bake(code, model, root, receiver, cord, *, furnishing=False):
         # Finish channel two drives the TL-12 rig. Static pickups use the
         # same byte for metallic response without increasing vertex stride.
         fixed = mat.metallic if code in {"BT-09", "AW-01", "CF-32"} else 0
-        if furnishing:
+        if furnishing and not instrument:
             # World props use a surface layer and a seeded paint blend.
             finish = mat["layer"]
             fixed = mat["tint"]

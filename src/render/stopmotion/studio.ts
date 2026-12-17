@@ -3,6 +3,7 @@ import { steady } from '../shade'
 import * as T from 'three/webgpu'
 import {
   attribute,
+  mix,
   screenCoordinate,
   positionWorld,
   normalWorld,
@@ -114,6 +115,7 @@ export class Studio {
   private maps: T.Texture[] = []
   private canvas = document.createElement('canvas')
   private shade = new T.CanvasTexture(this.canvas)
+  readonly miniature: T.MeshBasicNodeMaterial
   readonly surface: T.MeshBasicNodeMaterial
   readonly field: T.MeshBasicNodeMaterial
   readonly tread: T.MeshBasicNodeMaterial
@@ -129,7 +131,7 @@ export class Studio {
     grain.needsUpdate = true
     this.canvas.width = this.canvas.height = 1024
     this.maps.push(grain, this.shade)
-    const material = (mode: number) => {
+    const material = (mode: number, fitted = false) => {
       const m = new T.MeshBasicNodeMaterial()
       const p = positionWorld.sub(this.origin)
       const uv = p.xz.add(p.y.mul(0.761)).add(this.light.x.mul(43).sin().mul(0.00043))
@@ -143,11 +145,18 @@ export class Studio {
           .add(0.5)
           .add(vec2(0, 0.25)),
       ).r
+      const pigment = attribute('pigment', 'vec4')
+      const dye = fitted
+        ? vec4(
+            mix(attribute('paint', 'vec3'), pigment.rgb, attribute('finish', 'vec2').y),
+            pigment.w,
+          )
+        : pigment
       m.colorNode = paint({
         p,
         n: normalWorld,
         eye: cameraPosition.sub(this.origin),
-        dye: mode === 0 ? attribute('pigment', 'vec4') : vec4(1, 1, 1, mode),
+        dye: mode === 0 ? dye : vec4(1, 1, 1, mode),
         lighting: vec4(this.light.x.mul(steady.oneMinus()), this.light.yzw),
         detail: vec4(tex, fine, macro, 1).xyz,
         actor0: this.feet[0],
@@ -161,7 +170,7 @@ export class Studio {
       if (webgl) {
         const color =
           mode === 0
-            ? attribute('pigment', 'vec4').rgb
+            ? dye.rgb
             : mode === 2
               ? vec4(0.34, 0.54, 0.17, 1).rgb.mul(sample)
               : vec4(0.38, 0.68, 0.91, 1).rgb
@@ -175,6 +184,7 @@ export class Studio {
       return m
     }
     this.surface = material(0)
+    this.miniature = material(0, true)
     this.tread = material(0)
     if (webgl) this.tread.maskNode = positionWorld.xz.distance(cameraPosition.xz).lessThan(14)
     else
@@ -213,6 +223,7 @@ export class Studio {
     this.shade.needsUpdate = true
   }
   dispose() {
-    for (const m of [this.tread, this.surface, this.field, this.sky, ...this.maps]) m.dispose()
+    for (const m of [this.tread, this.miniature, this.surface, this.field, this.sky, ...this.maps])
+      m.dispose()
   }
 }

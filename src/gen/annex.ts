@@ -93,8 +93,8 @@ export function annex(r: Room, seed: number) {
         for (let j = 0; j < 4; j++)
           if (rng() > 0.38) {
             const z = 2.935 + j * 2.05
-            part(u, 0.766 + i * 1.52, z, 1.34, 0.896, 1.662, 0xb59369, M.Wood, false, false)
-            part(u, 1.22 + i * 1.52, z, 1.36, 0.017, 0.091, bone)
+            part(u, 0.768 + i * 1.52, z, 1.34, 0.896, 1.662, 0xb59369, M.Wood).profile =
+              'shippingCrate'
           }
       }
     }
@@ -112,8 +112,8 @@ export function annex(r: Room, seed: number) {
       part(u, 0.124, z, 3.24, 0.248, 2.87, 0x76746e, M.Concrete, true, false)
       for (const d of [-0.714, 0.714]) {
         if (level === 5) {
-          tube(u + d, 1.204, z, 1.306, 1.91, 0x905742, 'y', M.Rust)
-          for (const y of [0.384, 1.3, 2.084]) tube(u + d, y, z, 1.337, 0.085, iron, 'y')
+          part(u + d, 0.248 + 0.955, z, 1.337, 1.91, 1.337, 0x905742, M.Rust).profile =
+            'pressureTank'
           tube(u + d, (h + 2.1) / 2, z, 0.191, h - 2.1, iron, 'y')
           const reading = ((code >>> (d > 0 ? 12 : 4)) & 255) / 255
           pressureGauge(r, u + d, 1.41, z + 0.643, 0.274, (reading - 0.5) * 3.9)

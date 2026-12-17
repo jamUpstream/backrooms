@@ -1,68 +1,20 @@
 import * as T from 'three/webgpu'
-import { workshop } from './workshop'
+import { decode } from './decode'
+import slip from './models/ID-28.bin?url&inline'
 import { Inventory } from '../ui/inventory'
 import { names, Pack, type Supply } from '../player/supplies'
 import { binds, action } from '../ui/accessibility'
 import { label } from '../player/bindings'
 import type { Player } from '../player/player'
 import type { World } from './world'
-import { tint } from './incident'
+
 import { almondTin, batteryCell, instrument } from './inspection'
 
-function maintenanceSlip() {
-  const { box, append, wire, print, finish } = workshop()
-  box(0.225, 0.003, 0.28, 0xe4d9bd, 0, 0.002, 0)
-  box(0.12, 0.001, 0.021, 0x823723, -0.031, 0.004, -0.092)
-
-  // Creased carbon copy, perforated binding strip and bent wire clip.
-  print(0.002, 0.0005, 0.258, 0xae7060, -0.087, 0.0037, 0)
-  for (let j = 0; j < 17; j++) {
-    const z = -0.065 + j * 0.009
-    if (j === 5 || j === 11) continue
-    let x = -0.076
-    for (let n = 0; n < 6; n++) {
-      const w = 0.009 + 0.004 * ((j * 7 + n * 11) % 7)
-      if (x + w > 0.092) break
-      print(w, 0.0007, 0.0018, 0x514941, x + w / 2, 0.004, z)
-      x += w + 0.005
-    }
-  }
-  for (let n = 0; n < 8; n++)
-    append(
-      new T.CylinderGeometry(0.003, 0.003, 0.0008, 20),
-      0.004,
-      0x4d4631,
-      -0.1,
-      -0.109 + n * 0.031,
-    )
-  const flap = new T.PlaneGeometry(0.04, 0.28, 16, 1).rotateX(-Math.PI / 2)
-  const pos = flap.attributes.position
-  for (let i = 0; i < pos.count; i++) pos.setY(i, 0.012 * ((pos.getX(i) + 0.02) / 0.04) ** 3)
-  flap.computeVertexNormals()
-  append(flap, 0.0037, 0xe4d9bd, 0.092, 0)
-  wire(
-    [
-      [0.08, 0.005, -0.097],
-      [0.08, 0.005, -0.14],
-      [0.074, 0.005, -0.145],
-      [0.068, 0.005, -0.14],
-      [0.068, 0.005, -0.109],
-      [0.074, 0.005, -0.106],
-      [0.075, 0.005, -0.133],
-    ],
-    0.0011,
-    0x76736b,
-  )
-  box(0.054, 0.0008, 0.015, 0x544b36, 0.061, 0.004, 0.109)
-  return finish()
-}
+const maintenanceSlip = decode(slip, 10000)
 const el = (id: string) => document.getElementById(id)!
 export class Supplies {
-  private models = [batteryCell, almondTin, maintenanceSlip()]
-  private items = new Map<
-    Supply,
-    T.Mesh<T.BufferGeometry, T.MeshBasicMaterial | T.MeshBasicNodeMaterial>
-  >()
+  private models = [batteryCell, almondTin, maintenanceSlip]
+  private items = new Map<Supply, T.Mesh<T.BufferGeometry, T.MeshBasicNodeMaterial>>()
   pack = new Pack()
   onChange?: (raw: string, kind?: number) => void
   restore(seed: number, raw: string) {
@@ -186,25 +138,16 @@ export class Supplies {
             0,
           )
           const exposure = w.level === 9 ? 0.0001 : Math.min(0.9, 0.14 + 0.86 * ambient)
-          m =
-            a.kind === 2
-              ? new T.Mesh(this.models[a.kind], new T.MeshBasicMaterial({ vertexColors: true }))
-              : instrument(this.models[a.kind], exposure).mesh
+          m = instrument(this.models[a.kind], exposure).mesh
           m.position.set(a.x, a.y, a.z)
           m.rotation.y = a.z * 17
-          m.userData.exposure = exposure
           w.layer.add(m)
           this.items.set(a, m)
         }
         const facing =
           ((this.p.x - a.x) * Math.sin(this.p.yaw) + (this.p.z - a.z) * Math.cos(this.p.yaw)) /
           Math.max(0.01, d)
-        if (m.material instanceof T.MeshBasicMaterial) {
-          m.material.color
-            .setRGB(tint.value.x, tint.value.y, tint.value.z)
-            .multiplyScalar(m.userData.exposure)
-          if (this.p.torch && facing > 0.78) m.material.color.addScalar(2 / (1 + d * d))
-        }
+
         if (d < 1.48 && (d < 0.72 || facing > 0.33)) this.near = a
       }
     for (const [a, m] of this.items)

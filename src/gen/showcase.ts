@@ -1,3 +1,4 @@
+import { cleaningSet } from './custodial'
 import { findHall } from './halls/layout'
 import { well } from '../water/layout'
 import { supply } from '../player/supplies'
@@ -11,6 +12,18 @@ import { hash, SIZE, type Room, type Level } from './types'
 import { resolve } from '../player/player'
 
 export const exhibits = {
+  archiveDesk: ['Executive desk', 7],
+  conferenceTable: ['Boardroom', 7],
+  suiteDoor: ['Room 101', 8],
+  decoSconce: ['Brass sconce', 8],
+  streetlight: ['Street lighting', 10],
+  shopEntry: ['Shop entrance', 10],
+  dinerStool: ['Snack counter', 9],
+  boundVolume: ['Library stacks', 8],
+  linenCart: ['Janitorial cart', 0],
+  wringer: ['Mop & wringer', 0],
+  wetSign: ['Wet floor sign', 0],
+  pedalBin: ['Pedal bin', 0],
   fireBottle: ['Fire extinguisher', 0],
   hoseReel: ['Hose cabinet', 3],
   alarmBox: ['Alarm station', 7],
@@ -136,6 +149,39 @@ function view(
     }
   }
   switch (key) {
+    case 'boundVolume':
+    case 'archiveDesk':
+    case 'conferenceTable':
+    case 'suiteDoor':
+    case 'decoSconce':
+    case 'streetlight':
+    case 'shopEntry':
+    case 'dinerStool': {
+      const b = r.boxes.find(
+        (o) => o.profile === key && (key !== 'boundVolume' || (o.y > 1.2 && o.y < 1.85)),
+      )
+      if (!b) return
+      if (key === 'conferenceTable') return face(b.x, b.z, b.a + 1.57, 2.52, 1)
+      if (key === 'boundVolume') return face(b.x, b.z, b.a + 0.25, 1.1, 1.58)
+      if (key === 'dinerStool') return face(b.x, b.z, b.a + Math.PI + 0.43, 1.95, 0.75)
+      if (key === 'streetlight') return face(b.x, b.z, b.a + (b.a > 0 ? -0.9 : 0.9), 3.91, 4.1)
+      return face(
+        b.x,
+        b.z,
+        b.a + 0.18,
+        key === 'decoSconce' ? 1.45 : 2.24,
+        b.y + (key === 'archiveDesk' ? 0.56 : 0),
+      )
+    }
+    case 'linenCart':
+    case 'wringer':
+    case 'wetSign':
+    case 'pedalBin': {
+      const b = r.boxes.find((o) => o.profile === key)
+      if (!b) return
+      const d = key === 'linenCart' ? 1.54 : key === 'wringer' ? 1.31 : 1.05
+      return face(b.x, b.z, b.a + (b.x - baseX < 6 ? 0.21 : -0.21), d, b.y + 0.035)
+    }
     case 'fireBottle':
     case 'hoseReel':
     case 'alarmBox':
@@ -473,7 +519,7 @@ export function locateExhibit(
   taken?: ReadonlySet<string>,
 ) {
   const [, level, scene] = exhibits[key] as readonly [string, Level, Room['scene']?]
-  const storey = key === 'barrier' ? -1 : 0
+  const storey = key === 'barrier' ? -1 : key === 'boundVolume' || key === 'dinerStool' ? 1 : 0
   if (key === 'returnVent') {
     const hall = findHall(seed)
     for (let i = hall.x; i < hall.x + hall.w; i++)
@@ -492,6 +538,15 @@ export function locateExhibit(
     for (let i = -ring; i <= ring; i++)
       for (let j = -ring; j <= ring; j++) {
         if (Math.max(Math.abs(i), Math.abs(j)) !== ring || skip === i + ',' + j) continue
+        if (key === 'linenCart' || key === 'wringer' || key === 'wetSign' || key === 'pedalBin') {
+          const cleaning = cleaningSet(seed, level, i, j)
+          if (
+            !i ||
+            !j ||
+            (key === 'wetSign' ? !cleaning || cleaning === 'pedalBin' : key !== cleaning)
+          )
+            continue
+        }
         if (
           (key === 'fireBottle' || key === 'alarmBox' || key === 'hoseReel') &&
           stationAt(seed, level, i, j)?.key !== key
@@ -512,7 +567,14 @@ export function locateExhibit(
         }
         if (scene && roomSet(setCode(seed, level, i, j), level) !== scene) continue
         if (key in plans && officePlan(seed, i, j) !== plans[key as keyof typeof plans]) continue
-        if (level === 8 && hash(seed ^ (level * 761), i, j) % 10 > 3) continue
+        if (
+          level === 8 &&
+          !storey &&
+          key !== 'suiteDoor' &&
+          key !== 'decoSconce' &&
+          hash(seed ^ (level * 761), i, j) % 10 > 3
+        )
+          continue
         const r = room(seed, i, j, level, storey)
         if ((scene && r.scene !== scene) || r.hall || r.cuts.length) continue
         if (lift && !r.boxes.some((b) => b.profile === 'liftLeaf')) continue

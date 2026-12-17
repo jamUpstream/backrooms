@@ -67,11 +67,10 @@ export function vending(r: Room, x: number, z: number, code: number) {
 }
 
 export function birthday(r: Room, x: number, z: number, rand: () => number) {
-  const { part, tube } = builder(r)
+  const { part } = builder(r)
   const y = 0.782
   const cream = 0xedd6a7
-  tube(x, y + 0.009, z, 0.366, 0.018, 0x3e3132, 'y')
-  tube(x, y + 0.019, z, 0.342, 0.006, 0xb5945c, 'y')
+  part(x, y + 0.0125, z, 0.366, 0.025, 0.366, 0xb5945c).profile = 'cakeTray'
   for (const [height, h, c] of [
     [0.04, 0.036, 0xb98144],
     [0.063, 0.01, cream],
@@ -114,10 +113,8 @@ export function birthday(r: Room, x: number, z: number, rand: () => number) {
   }
   for (const sign of [-1, 1]) {
     const u = x + sign * 0.046
-    tube(u, y + 0.164, z, 0.011, 0.082, sign === 1 ? red : blue, 'y', M.Plastic)
-    tube(u, y + 0.209, z, 0.002, 0.012, rubber, 'y')
-    for (let i = 0; i < 5; i++)
-      tube(u, y + 0.136 + i * 0.014, z, 0.0116, 0.004, ivory, 'y', M.Plastic)
+    part(u, y + 0.1705, z, 0.011, 0.093, 0.011, sign === 1 ? red : blue, M.Plastic).profile =
+      'waxCandle'
   }
 }
 

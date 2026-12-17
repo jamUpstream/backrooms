@@ -14,6 +14,21 @@ export function landscape(items: Piece[], worldSeed: number) {
       k.at = 0
       for (const b of room.boxes) {
         k.pivot = b.swing ? { x: b.x + b.swing.dx, z: b.z + b.swing.dz } : undefined
+        if (b.panel === 'proxy') continue
+        if (b.panel) {
+          k.model(
+            b.panel,
+            b.color,
+            b.x,
+            b.y,
+            b.z,
+            b.d,
+            1,
+            0.1,
+            b.a + ((b.panel === 'lockerRight' ? 1 : -1) * Math.PI) / 2,
+          )
+          continue
+        }
         k.add(b.profile === 'bead' ? 5 : 0, b.color, b.x, b.y, b.z, b.w, b.h, b.d, 0, b.pitch, b.a)
       }
       k.pivot = undefined
@@ -30,11 +45,7 @@ export function landscape(items: Piece[], worldSeed: number) {
       for (const z of [-3, 3]) {
         k.box(iron, 0, h - 0.16, z, 12, 0.147, 0.16)
         for (const x of [-3, 3]) {
-          k.post(iron, x, h - 0.39, z, 0.42, 0.47, 0.42)
-          k.post(iron, x, h - 0.583, z, 0.54, 0.067, 0.54)
-          for (const side of [-1, 1])
-            k.box(iron, x + side * 0.237, h - 0.701, z, 0.053, 0.24, 0.41, side * 0.22)
-          k.post(gold, x, h - 0.637, z, 0.52, 0.084, 0.52)
+          k.model('spot', iron, x, h - 0.677, z)
           k.post(r() < 0.4 ? 0xff8651 : 0xfff2af, x, h - 0.69, z, 0.437, 0.04, 0.437, 0, 0, 0, 1)
         }
       }
@@ -58,8 +69,7 @@ export function landscape(items: Piece[], worldSeed: number) {
       }
     }
     if (kind === 'crate') {
-      k.soft(0x85442e, 0, h / 2, 0, w, h, d)
-      for (const y of [0.1, 0.93, 1.78]) k.box(gold, 0, y, 0, w + 0.05, 0.082, d + 0.05)
+      k.model('crate', 0x85442e, 0, h / 2, 0, w, h, d)
     }
     if (kind === 'pine') {
       for (let i = 0; i < 7; i++) {
@@ -85,20 +95,7 @@ export function landscape(items: Piece[], worldSeed: number) {
           r() * 0.126 - 0.063,
         )
     }
-    if (kind === 'car') {
-      k.soft(tint, 0, 0.799, 0, 4.1, 0.79, 1.89)
-      k.soft(0x38494b, -0.27, 1.31, 0, 2.27, 0.88, 1.59)
-      k.soft(tint, -0.28, 1.8, 0, 2.32, 0.19, 1.76)
-      for (const a of [-1, 1]) {
-        k.box(ivory, 0, 1.46, a * 0.782, 0.077, 0.57, 0.05)
-        k.soft(ivory, a * 2, 0.52, 0, 0.25, 0.18, 2)
-        k.ball(gold, 2, 0.869, a * 0.61, 0.23, 0.34, 0.34)
-        for (const b of [-1, 1]) {
-          k.post(iron, a * 1.24, 0.44, b * 0.926, 0.94, 0.23, 0.94, 0, 1.571)
-          k.post(ivory, a * 1.24, 0.44, b * 1.05, 0.53, 0.078, 0.53, 0, 1.571)
-        }
-      }
-    }
+    if (kind === 'car') k.model('saloon', tint)
     if (kind === 'wall') {
       k.box(0xd9bd7b, 0, h * 0.5 - 0.38, 0, w, h + 0.76, d)
       k.box(0x65462e, 0, 0.21, 0, w + 0.12, 0.31, d + 0.12)
@@ -109,12 +106,9 @@ export function landscape(items: Piece[], worldSeed: number) {
       }
     }
     if (kind === 'sofa') {
-      k.soft(tint, 0, 0.47, 0, w, 0.69, d)
-      k.soft(tint, 0, 0.98, -0.47, w, 0.96, 0.28)
-      for (const s of [-1, 1]) {
-        k.soft(tint, s * 1.29, 0.86, 0, 0.41, 0.51, 1.32)
-        k.soft(0xffbe7d, s * 0.55, 0.839, 0.089, 1.08, 0.25, 0.97)
-      }
+      k.model('sofa', tint, 0, h / 2, 0, w, h, d)
+      const pitch = (w * 0.683) / 2.421
+      for (const i of [-1, 0, 1]) k.model('cushion', 0xffbe7d, i * pitch, h / 2, 0, pitch, h, d)
     }
     if (kind === 'water') {
       for (const a of [-1, 1])
@@ -122,9 +116,8 @@ export function landscape(items: Piece[], worldSeed: number) {
           k.post(iron, a * 1.14, 2.29, b * 1.14, 0.19, 6.5, 0.19)
           k.box(iron, 0, 2.8, b * 1.14, 0.105, 5.92, 0.114, a * 0.4)
         }
-      k.post(brick, 0, 6.62, 0, 3.63, 2.76, 3.63)
-      for (let i = 0; i < 4; i++) k.post(iron, 0, 5.33 + i * 0.85, 0, 3.78, 0.13, 3.78)
-      k.cone(sea, 0, 8.75, 0, 4.37, 1.62, 4.37)
+      k.model('tower', brick, 0, 5.24)
+      k.model('crown', sea, 0, 7.93)
     }
   }
   return k

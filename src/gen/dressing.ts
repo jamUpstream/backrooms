@@ -3,23 +3,9 @@ import { M, hash, random, type Room } from './types'
 import { builder } from './build'
 
 export function keys(r: Room, x: number, y: number, z: number, w: number, d: number, tone: number) {
-  const { part } = builder(r)
-  for (let j = 0; j < 5; j++) {
-    for (let i = 0; i < 16;) {
-      const span = j === 4 && i === 3 ? 6 : i === 14 && j % 2 ? 2 : 1
-      part(
-        x + w * ((i + span * 0.5) / 16 - 0.5),
-        y,
-        z + ((j - 2) * d) / 5,
-        (w * span) / 16 - 0.003,
-        0.016,
-        d / 5 - 0.004,
-        i >= 13 ? tone - 0x101010 : tone,
-        M.Plastic,
-      ).profile = 'cap'
-      i += span
-    }
-  }
+  const caps = builder(r).part(x, y, z, w, 0.016, d, tone, M.Plastic)
+  caps.profile = 'keyBank'
+  return caps
 }
 
 // The fitting stream never consumes a layout draw.
@@ -33,7 +19,7 @@ export function dress(r: Room, seed: number, reserved: boolean) {
     for (const b of r.boxes.slice()) {
       if (b.color !== 0xb8b4a9) continue
       const { x, z } = b,
-        face = z % 5.6 < 3.2 ? 1 : -1
+        face = Math.cos(b.a)
       const dx = rnd() < 0.5 ? 0.68 : -0.72
       for (let j = 0; j < 3; j++) {
         part(
@@ -50,28 +36,24 @@ export function dress(r: Room, seed: number, reserved: boolean) {
           rnd() * 0.35,
         )
       }
-      const mx = x + 0.375
-      part(mx, 0.798, z + 0.21 * face, 0.075, 0.04, 0.109, dark, M.Plastic).profile = 'padded'
-      tube(mx, 0.819, z + 0.19 * face, 0.021, 0.012, 0x666661, 'x')
-      for (let j = 0; j < 8; j++)
-        tube(
-          mx + 0.024 * Math.sin(j * 0.74),
-          0.79,
-          z + (0.147 - j * 0.06) * face,
-          0.004,
-          0.067,
-          dark,
-        ).a = 0.28 * Math.cos(j * 0.74)
-      if (rnd() < 0.53) {
-        tube(x - dx, 0.843, z, 0.089, 0.124, 0xebdcb0, 'y', M.Plastic).profile = 'vessel'
-        tube(x - dx, 0.899, z, 0.079, 0.003, 0x41261b, 'y')
-      }
-      for (const side of [-1, 1])
-        for (let j = 0; j < 3; j++) {
-          const p = x + side * 0.96
-          part(p, 0.128 + j * 0.236, z + face * 0.33, 0.309, 0.218, 0.014, 0x747572)
-          part(p, 0.178 + j * 0.236, z + face * 0.348, 0.106, 0.021, 0.029, dark)
-        }
+      const mx = x + 0.344 * face
+      part(
+        mx,
+        0.805,
+        z + 0.215 * face,
+        0.074,
+        0.041,
+        0.121,
+        dark,
+        M.Plastic,
+        false,
+        true,
+        b.a,
+      ).profile = 'mouse'
+      part(x, 0.787, z - 0.141 * face, 1, 1, 1, dark, M.Plastic, false, true, b.a).profile = 'lead'
+      if (rnd() < 0.53)
+        part(x - dx, 0.844, z, 0.16, 0.122, 0.09, 0xebdcb0, M.Plastic, false, true, b.a).profile =
+          'chinaMug'
     }
   }
   if (reserved) return
@@ -96,29 +78,7 @@ export function dress(r: Room, seed: number, reserved: boolean) {
       'wallSwitch'
   }
   if (l === 1 && rnd() < 0.29) {
-    for (const s of [-1, 1]) {
-      const a = x + s * 0.263
-      tube(a, 0.612, 0.388, 0.046, 1.268, steel, 'y')
-      tube(a, 1.386, 0.166, 0.044, 0.133, steel)
-      tube(a, 1.386, 0.122, 0.122, 0.032, steel)
-      for (let j = 0; j < 8; j++) {
-        const angle = ((j + 0.5) * Math.PI) / 16
-        tube(
-          a,
-          1.227 + Math.cos(angle) * 0.159,
-          0.229 + Math.sin(angle) * 0.159,
-          0.046,
-          0.036,
-          steel,
-        ).pitch = angle
-      }
-      tube(a, 0.254, 0.229, 0.036, 0.312, steel)
-    }
-    for (let j = 0; j < 4; j++) {
-      part(x, 0.134 + 0.28 * j, 0.39, 0.497, 0.036, 0.119, steel)
-      for (const dz of [-0.028, 0, 0.028])
-        part(x, 0.155 + 0.28 * j, 0.39 + dz, 0.42, 0.008, 0.012, dark)
-    }
+    part(x, 0.7235, 0, 0.575, 1.447, 0.449, steel).profile = 'bathSteps'
     r.solids.push({ x, z: 0.27, w: 0.575, d: 0.353, h: 1.41, a: 0 })
   }
   if (l === 3) {

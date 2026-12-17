@@ -73,6 +73,43 @@ import fireBottle from './models/FE-16.bin?url&inline'
 import hoseReel from './models/FE-71.bin?url&inline'
 import alarmBox from './models/FE-11.bin?url&inline'
 import bulkheadLamp from './models/FE-42.bin?url&inline'
+import linenCart from './models/JN-98.bin?url&inline'
+import wringer from './models/JN-62.bin?url&inline'
+import wetSign from './models/JN-64.bin?url&inline'
+import pedalBin from './models/JN-54.bin?url&inline'
+import lcdScreen from './models/OF-64.bin?url&inline'
+import keyBank from './models/OF-46.bin?url&inline'
+import archiveDesk from './models/OF-98.bin?url&inline'
+import conferenceTable from './models/OF-50.bin?url&inline'
+import dryBoard from './models/OF-26.bin?url&inline'
+import blindFrame from './models/OF-27.bin?url&inline'
+import phoneStand from './models/OF-13.bin?url&inline'
+import boundVolume from './models/OF-20.bin?url&inline'
+import chinaMug from './models/OF-12.bin?url&inline'
+import foldingTable from './models/BN-23.bin?url&inline'
+import sidePlate from './models/BN-25.bin?url&inline'
+import waxCup from './models/BN-08.bin?url&inline'
+import latexBalloon from './models/BN-47.bin?url&inline'
+import dinerStool from './models/BN-10.bin?url&inline'
+import strawCup from './models/BN-11.bin?url&inline'
+import cakeTray from './models/BN-18.bin?url&inline'
+import waxCandle from './models/BN-21.bin?url&inline'
+import suiteDoor from './models/FR-101.bin?url&inline'
+import decoSconce from './models/FR-42.bin?url&inline'
+import streetlight from './models/FR-51.bin?url&inline'
+import shopEntry from './models/FR-22.bin?url&inline'
+import reflector from './models/FR-52.bin?url&inline'
+import laneSignal from './models/FR-63.bin?url&inline'
+import tunnelLamp from './models/FR-56.bin?url&inline'
+import pressureTank from './models/PL-19.bin?url&inline'
+import bathSteps from './models/PL-14.bin?url&inline'
+import endTable from './models/PL-61.bin?url&inline'
+import tvCabinet from './models/PL-58.bin?url&inline'
+import signRails from './models/PL-11.bin?url&inline'
+import readingPendant from './models/PL-51.bin?url&inline'
+import indexDrawer from './models/PL-38.bin?url&inline'
+import archiveTote from './models/PL-89.bin?url&inline'
+import counterTray from './models/BN-89.bin?url&inline'
 import redLantern from './models/FE-65.bin?url&inline'
 import returnVent from './models/CL-59.bin?url&inline'
 import stairLamp from './models/ST-72.bin?url&inline'
@@ -179,6 +216,43 @@ function onWall(url: string, w: number, h: number, d: number) {
 }
 
 export const furnishings = {
+  counterTray: template(counterTray, 0.7, 0.11, 0.89),
+  pressureTank: template(pressureTank, 1.337, 1.91, 1.337),
+  bathSteps: template(bathSteps, 0.575, 1.447, 0.449),
+  endTable: template(endTable, 0.609, 0.45, 0.609),
+  tvCabinet: template(tvCabinet, 1.407, 0.586, 0.674),
+  signRails: template(signRails, 1.12, 0.59, 0.029, 0),
+  readingPendant: template(readingPendant, 0.51, 0.408, 0.51, 0),
+  indexDrawer: template(indexDrawer, 0.744, 0.305, 0.059, 0),
+  archiveTote: template(archiveTote, 0.52, 0.358, 0.52),
+  suiteDoor: template(suiteDoor, 1.214, 2.232, 0.18),
+  decoSconce: template(decoSconce, 0.303, 0.436, 0.48, 0),
+  streetlight: template(streetlight, 0.156, 2.54, 0.8),
+  shopEntry: template(shopEntry, 0.8, 2.17, 0.28),
+  reflector: template(reflector, 0.774, 0.492, 0.774),
+  laneSignal: template(laneSignal, 0.61, 0.63, 0.207, 0),
+  tunnelLamp: template(tunnelLamp, 0.249, 0.115, 0.565, 0),
+  foldingTable: template(foldingTable, 2.34, 0.7645, 1.05),
+  sidePlate: template(sidePlate, 0.252, 0.024, 0.252),
+  waxCup: template(waxCup, 0.082, 0.12, 0.082),
+  latexBalloon: template(latexBalloon, 0.377, 0.467, 0.377),
+  dinerStool: template(dinerStool, 0.502, 1.038, 0.502),
+  strawCup: template(strawCup, 0.112, 0.24, 0.112),
+  cakeTray: template(cakeTray, 0.366, 0.025, 0.366),
+  waxCandle: template(waxCandle, 0.011, 0.093, 0.011),
+  lcdScreen: template(lcdScreen, 0.64, 0.56, 0.23),
+  keyBank: template(keyBank, 0.448, 0.016, 0.159, 0),
+  archiveDesk: template(archiveDesk, 2.18, 0.8125, 0.92),
+  conferenceTable: template(conferenceTable, 1.43, 0.7745, 5.06),
+  dryBoard: template(dryBoard, 2.64, 1.37, 0.079, 0),
+  blindFrame: template(blindFrame, 2.656, 1.972, 0.11, 0),
+  phoneStand: template(phoneStand, 0.411, 1.1425, 0.373),
+  boundVolume: template(boundVolume, 0.184, 0.25, 0.13),
+  chinaMug: template(chinaMug, 0.16, 0.122, 0.09),
+  linenCart: template(linenCart, 0.99, 1, 0.5),
+  wringer: template(wringer, 0.44, 1.232, 0.375),
+  wetSign: template(wetSign, 0.3, 0.625, 0.37),
+  pedalBin: template(pedalBin, 0.36, 0.524, 0.36),
   fireBottle: onWall(fireBottle, 0.284, 0.624, 0.19),
   hoseReel: onWall(hoseReel, 0.67, 0.79, 0.202),
   alarmBox: onWall(alarmBox, 0.226, 0.806, 0.122),

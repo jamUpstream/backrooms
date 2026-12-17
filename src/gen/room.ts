@@ -1,3 +1,4 @@
+import { custodial } from './custodial'
 import { emergencyEquipment } from './emergency'
 import { grille, housing } from './ceiling'
 import { reservedExit } from './exitSites'
@@ -493,25 +494,14 @@ export function room(root: number, cx = 0, cz = 0, level: Level = 0, storey = 0)
           part(x + dx, 0.3625, z - 0.8, 0.32, 0.725, 0.73, 0x878884, M.Metal),
         )
         for (const b of pedestals) b.profile = 'pedestal'
-        part(x, 0.798, z - 0.96, 0.32, 0.031, 0.23, 0x282727)
-        part(x, 0.896, z - 0.99, 0.064, 0.2, 0.072, 0x1e1e21)
-        part(x, 1.154, z - 0.936, 0.64, 0.38, 0.064, 0x1e2020)
-        for (const side of [-1, 1]) {
-          part(x + side * 0.273, 1.16, z - 0.975, 0.044, 0.31, 0.017, 0x3e3f40, M.Plastic)
-        }
-        part(x + 0.273, 0.973, z - 0.899, 0.024, 0.009, 0.008, 0x967862)
-        part(x, 1.162, z - 0.902, 0.595, 0.331, 0.006, 0x070d12, M.Metal)
-        for (let i = 0; i < 6; i++)
-          part(x + 0.126 + 0.019 * i, 0.974, z - 0.902, 0.013, 0.006, 0.007, 0x606566)
-        for (let i = -10; i <= 10; i++)
-          part(x + i * 0.019, 1.25, z - 0.97, 0.008, 0.086, 0.005, 0x101010)
-        part(x, 1.17, z - 0.976, 0.188, 0.09, 0.008, 0x464548)
-        part(x, 0.785, z - 0.73, 0.011, 0.004, 0.242, 0x1b1b1b)
+        const monitor = part(x, 1.063, z - 0.936, 0.64, 0.56, 0.23, 0x202022)
+        monitor.profile = 'lcdScreen'
+        part(x, 0.785, z - 0.73, 0.011, 0.004, 0.29, 0x1b1b1b)
         part(x, 0.808, z - 0.509, 0.451, 0.041, 0.161, 0x262629)
-        keys(r, x, 0.833, z - 0.509, 0.42, 0.146, 0x555554)
+        const caps = keys(r, x, 0.833, z - 0.509, 0.42, 0.146, 0x555554)
         if (hash(seed ^ 933, cx * 10 + Math.floor(x), cz * 10 + Math.floor(z)) & 1) {
           opening.deskFront = -1
-          desk.a = Math.PI
+          desk.a = monitor.a = caps.a = Math.PI
           for (const b of pedestals) b.a = Math.PI
           for (const b of new Set([...r.boxes.slice(first), ...r.solids.slice(firstSolid)]))
             b.z = 2 * z - b.z
@@ -556,13 +546,7 @@ export function room(root: number, cx = 0, cz = 0, level: Level = 0, storey = 0)
       const x = 1,
         z = 1
       r.solids.push({ x, z, w: 0.5, d: 0.53, h: 0.9, a: 0 })
-      for (const dx of [-0.204, 0.204])
-        for (const dz of [-0.2, 0.2])
-          part(x + dx, 0.21, z + dz, 0.024, 0.42, 0.024, 0x99958a, M.Metal)
-      part(x, 0.451, z, 0.48, 0.08, 0.48, 0x79472a, M.Fabric)
-      for (const dx of [-0.204, 0.204])
-        part(x + dx, 0.61, z - 0.205, 0.024, 0.38, 0.024, 0x898579, M.Metal)
-      part(x, 0.791, z - 0.206, 0.48, 0.225, 0.06, 0x79472a, M.Fabric)
+      part(x, 0.452, z, 0.492, 0.904, 0.5, 0x79472a, M.Fabric).profile = 'visitorSeat'
     }
     const spaced = rng() < 0.5
     for (let j = 0; j < 3; j++)
@@ -656,8 +640,10 @@ export function room(root: number, cx = 0, cz = 0, level: Level = 0, storey = 0)
     level !== 4 &&
     level !== 9 &&
     level !== 10
-  )
+  ) {
     emergencyEquipment(r, seed)
+    custodial(r, seed)
+  }
   if (pool) basin(r, root)
   for (const b of new Set([...r.boxes, ...r.solids, ...r.lamps, ...r.cuts])) {
     b.x += cx * SIZE

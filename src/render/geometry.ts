@@ -211,6 +211,15 @@ export function meshRoom(room: Room, near: Room[]): Batch {
         b.profile === 'gateArm' ||
         b.profile === 'bollard' ||
         b.profile === 'switchboard' ||
+        b.profile === 'tvCabinet' ||
+        b.profile === 'endTable' ||
+        b.profile === 'archiveDesk' ||
+        b.profile === 'conferenceTable' ||
+        b.profile === 'foldingTable' ||
+        b.profile === 'linenCart' ||
+        b.profile === 'wringer' ||
+        b.profile === 'wetSign' ||
+        b.profile === 'pedalBin' ||
         b.profile === 'hotelDesk' ||
         b.profile === 'typingDesk' ||
         b.profile === 'cubicleTop' ||

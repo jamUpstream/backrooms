@@ -122,27 +122,13 @@ export function village(plan: Pick<Plan, 'core'>, castle = false) {
     }
     k.move(x, o.y, z)
     if (kind === 'lamp') {
-      k.post(iron, 0, 0.21, 0, 0.47, 0.43, 0.47)
-      k.post(iron, 0, 1.52, 0, 0.123, 2.68, 0.123)
-      for (const y of [0.48, 2.55, 2.72, 3.26])
-        k.post(iron, 0, y, 0, y < 2 ? 0.26 : 0.528, 0.095, y < 2 ? 0.26 : 0.528)
-      k.ball(0xffc35a, 0, 3, 0, 0.43, 0.64, 0.43, 0, 0, 0, 1)
-      for (let a = 0; a < 4; a++)
-        k.post(iron, 0.19 * Math.sin(a * 1.571), 3, 0.19 * Math.cos(a * 1.571), 0.029, 0.6, 0.029)
+      k.model('lamp', iron)
+      k.ball(0xffc35a, 0, 3, 0, 0.4, 0.64, 0.4, 0, 0, 0, 1)
       k.cone(iron, 0, 3.45, 0, 0.73, 0.36, 0.73)
       k.ball(gold, 0, 3.65, 0, 0.11, 0.16, 0.11)
     }
     if (kind === 'fountain') {
-      for (const [y, a, c] of [
-        [0.27, 3.13, 0x967f6a],
-        [0.54, 3.25, ivory],
-        [0.63, 2.97, sea],
-        [0.96, 0.44, ivory],
-        [1.29, 1.51, ivory],
-        [1.39, 1.3, sea],
-        [1.55, 0.23, gold],
-      ])
-        k.post(c, 0, y, 0, a, y === 0.27 || y === 0.96 ? 0.56 : 0.17, a)
+      k.model('fountain', ivory)
       k.ball(gold, 0, 1.84, 0, 0.47, 0.51, 0.47)
       for (let i = 0; i < 12; i++)
         for (let j = 0; j < 9; j++) {
@@ -261,19 +247,13 @@ export function village(plan: Pick<Plan, 'core'>, castle = false) {
       }
     }
     if (kind === 'model') {
-      for (const s of [-1, 1])
-        for (const a of [-1, 1]) k.box(iron, 2 * s, 0.54, a, 0.17, 1.08, 0.17)
-      k.soft(0xc38543, 0, 1.04, 0, w, 0.18, d)
+      k.model('modelTable', ivory)
       for (const s of [-1, 1])
         for (let i = 0; i < 6; i++) {
           const dx = (i - 2.5) * 0.693,
             hh = 0.35 + r() * 0.51
-          k.soft(paints[i], dx, 1.13 + hh * 0.5, s * 0.73, 0.57, hh, 0.66)
-          k.box(iron, dx, 1.28, s * 0.73 + 0.337, 0.161, 0.3, 0.031)
-          for (const a of [-1, 1])
-            k.box(ivory, dx + a * 0.16, 1.13 + hh * 0.71, s * 0.73 + 0.34, 0.124, 0.13, 0.026)
+          k.model('dollhouse', paints[i], dx, 1.13, s * 0.73, 1, hh / 0.55, 1)
           k.box(iron, dx, 1.42, s * 0.155, 0.171, 0.046, 0.172)
-          k.cone(iron, dx, 1.36 + hh, s * 0.73, 0.88, 0.47, 0.89)
           k.bead(ivory, dx, 1.45, s * 0.155, 0.132, 0.156, 0.134)
           k.post(sea, dx, 1.25, s * 0.155, 0.15, 0.23, 0.15)
           if (s === 1) {
@@ -283,68 +263,7 @@ export function village(plan: Pick<Plan, 'core'>, castle = false) {
           }
         }
     }
-    if (kind === 'camera') {
-      for (let i = 0; i < 3; i++)
-        k.post(
-          iron,
-          0.346 * Math.sin(i * 2.094),
-          0.65,
-          0.346 * Math.cos(i * 2.094),
-          0.11,
-          1.5,
-          0.11,
-          0.48 * Math.sin(i * 2.094),
-          -0.48 * Math.cos(i * 2.094),
-        )
-      k.soft(iron, 0, 1.58, 0, 0.52, 0.77, 1.05)
-      // Painted pressed-metal flanges sandwich the dark coils of film.
-      const black = 0x17141a,
-        brass = 0xb98648
-      k.post(brass, 0, 1.208, 0, 0.48, 0.09, 0.48)
-      for (const a of [-1, 1]) {
-        const z = a * 0.445
-        k.post(black, 0, 2.31, z, 0.772, 0.328, 0.772, Math.PI / 2)
-        for (const s of [-1, 1]) {
-          k.post(0x4e5252, s * 0.18, 2.31, z, 0.862, 0.04, 0.862, Math.PI / 2)
-          k.post(0x82796b, s * 0.204, 2.31, z, 0.797, 0.014, 0.797, Math.PI / 2)
-          for (let j = 0; j < 6; j++) {
-            const t = (j * Math.PI) / 3 + a * 0.22
-            k.post(
-              black,
-              s * 0.214,
-              2.31 + 0.265 * Math.sin(t),
-              z + 0.265 * Math.cos(t),
-              0.181,
-              0.014,
-              0.181,
-              Math.PI / 2,
-            )
-          }
-          k.post(iron, s * 0.224, 2.31, z, 0.224, 0.062, 0.224, Math.PI / 2)
-          k.post(gold, s * 0.268, 2.31, z, 0.117, 0.048, 0.117, Math.PI / 2)
-        }
-        k.soft(black, a * 0.265, 1.585, 0, 0.042, 0.566, 0.88)
-        k.soft(0x514941, a * 0.285, 1.585, 0, 0.026, 0.512, 0.814)
-        for (let j = 0; j < 5; j++)
-          k.box(black, a * 0.302, 1.694 - j * 0.058, -0.218, 0.012, 0.024, 0.221)
-        k.post(brass, a * 0.304, 1.592, 0.164, 0.194, 0.062, 0.194, Math.PI / 2)
-        k.post(black, a * 0.35, 1.592, 0.164, 0.125, 0.079, 0.125, Math.PI / 2)
-      }
-      k.soft(iron, 0.397, 1.47, 0.164, 0.036, 0.32, 0.052)
-      k.post(brass, 0.472, 1.334, 0.164, 0.078, 0.19, 0.078, Math.PI / 2)
-      for (const [z, dia, len, c] of [
-        [-0.67, 0.41, 0.43, iron],
-        [-0.56, 0.462, 0.049, brass],
-        [-0.72, 0.435, 0.055, black],
-        [-0.878, 0.5, 0.09, brass],
-        [-0.928, 0.444, 0.041, black],
-        [0.589, 0.194, 0.212, black],
-      ]) {
-        k.post(c, 0, 1.64, z, dia, len, dia, 0, Math.PI / 2)
-      }
-      k.ball(0x325464, 0, 1.64, -0.94, 0.373, 0.373, 0.078)
-      k.ball(ivory, 0.062, 1.709, -0.978, 0.069, 0.041, 0.011)
-    }
+    if (kind === 'camera') k.model('camera', iron)
   }
   // Cards pinned to the walls, bunting and practical footlights.
   if (!castle) return k
@@ -392,9 +311,6 @@ export function village(plan: Pick<Plan, 'core'>, castle = false) {
   for (const s of [-1, 1]) {
     k.box(0x52434a, 8.7 + s * 2.29, 1.48, -63.33, 0.09, 0.77, 0.092)
     k.box(iron, 8.7 + s * 2.29, 1.76, -63.31, 0.25, 0.26, 0.34)
-  }
-  for (let j = 0; j < 3; j++) {
-    k.post(iron, 6.3, 2.266, -57.2 + (j - 1) * 0.42, 0.45, 0.54, 0.45, 1.571)
   }
 
   k.at = 9.17
