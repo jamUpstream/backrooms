@@ -1,3 +1,6 @@
+import { interval, retime } from '../pacing'
+import { creatureRadius } from '../../player/contacts'
+import { RADIUS } from '../../player/player'
 import { drift } from '../smiler/behavior'
 import { pursue } from '../creatures/behavior'
 import { smile, creature, ceiling } from './sites'
@@ -89,7 +92,6 @@ export type Options = {
   creatures?: boolean
 }
 const speed = { rare: 0.8, normal: 1, relentless: 1.18, off: 0 }
-const period = { rare: 41, normal: 21, relentless: 10, off: Infinity }
 export function attention(f: Field, p: Observer, e: Appearance) {
   const k = e.species,
     s = e.scale,
@@ -137,7 +139,17 @@ export class Family {
   private nextNew = 12
   private newSerial = 0
   private field?: Field
+  private mode: Mode = 'normal'
+  private pace(mode: Mode) {
+    if (this.mode === mode) return
+    const adjust = (due: number) => retime(due, this.time, this.mode, mode)
+    this.next = adjust(this.next)
+    this.hostileAt = adjust(this.hostileAt)
+    this.nextNew = adjust(this.nextNew)
+    this.mode = mode
+  }
   reset() {
+    this.mode = 'normal'
     this.list.length = 0
     this.director.reset()
     this.nextNew = 12
@@ -152,6 +164,7 @@ export class Family {
       this.reset()
       return
     }
+    this.pace(o.mode)
     this.list = this.list.filter((e) => enabled(e.species, o))
     if (this.director.owner && !this.list.includes(this.director.owner)) this.director.reset()
   }
@@ -194,7 +207,7 @@ export class Family {
         !this.list.some((e) => e.species === k),
     )
     const e = choices.length ? this.spawn(f, p, choices[id % choices.length], id) : undefined
-    this.nextNew = this.time + (e ? period[o.mode] * (e.enemy ? 1.85 : 1.1) : 4.2)
+    this.nextNew = this.time + interval[o.mode] * (e ? 21 * (e.enemy ? 1.85 : 1.1) : 4.2)
   }
   private schedule(f: Field, p: Observer, o: Options, mercy: boolean) {
     const { level, storey, seed } = f.nav.space
@@ -218,8 +231,8 @@ export class Family {
     }
     const k = pool[id % pool.length]
     const e = this.list.some((a) => a.species === k) ? undefined : this.spawn(f, p, k, id)
-    const delay = e ? period[o.mode] * (0.77 + (id % 51) * 0.01) : 2.7
-    if (hard) this.hostileAt = this.time + (e ? delay * 2.8 : 7)
+    const delay = interval[o.mode] * (e ? 21 * (0.77 + (id % 51) * 0.01) : 2.7)
+    if (hard) this.hostileAt = this.time + (e ? delay * 2.8 : 7 * interval[o.mode])
     else this.next = this.time + delay
   }
   private visitor(e: Appearance, f: Field, dt: number, d: number, direct: boolean, emit: Emit) {
@@ -351,7 +364,10 @@ export class Family {
         e.repath = 0.6
         e.path = n.route(e, p, e.form.radius, 680, e.form.height)
       }
-      let left = Math.min(travel, d - (reach - 0.25))
+      let left = Math.min(
+        travel,
+        d - (skip ? Math.max(reach - 0.25, creatureRadius(e) + RADIUS) : reach - 0.25),
+      )
       for (let i = 0; i < 24 && left > 1e-5 && e.path.length; i++) {
         const target = e.path[0],
           len = distance(e, target),
@@ -377,11 +393,15 @@ export class Family {
     return e.lock > 0.66
   }
   update(f: Field, p: Observer, dt: number, o: Options, mercy: boolean, emit: Emit) {
-    if (o.mode === 'off') return
+    if (o.mode === 'off') {
+      if (this.field || this.list.length) this.reset()
+      return
+    }
     if (this.field?.nav !== f.nav) {
       this.reset()
       this.field = f
     }
+    this.pace(o.mode)
     this.time += dt
     this.director.advance(dt, this.list)
     if (!p.hidden) {

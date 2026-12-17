@@ -118,6 +118,10 @@ The wire creature formerly called the Spindle appears as **Bacteria**. The under
 
 A falling tone, a breath or a dry scrape can give away a hiding place. Use **Esc > Encounters** to set **Entities** to Off, Rare, Normal or Relentless. **Hostile** controls both generations of threats, including Motion's night hunters. **Peekers** controls the seven new harmless sightings. **Passive sightings** still controls the older visitors. **Glitch effects** switches off the image breakup and optional signal noise. The Skipper keeps its audible warning and movement timing.
 
+Rare uses 2.4 times the Normal encounter cooldowns. Relentless uses 0.48 times the Normal cooldowns. Changing the setting rescales the remaining wait, including first sightings and retries. The original hunter group allows 1, 2 or 3 simultaneous threats respectively in Rare, Normal and Relentless. Other groups have separate limits. Water creatures can occupy up to 1, 3 or 5 new pools per search. Grace periods, escape checks, and the minimum hostile spawn distance still apply.
+
+Solid bodies stop movement at their torso, with room to slide around or back away. Height matters for ceiling creatures and swimming. Peeks, sound-only encounters, shadows and invisible effects leave the path open. Held developer previews of physical actors stay put at contact. Run `node qa/contacts.mjs` with Chrome installed to check live mode changes, forward movement into a held Watcher and removal with Off in a separate local test build.
+
 | Encounter | What to watch for |
 | --- | --- |
 | The Leaning One | A blank face and long arms at the far end of a corridor. Walking toward it or watching it for about three seconds ends the sighting. It disappears by 12 m. |

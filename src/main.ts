@@ -85,6 +85,7 @@ import { emptyBook, safe, type Run, type Task } from './save/schema'
 import { focusDoor, type DoorSound } from './player/doors'
 import { Deltas, address } from './save/deltas'
 import { ArchiveMenu, picture } from './ui/menus/archive'
+import { Contacts } from './player/contacts'
 import { Player, resolve } from './player/player'
 import { Traversal, eye, opening } from './player/travel'
 import { input } from './player/input'
@@ -274,6 +275,7 @@ async function init() {
         x: player.x,
         z: player.z,
         camera: pose,
+        contacts: player.contacts,
         eye: pose.y,
         yaw: pose.yaw,
         pitch: pose.pitch,
@@ -316,6 +318,34 @@ async function init() {
         smile?: boolean
       }
     | undefined
+  const contacts = new Contacts()
+  function playerContacts() {
+    player.contacts = undefined
+    if (encounters.mode === 'off' || cover.active) return
+    const near = (q: { x: number; z: number }) =>
+      Math.abs(q.x - player.x) < 4 && Math.abs(q.z - player.z) < 4
+    if (inMotion && motion) {
+      if (motion.ascent.mounted || motion.ascent.floating) return
+      const ground = motion.ascent.height(player.x, player.z)
+      contacts.reset(ground, ground + player.height + 0.1)
+      for (const h of motion.company.hunters) {
+        if (!near(h)) continue
+        const y = motion.ascent.height(h.x, h.z)
+        contacts.add(h, 0.37, y, y + 2)
+      }
+    } else {
+      if (travel.active) return
+      const ground = encounters.nav.ground(player)
+      const y = swim.y
+      if (swim.active && y !== undefined) contacts.reset(y - 0.61, y + 0.12)
+      else contacts.reset(ground, ground + player.height + 0.1)
+      for (const e of encounters.list)
+        if (near(e)) contacts.actor(e, encounters.nav.ground(e))
+      for (const e of tide.list) if (near(e)) contacts.aquatic(e)
+    }
+    for (const e of family.list) if (near(e)) contacts.appearance(e)
+    player.contacts = contacts
+  }
   function settings(mode: Parameters<Encounters['configure']>[0], visitors: boolean) {
     encounters.hostileEnabled = options().hostile
     encounters.configure(mode, visitors)
@@ -2366,6 +2396,7 @@ async function init() {
         pos.roll = 0
       } else if (inMotion && motion && returnSpot) {
         cameraTrip = undefined
+        playerContacts()
         const route = motion.ascent,
           previous = { x: player.x, z: player.z }
         const tap = player.keys.has('Space')
@@ -2510,6 +2541,7 @@ async function init() {
         })
         if (eventFlood) floodCue(eventFlood)
         if (cover.active && world.water.sample(px, pz).top > 0.76) cover.forceExit()
+        playerContacts()
         const walkable = world.solids.filter((b) => !b.fatal && !b.plunge)
         const swimming =
           !travel.active &&
@@ -2803,6 +2835,7 @@ async function init() {
                   x: player.x,
                   z: player.z,
                   camera: pose,
+                  contacts: player.contacts,
                   eye: pose.y,
                   yaw: pose.yaw,
                   pitch: pose.pitch,

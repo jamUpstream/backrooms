@@ -1,3 +1,4 @@
+import { approaches, creatureRadius } from '../../player/contacts'
 import { heading, point, distance } from '../../ai/navigation'
 import { ceiling, darkEnough, floor, type Field } from '../peekers/sites'
 import type { Appearance, Emit } from '../peekers/family'
@@ -144,6 +145,8 @@ export function pursue(
       len = Math.min(dt * rate, distance(e, target))
     const q = point(e, yaw, len)
     if (
+      (!p.contacts?.overlaps((e.roof ?? e.site.y + h) - h, e.roof ?? e.site.y + h) ||
+        !approaches(e, q, p, creatureRadius(e))) &&
       n.fits(e, q, r, floor(f, q) + h) &&
       (!suspended || (darkEnough(f, q) && ceiling(f, q, s) === e.roof))
     ) {

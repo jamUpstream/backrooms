@@ -90,7 +90,11 @@ export class Swim {
       n.ceiling - 0.16,
       Math.max(n.floor + 0.26, Math.min(Math.max(this.y, rest), this.y + this.vy * dt)),
     )
-    if (!n.w || clearWater(n.w, p.x, nextY, p.z)) this.y = nextY
+    if (
+      (!n.w || clearWater(n.w, p.x, nextY, p.z)) &&
+      (p.contacts?.vertical(p, this.y, nextY) ?? true)
+    )
+      this.y = nextY
     else this.vy = 0
     this.diving = this.y < n.top + (this.diving ? 0.045 : -0.045)
     const w = n.w

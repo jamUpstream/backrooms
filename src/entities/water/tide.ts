@@ -1,3 +1,4 @@
+import { RADIUS } from '../../player/player'
 import type { Mode, State } from '../encounters'
 import { hash } from '../../gen/types'
 import { shallowDrain, inside, roof, type Waters, type Well } from '../../water/volumes'
@@ -81,6 +82,7 @@ export class Tide {
   list: Aquatic[] = []
   pull = { x: 0, z: 0 }
   next = 0
+  private mode: Mode = 'off'
   get chasing() {
     return this.list.some((e) => e.enemy && !e.preview && e.state === 'chase')
   }
@@ -98,21 +100,32 @@ export class Tide {
   ) {
     this.pull = { x: 0, z: 0 }
     if (mode === 'off') {
+      this.mode = mode
       this.list = []
       return
     }
+    if (this.mode !== mode) this.next = 0
+    this.mode = mode
     this.next -= dt
     if (this.next <= 0 && this.list.length < 5) {
       this.next = mode === 'rare' ? 9 : mode === 'normal' ? 3 : 1
+      let budget = mode === 'rare' ? 1 : mode === 'normal' ? 3 : 5
       const i = Math.floor(p.x / 12),
         j = Math.floor(p.z / 12)
       for (let a = -3; a <= 3; a++)
         for (let b = -3; b <= 3; b++) {
           const w = water.at((i + a) * 12 + 6, (j + b) * 12 + 6)
-          if (!w || this.list.length >= 5 || this.list.some((e) => e.home === w)) continue
+          if (!w || budget <= 0 || this.list.length >= 5 || this.list.some((e) => e.home === w))
+            continue
           const e = candidate(w)
-          if (legal(e, p, mercy) && (!e.enemy || hostile) && Math.hypot(e.x - p.x, e.z - p.z) < 45)
+          if (
+            legal(e, p, mercy) &&
+            (!e.enemy || hostile) &&
+            Math.hypot(e.x - p.x, e.z - p.z) < 45
+          ) {
             this.list.push(e)
+            budget--
+          }
         }
     }
     for (let i = this.list.length - 1; i >= 0; i--) {
@@ -206,8 +219,12 @@ export class Tide {
         const ty = (hunting ? p.y - 0.26 : -0.74) - e.y,
           v = speed / Math.max(speed, 0.01, Math.hypot(tx, tz, ty))
         e.yaw = Math.atan2(tx, tz)
-        const u = clamp(e.x + tx * v, w.x - 3.55, w.x + 3.55),
-          b = clamp(e.z + tz * v, w.z - 3.55, w.z + (Math.abs(u - w.x) < 1.36 ? 4.71 : 3.55))
+        // Leave room for the head extending ahead of the swimmer's root.
+        const advance = hunting
+          ? Math.min(v, Math.max(0, d - 0.87 * e.scale - RADIUS) / Math.max(d, 0.01))
+          : v
+        const u = clamp(e.x + tx * advance, w.x - 3.55, w.x + 3.55),
+          b = clamp(e.z + tz * advance, w.z - 3.55, w.z + (Math.abs(u - w.x) < 1.36 ? 4.71 : 3.55))
         const bed = water.sample(u, b, e.y, 1.05)
         if (bed.ceiling === Infinity && (e.y > bed.floor + 0.46 || ramp)) {
           e.x = u

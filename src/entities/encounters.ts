@@ -1,3 +1,5 @@
+import { interval, retime } from './pacing'
+import { bodyRadius, approaches, type Contacts } from '../player/contacts'
 import type { Variant } from './variants'
 import { LockerVisits } from '../props/lockers/visit'
 import { attach, ceilingEdge, poolMovement } from '../ai/poolListener'
@@ -47,6 +49,7 @@ export type Observer = Point & {
   moving?: boolean
   hidden: boolean
   camera?: Point
+  contacts?: Contacts
 }
 export const aggressive = (kind: Kind) => hostile.some((k) => k === kind)
 export function sees(
@@ -78,9 +81,9 @@ export function sees(
   )
 }
 const profiles = {
-  rare: { speed: 0.81, ear: 0.79, period: 87, limit: 1 },
-  normal: { speed: 1, ear: 1, period: 48, limit: 2 },
-  relentless: { speed: 1.17, ear: 1.32, period: 22, limit: 3 },
+  rare: { speed: 0.81, ear: 0.79, limit: 1 },
+  normal: { speed: 1, ear: 1, limit: 2 },
+  relentless: { speed: 1.17, ear: 1.32, limit: 3 },
 }
 export class Entity {
   state: State
@@ -269,9 +272,28 @@ export class Encounters {
     public visitors = true,
   ) {
     this.nav = new Navigation(space)
+    this.startSchedule(14)
+  }
+  private startSchedule(first: number) {
+    const rate = interval[this.mode]
+    this.nextThreat = Math.max(this.grace + 1.1, this.time + first * rate)
+    this.nextVisitor = this.time + 6 * rate
+    this.nextWitness = this.time + 11 * rate
   }
   configure(mode: Mode, visitors: boolean) {
+    const previous = this.mode
     this.mode = mode
+    if (previous !== mode && mode !== 'off') {
+      this.warning = 0
+      if (previous === 'off') this.startSchedule(14)
+      else {
+        const adjust = (due: number) => retime(due, this.time, previous, mode)
+        if (!this.follow)
+          this.nextThreat = Math.max(this.grace + 1.1, this.time + 1.1, adjust(this.nextThreat))
+        this.nextVisitor = adjust(this.nextVisitor)
+        this.nextWitness = adjust(this.nextWitness)
+      }
+    }
     this.visitors = visitors
     if (mode === 'off' || !this.hostileEnabled) this.visits = new LockerVisits()
     if (!this.hostileEnabled) {
@@ -304,9 +326,8 @@ export class Encounters {
     this.nav.space = space
     this.time = 0
     this.grace = mercy ? 30 : 9
-    this.nextThreat = mercy ? 33 : this.follow ? 10 : 16
-    this.nextVisitor = 6
-    this.nextWitness = 11
+    this.startSchedule(mercy ? 33 : 16)
+    if (this.follow && !mercy) this.nextThreat = 10
     this.sightings = 0
     this.warning = 0
   }
@@ -316,7 +337,8 @@ export class Encounters {
   }
   private schedule(p: Observer) {
     if (this.mode === 'off') return
-    const tune = profiles[this.mode],
+    const rate = interval[this.mode],
+      tune = profiles[this.mode],
       l = this.space.level
     const enemies = this.list.filter((e) => e.enemy).length
     if (
@@ -355,8 +377,9 @@ export class Encounters {
                     : 'watcher')
         const e = place(this.nav, p, k, this.follow?.seed ?? s)
         this.follow = undefined
-        if (e && !occupied(e, e, this.list)) this.list.push(e)
-        this.nextThreat = this.time + (e ? tune.period * (0.79 + rng() * 0.53) : 6)
+        const placed = e && !occupied(e, e, this.list)
+        if (placed) this.list.push(e)
+        this.nextThreat = this.time + rate * (placed ? 48 * (0.79 + rng() * 0.53) : 6)
       }
     } else this.warning = 0
     if (!this.visitors || this.list.length - enemies >= 3) return
@@ -365,7 +388,7 @@ export class Encounters {
       const id = hash(this.space.seed ^ 0x8eaf, l + 41 * this.space.storey, ++this.sightings)
       const guest = place(this.nav, p, 'witness', id)
       if (guest) this.list.push(guest)
-      this.nextWitness = this.time + (guest ? (this.mode === 'rare' ? 121 : 68) + (id % 42) : 7)
+      this.nextWitness = this.time + rate * (guest ? 68 + (id % 42) : 7)
       if (this.list.length - enemies >= 3) return
     }
     if (this.time < this.nextVisitor) return
@@ -383,11 +406,9 @@ export class Encounters {
         this.list.push(e)
       }
     }
-    this.nextVisitor =
-      this.time +
-      (e ? (this.mode === 'rare' ? 42 : this.mode === 'normal' ? 24 : 16) + (seed % 13) : 4)
+    this.nextVisitor = this.time + rate * (e && this.list.includes(e) ? 24 + (seed % 13) : 4)
   }
-  private walk(e: Entity, dt: number, speed: number) {
+  private walk(e: Entity, p: Observer, dt: number, speed: number) {
     if (!e.target || speed <= 0) return
     const n = this.nav,
       r = e.form.radius
@@ -432,6 +453,16 @@ export class Encounters {
       return
     }
     const next = { x: e.x + ((q.x - e.x) * step) / d, z: e.z + ((q.z - e.z) * step) / d }
+    if (
+      p.contacts &&
+      !e.roof &&
+      e.kind !== 'crawler' &&
+      e.kind !== 'echo' &&
+      approaches(e, next, p, bodyRadius(e))
+    ) {
+      const y = n.ground(e)
+      if (p.contacts.overlaps(y, y + e.form.height)) return
+    }
     if (resolveTraffic(n, e, next, this.list)) return
     if (
       (e.roof && !ceilingEdge(n, e, next, e)) ||
@@ -494,7 +525,7 @@ export class Encounters {
       e.life = Math.min(e.life, e.age + 1.35)
     if (k === 'drifter') e.alpha = Math.min(1, (d - 3) / 4)
     if (e.target) {
-      this.walk(e, dt, k === 'passerby' ? 0.81 : k === 'crawler' ? 0.54 : 0.31)
+      this.walk(e, p, dt, k === 'passerby' ? 0.81 : k === 'crawler' ? 0.54 : 0.31)
       if (distance(e, e.target) < 0.1) {
         if (!e.observed) return false
         if (k === 'passerby' && this.nav.clear(e, point(e, e.yaw, 1.5), radius(k)))
@@ -641,7 +672,7 @@ export class Encounters {
       return false
     }
     if (d > 0.72 || e.state !== 'chase')
-      this.walk(e, dt, speed * tune.speed * (this.space.level === 1 && !e.roof ? 0.42 : 1))
+      this.walk(e, p, dt, speed * tune.speed * (this.space.level === 1 && !e.roof ? 0.42 : 1))
     const vulnerable =
       (!p.hidden || (blind && e.quiet < 0.53)) &&
       !(blind && p.crouch && !p.step && !p.click && e.quiet > 0.145)
@@ -701,7 +732,7 @@ export class Encounters {
         : sees(this.nav, p, e, e.kind)
       e.still = e.observed ? 0 : e.still + dt
       if (e.test === 'hold') {
-        if (!this.nav.tile(e) || d >= 30 || d <= 1.8) this.list.splice(i, 1)
+        if (!this.nav.tile(e) || d >= 30) this.list.splice(i, 1)
         continue
       }
       if (
@@ -715,7 +746,7 @@ export class Encounters {
       }
       if (!e.enemy || e.age < e.lockerGrace) continue
       if (this.visits.active?.actor === e) {
-        const state = this.visits.advance(e, dt, (speed) => this.walk(e, dt, speed))
+        const state = this.visits.advance(e, dt, (speed) => this.walk(e, p, dt, speed))
         if (state === 'vanish') this.list.splice(i, 1)
         continue
       }

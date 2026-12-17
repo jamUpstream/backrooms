@@ -16,7 +16,9 @@ import {
   type Observer,
 } from '../src/entities/encounters'
 import { refuge, shelter } from '../src/ai/refuge'
-import { resolve } from '../src/player/player'
+import { Contacts, bodyRadius, creatureRadius } from '../src/player/contacts'
+import { Family, Appearance } from '../src/entities/peekers/family'
+import { move, RADIUS, resolve } from '../src/player/player'
 function map(seed = 2417, level: Level = 0, n = 3, storey = 0): Space {
   const tiles = new Map<string, Room>()
   for (let z = -n; z <= n; z++)
@@ -448,3 +450,142 @@ it('refuses a blocked view instead of placing a test actor behind the wall', () 
   expect(spawnTest(ai, eye(), 'watcher', 9, true)).toBeUndefined()
   expect(ai.list).toHaveLength(0)
 })
+
+it('stops even long steps at a held Watcher and releases the player on retreat', () => {
+  const ai = arena(),
+    p = { ...eye(), contacts: new Contacts() }
+  const e = new Entity('watcher', { x: p.x, z: p.z - 3 }, 118)
+  e.test = 'hold'
+  ai.list = [e]
+  for (let i = 0; i < 8; i++) {
+    ai.update(p, 0.05)
+    p.contacts.reset(0, 1.8)
+    for (const actor of ai.list) p.contacts.actor(actor, 0)
+    move(p, 0, -7, [], () => true)
+    expect(p.z - e.z).toBeCloseTo(bodyRadius(e) + RADIUS, 5)
+  }
+  move(p, 0, 1, [], () => true)
+  expect(distance(p, e)).toBeGreaterThan(1)
+  ai.configure('off', true)
+  expect(ai.list).toHaveLength(0)
+  p.contacts.reset(0, 1.8)
+  move(p, 0, -4, [], () => true)
+  expect(p.z).toBeLessThan(e.z)
+})
+
+it('keeps a moving attacker solid while allowing the existing capture lock to finish', () => {
+  const ai = arena(),
+    p = eye()
+  p.contacts = new Contacts()
+  p.contacts.reset(0, 1.8)
+  p.yaw = Math.PI
+  const e = new Entity('watcher', { x: p.x, z: p.z - 2 }, 118)
+  ai.list = [e]
+  let caught: Entity | undefined
+  for (let i = 0; i < 180 && !caught; i++) {
+    caught = ai.update(p, 1 / 60)
+    expect(distance(e, p)).toBeGreaterThanOrEqual(RADIUS + bodyRadius(e) - 1e-6)
+  }
+  expect(caught).toBe(e)
+})
+
+it('slides along the body, respects tight walls and lets the player escape an overlap', () => {
+  const p = { x: 0, z: 2, contacts: new Contacts() }
+  p.contacts.reset(0, 1.8)
+  const e = new Appearance('heavy', { x: 0, y: 0, z: 0, yaw: 0 }, 17, 1.6)
+  p.contacts.appearance(e)
+  const wall = { x: 0.45, z: 0, w: 0.2, d: 4, a: 0 }
+  move(p, 0.9, -3, [wall], () => true)
+  expect(p.x).toBeLessThanOrEqual(0.35 - RADIUS + 0.001)
+  expect(p.z).toBeGreaterThan(0)
+  expect(distance(e, p)).toBeGreaterThanOrEqual(creatureRadius(e) + RADIUS - 0.001)
+  p.x = 0
+  p.z = 0.1
+  move(p, 0, 2, [], () => true)
+  expect(p.z).toBeCloseTo(2.1)
+  move(p, 2, -2, [], () => true)
+  expect(p.x).toBeGreaterThan(1.5)
+})
+
+it('allows travel under ceiling bodies and past peeks but blocks intersecting bodies at depth', () => {
+  const p = { x: 0, z: 2, contacts: new Contacts() }
+  p.contacts.reset(0, 1.8)
+  const e = new Appearance('spindle', { x: 0, y: 0, z: 0, yaw: 0 }, 17, 1)
+  e.roof = 6
+  p.contacts.appearance(e)
+  const peek = new Appearance('peeker', e.site, 17, 1)
+  peek.reveal = 1
+  p.contacts.appearance(peek)
+  move(p, 0, -4, [], () => true)
+  expect(p.z).toBeCloseTo(-2)
+  p.contacts.reset(-2, -1)
+  p.contacts.add({ x: 0, z: 0 }, 0.4, -1.7, -1.2)
+  move(p, 0, 4, [], () => true)
+  expect(p.z).toBeCloseTo(-0.4 - RADIUS)
+  p.z = 0
+  expect(p.contacts.vertical(p, 0, -2)).toBe(false)
+  expect(p.contacts.vertical(p, -2, -1)).toBe(false)
+  expect(p.contacts.vertical(p, -2, -3)).toBe(true)
+})
+
+it('retimes outstanding encounters immediately and preserves arrival mercy', () => {
+  const ai = new Encounters(map(2417, 0, 1), 'rare')
+  ai.time = 3
+  expect(ai.nextThreat).toBeCloseTo(33.6)
+  ai.configure('normal', true)
+  expect(ai.nextVisitor).toBeCloseTo(3 + (14.4 - 3) / 2.4)
+  ai.configure('relentless', true)
+  expect(ai.nextVisitor).toBeCloseTo(3 + ((14.4 - 3) * 0.48) / 2.4)
+  expect(ai.nextThreat).toBeGreaterThan(ai.grace)
+  ai.transfer(ai.space, false, true)
+  expect(ai.nextThreat).toBeGreaterThan(30)
+  ai.configure('off', true)
+  ai.configure('rare', true)
+  expect(ai.nextVisitor).toBeCloseTo(14.4)
+})
+
+it('increases successful spawns on matching worlds as the encounter setting rises', () => {
+  const totals = []
+  for (const mode of ['off', 'rare', 'normal', 'relentless'] as const) {
+    const seen = new Set<Entity>(),
+      visible = new Set<Entity>()
+    for (const seed of [2417, 771, 4201]) {
+      const ai = new Encounters(map(seed), mode),
+        family = new Family(),
+        p = eye()
+      p.contacts = new Contacts()
+      p.contacts.reset(0, 1.8)
+      const field = { nav: ai.nav }
+      const options = { mode, hostile: true, peekers: true, smilers: true, creatures: true }
+      for (let i = 0; i < 1200; i++) {
+        p.yaw = Math.sin(i * 0.016) * 2
+        ai.update(p, 0.1)
+        family.update(field, p, 0.1, options, ai.time < ai.grace, () => {})
+        for (const a of [...ai.list, ...family.list]) {
+          seen.add(a)
+          if (a.observed && a.kind !== 'echo' && (!(a instanceof Appearance) || a.reveal > 0.1))
+            visible.add(a)
+        }
+      }
+    }
+    const enemies = [...seen].filter((a) => a.enemy).length
+    console.log(
+      mode,
+      seen.size,
+      'spawns,',
+      enemies,
+      'hostile',
+      visible.size,
+      'in view',
+      [...visible].filter((e) => e.enemy).length,
+      'hostiles in view',
+    )
+    totals.push({ all: seen.size, enemies, visible: visible.size })
+  }
+  expect(totals[0].all).toBe(0)
+  for (let i = 1; i < totals.length; i++) {
+    expect(totals[i].all).toBeGreaterThan(totals[i - 1].all)
+    expect(totals[i].visible).toBeGreaterThan(totals[i - 1].visible)
+    expect(totals[i].enemies).toBeGreaterThan(totals[i - 1].enemies)
+  }
+}, 60000)

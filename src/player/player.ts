@@ -1,4 +1,5 @@
-﻿import { WATER_DEPTH } from '../gen/pool'
+﻿import type { Contacts } from './contacts'
+import { WATER_DEPTH } from '../gen/pool'
 import { SPAWN, type Rect } from '../gen/types'
 export const RADIUS = 0.235
 export interface Point {
@@ -35,7 +36,7 @@ export function resolve(p: Point, b: Rect, radius = RADIUS) {
   return true
 }
 export function move(
-  p: Point,
+  p: Point & { contacts?: Contacts },
   dx: number,
   dz: number,
   solids: Rect[],
@@ -48,11 +49,15 @@ export function move(
     p.x += dx / steps
     p.z += dz / steps
     for (let pass = 0; pass < 4; pass++) {
-      let hit = false
+      let hit = p.contacts?.resolve(p, x, z) ?? false
       for (const b of solids) if (resolve(p, b)) hit = true
       if (!hit) break
     }
-    if (!loaded(p.x, p.z) || solids.some((b) => resolve({ x: p.x, z: p.z }, b, RADIUS - 0.0001))) {
+    if (
+      !loaded(p.x, p.z) ||
+      p.contacts?.resolve(p, x, z, RADIUS - 0.0001, true) ||
+      solids.some((b) => resolve({ x: p.x, z: p.z }, b, RADIUS - 0.0001))
+    ) {
       p.x = x
       p.z = z
       return
@@ -60,6 +65,7 @@ export function move(
   }
 }
 export class Player {
+  contacts?: Contacts
   x = SPAWN.x
   z = SPAWN.z
   eye = 1.7
@@ -271,7 +277,12 @@ export class Player {
         const offset = (next * i) / 12,
           x = this.x + c * offset,
           z = this.z - s * offset
-        if (!loaded(x, z) || solids.some((b) => resolve({ x, z }, b, 0.153))) break
+        if (
+          !loaded(x, z) ||
+          this.contacts?.resolve({ x, z }, this.x, this.z, 0.153, true) ||
+          solids.some((b) => resolve({ x, z }, b, 0.153))
+        )
+          break
         this.lean = offset
       }
     this.sway = 0

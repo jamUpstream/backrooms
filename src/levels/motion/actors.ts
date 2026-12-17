@@ -1,3 +1,4 @@
+import { approaches } from '../../player/contacts'
 import { distance, type Point } from '../../ai/navigation'
 import type { Mode } from '../../entities/encounters'
 import { hash } from '../../gen/types'
@@ -112,7 +113,7 @@ export class Company {
         if (!h.route.length) h.route = [h]
       }
       const q = h.route[0],
-        stride = (chase ? (mode === 'relentless' ? 3.2 : 2.35) : 1.36) / 12
+        stride = (chase ? (mode === 'relentless' ? 3.2 : mode === 'rare' ? 1.9 : 2.35) : 1.36) / 12
       if (q && distance(h, q) > 0.001) {
         const length = distance(h, q)
         h.yaw = Math.atan2(q.x - h.x, q.z - h.z)
@@ -120,6 +121,7 @@ export class Company {
         const v = { x: h.x + Math.sin(h.yaw) * step, z: h.z + Math.cos(h.yaw) * step }
         if (
           !sheltered(v) &&
+          !approaches(h, v, p, 0.37) &&
           !this.hunters.some((o) => o !== h && distance(v, o) < 1.1) &&
           nav.clear(h, v, 0.37)
         ) {
