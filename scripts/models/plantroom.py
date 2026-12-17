@@ -5,7 +5,7 @@ sys.path.insert(0, str(Path(__file__).parent))
 from fitout import *
 
 model("PL-19", "Jacketed pressure tank")
-oxide = material("Fired clay enamel", (0.282, 0.114, 0.059), 12, metal=0.4, tint=0.31)
+oxide = material("Oxidised primer", (0.282, 0.114, 0.059), 15, metal=0.4, tint=0.31)
 spin(
     0,
     0,

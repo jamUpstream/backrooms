@@ -2,6 +2,7 @@
 import { Box3, Mesh, InstancedMesh, MeshBasicNodeMaterial, Color } from 'three/webgpu'
 import { fixtures } from './fixtureMeshes'
 import { locateExhibit, type Exhibit } from '../src/gen/showcase'
+import { M } from '../src/gen/types'
 import { room } from '../src/gen/room'
 import { generate } from '../src/objectives/plan'
 import { kinds } from '../src/save/schema'
@@ -70,6 +71,25 @@ it('plants cabinets, tableware, stools and monitors at each actual support heigh
   const tanks = fixtures(visit('tanks'))('pressureTank')
   expect(tanks).toHaveLength(4)
   for (const t of tanks) expect(t.bounds.min.y).toBeCloseTo(0.248, 4)
+})
+it('bakes the pressure jacket in rusted metal and keeps the gauge clear of the shell', () => {
+  const models = fixtures(visit('tanks'))
+  const tanks = models('pressureTank')
+  const { finish } = tanks[0].mesh.geometry.attributes
+  const layers = new Set(
+    Array.from({ length: finish.count }, (_, i) => Math.round(finish.getX(i) * 255)),
+  )
+  expect(layers.has(M.Rust)).toBe(true)
+  expect(layers.has(M.Brocade)).toBe(false)
+  for (const { mesh, bounds } of models('gaugeCase')) {
+    const support = tanks.find(
+      (t) =>
+        Math.abs(t.mesh.position.x - mesh.position.x) < 0.001 &&
+        Math.abs(t.mesh.position.z + 0.643 - mesh.position.z) < 0.001,
+    )
+    expect(support).toBeDefined()
+    expect(bounds.max.z).toBeGreaterThan(support!.bounds.max.z)
+  }
 })
 it('retains all three mounted devices, and turns the three lock indicators green after release', () => {
   for (const kind of kinds) {

@@ -82,6 +82,7 @@ try {
       'tunnel',
       'tanks',
     ],
+    fittings: ['tanks', 'dinerStool'],
     cleaning: ['linenCart', 'wringer', 'wetSign', 'pedalBin'],
     emergency: ['fireBottle', 'hoseReel', 'alarmBox', 'bulkheadLamp', 'redLantern'],
     ceiling: ['ceilingPanel', 'deadPanel', 'supplyVent', 'stripLight', 'twinLight', 'returnVent'],
