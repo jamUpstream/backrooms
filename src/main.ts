@@ -1,3 +1,4 @@
+import { QuietStart } from './entities/pacing'
 import { setFatalFalls } from './render/filters'
 import { JumpscareManager, comfort, sting, envelope, type Comfort } from './jumpscares/manager'
 import { Engulf } from './render/smoke/cloud'
@@ -156,7 +157,10 @@ async function init() {
     tide = new Tide()
     floods = new Floods(world.water)
   }
+  let quietStart = new QuietStart()
+  let phonePreview = false
   const doorSound: DoorSound = (cue, at) => {
+    if (cue === 'knock' && !quietStart.ready) return
     const dx = at.x - player.x,
       dz = at.z - player.z,
       c = Math.cos(player.yaw),
@@ -305,6 +309,7 @@ async function init() {
       o,
       loadMercy > 0 || (!inMotion && encounters.time < encounters.grace),
       emit,
+      quietStart.ready,
     )
     const inspector = family.list.find((e) => e.inspectTime >= 2.2)
     if (inspector && cover.locker) {
@@ -363,7 +368,8 @@ async function init() {
     if (mode === 'off') tide.list = []
     family.configure(options())
     apparitions.clear(mode === 'off')
-    if (inMotion && motion) motion.play(0, player, encounters)
+    if (inMotion && motion)
+      motion.play(0, player, encounters, false, !quietStart.ready || loadMercy > 0)
     cast.update(encounters)
     audio?.encounters([], player, false, 0)
   }
@@ -625,6 +631,9 @@ async function init() {
     controls.lock()
   }
   function reset(seed: number, play = introOn.checked, debug = false, restoring = false) {
+    quietStart = new QuietStart()
+    phonePreview = false
+    fright = 0
     seconds = loadMercy = 0
     nextAuto = 60
     frameTime = -1
@@ -718,6 +727,7 @@ async function init() {
     const dest = point ? (player.developer ? point : undefined) : visited.get(floorName(l, storey))
     if (!dest || jump !== undefined) return
     previewFish = undefined
+    phonePreview = !!point?.phonePreview && player.developer
     if (point && player.developer) audio?.phone.reset()
     if (inMotion && motion && point?.castle) {
       motion.ascent.visitDeck()
@@ -729,7 +739,7 @@ async function init() {
         photo: false,
       })
       player.releaseInput()
-      motion.play(0, player, encounters)
+      motion.play(0, player, encounters, false, !quietStart.ready || loadMercy > 0)
       resume()
       return
     }
@@ -743,7 +753,7 @@ async function init() {
         photo: false,
       })
       player.releaseInput()
-      motion.play(0, player, encounters)
+      motion.play(0, player, encounters, false, !quietStart.ready || loadMercy > 0)
       resume()
       return
     }
@@ -1132,6 +1142,7 @@ async function init() {
       controls.lock()
     }
     if (
+      quietStart.ready &&
       refresh.returnValue === 'no' &&
       comfortMode() === 'full' &&
       effects.scares.checked &&
@@ -2372,7 +2383,7 @@ async function init() {
           encounters.list = []
           cast.update(encounters)
           audio?.encounters([], player, false, 0)
-          motion.play(0, player, encounters)
+          motion.play(0, player, encounters, false, !quietStart.ready || loadMercy > 0)
           until = 0
           canvas.setAttribute('aria-label', 'Motion')
         }
@@ -2380,6 +2391,7 @@ async function init() {
         if (dest.castle && motion) pose.y = player.eye + motion.ascent.height(player.x, player.z)
       }
     } else if (!menu.opened) {
+      quietStart.advance(elapsedMs, !document.hidden && !player.photo && !travel.active)
       clock += dt
       const held = (key: string) => Number(player.keys.has(key))
       player.advanceLook(elapsedMs, menu.delay)
@@ -2454,7 +2466,7 @@ async function init() {
           )
         }
         const hit =
-          motion.play(dt, player, encounters, cover.hidden, loadMercy > 0) ||
+          motion.play(dt, player, encounters, cover.hidden, !quietStart.ready || loadMercy > 0) ||
           watch(
             dt,
             cover.active,
@@ -2534,7 +2546,11 @@ async function init() {
           const enabled = encounters.mode !== 'off'
           const actors = enabled ? [...encounters.list, ...family.list] : []
           const visitors =
-            enabled && encounters.time >= encounters.grace && loadMercy <= 0 && !cover.active
+            quietStart.ready &&
+            enabled &&
+            encounters.time >= encounters.grace &&
+            loadMercy <= 0 &&
+            !cover.active
           for (const leaf of nearbyDoors)
             leaf.tick(dt, player, actors, doorSound, visitors, world.solids)
         }
@@ -2638,8 +2654,25 @@ async function init() {
             )
           : undefined
         player.advanceGlance(dt, !travel.active)
-        if (!travel.active && next === undefined) audio?.phone.update(world, player)
-        audio?.update(dt, player, world.lamps, travel.step, clock, world.solids, surface, world)
+        if (
+          !travel.active &&
+          next === undefined &&
+          (quietStart.ready || phonePreview || audio?.phone.active)
+        ) {
+          audio?.phone.update(world, player)
+          if (audio?.phone.active) phonePreview = false
+        }
+        audio?.update(
+          dt,
+          player,
+          world.lamps,
+          travel.step,
+          clock,
+          world.solids,
+          surface,
+          world,
+          quietStart.ready,
+        )
         if (next !== undefined) arrive(next, pending)
         pose = travel.pose(player, world.seed, level, pending, world.storey)
         if (swim.y !== undefined && !travel.active && !cover.active) {
@@ -2814,6 +2847,7 @@ async function init() {
                 k === 'undertow' ? 'The drain rattles. Swim away.' : 'Fast strokes in the water',
               )
             },
+            quietStart.ready,
           )
           swim.pull = tide.pull
           const danger =
@@ -2867,6 +2901,7 @@ async function init() {
                   click: clicked || player.torch !== lastTorch,
                 },
                 dt,
+                quietStart.ready,
               ) ||
               watch(
                 dt,
@@ -2877,6 +2912,7 @@ async function init() {
             lastTorch = player.torch
             playing = !caught
             const safe =
+              quietStart.ready &&
               !caught &&
               !hidden &&
               !cover.active &&
@@ -2902,7 +2938,8 @@ async function init() {
               world,
               pose,
               encounters.nav,
-              effects.scares.checked &&
+              quietStart.ready &&
+                effects.scares.checked &&
                 !prefs.steady &&
                 !caught &&
                 !hidden &&
@@ -3146,6 +3183,7 @@ async function init() {
       }
       if (end && same(end, runPosition())) {
         if (
+          quietStart.ready &&
           task.kind === 'Signal' &&
           !end.door &&
           clock >= ringTime &&
@@ -3252,6 +3290,7 @@ async function init() {
         },
         swim.active ? Math.hypot(swim.vx, swim.vz, swim.vy) : 0,
         waterEyeDepth,
+        quietStart.ready,
       )
     audio?.simplify(view.quality === 5)
     view.draw(clock, player)

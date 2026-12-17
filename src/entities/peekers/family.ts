@@ -392,7 +392,15 @@ export class Family {
     e.lock = d < reach && e.age > 2 && n.clear(p, e, 0.05) ? e.lock + dt : 0
     return e.lock > 0.66
   }
-  update(f: Field, p: Observer, dt: number, o: Options, mercy: boolean, emit: Emit) {
+  update(
+    f: Field,
+    p: Observer,
+    dt: number,
+    o: Options,
+    mercy: boolean,
+    emit: Emit,
+    allowSpawns = true,
+  ) {
     if (o.mode === 'off') {
       if (this.field || this.list.length) this.reset()
       return
@@ -402,9 +410,9 @@ export class Family {
       this.field = f
     }
     this.pace(o.mode)
-    this.time += dt
+    if (allowSpawns) this.time += dt
     this.director.advance(dt, this.list)
-    if (!p.hidden) {
+    if (allowSpawns && !p.hidden) {
       this.visitors(f, p, o, mercy)
       this.schedule(f, p, o, mercy)
     }

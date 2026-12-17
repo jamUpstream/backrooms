@@ -649,6 +649,7 @@ export class Sound {
     solids: Rect[] = [],
     surface: M = M.Concrete,
     world?: World,
+    allowEvents = false,
   ) {
     const now = this.ctx.currentTime
     if (step) {
@@ -660,7 +661,7 @@ export class Sound {
     this.tick -= dt
     if (this.tick > 0) return
     this.tick = 0.043
-    if (world) this.rooms.update(world, p)
+    if (world) this.rooms.update(world, p, allowEvents)
     this.response(p.x, p.z, solids)
     let nearest: Lamp | undefined,
       best = 100
@@ -743,6 +744,8 @@ export class Sound {
         this.next = now + 0.58 + Math.min(1.55, d * 0.11)
         return
       }
+      // Keep navigation signals and plumbing audible during the quiet opening.
+      if (!allowEvents) return
       const tile = world?.tiles.get(at(p.x, p.z))
       const cue = ambientCue(
         this.level,

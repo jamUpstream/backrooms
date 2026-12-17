@@ -1,3 +1,4 @@
+import { QuietStart } from '../src/entities/pacing'
 import { spawnTest, clearTest, specimens } from '../src/entities/testing'
 import { buildFor } from '../src/entities/scale'
 import { sublevels } from '../src/gen/sublevels'
@@ -589,3 +590,50 @@ it('increases successful spawns on matching worlds as the encounter setting rise
     expect(totals[i].enemies).toBeGreaterThan(totals[i - 1].enemies)
   }
 }, 60000)
+
+it('counts a full minute of active play regardless of movement, ignoring pauses and long frames', () => {
+  const start = new QuietStart()
+  start.advance(90000, false)
+  start.advance(90000, true)
+  for (let i = 0; i < 597; i++) start.advance(100, true)
+  expect(start.ready).toBe(false)
+  start.advance(49, true)
+  expect(start.ready).toBe(false)
+  start.advance(1, true)
+  expect(start.ready).toBe(true)
+  expect(new QuietStart().ready).toBe(false)
+})
+
+it('keeps spontaneous actors and warnings out of the opening without banking spawns', () => {
+  const space = map(2417, 4)
+  for (const mode of ['rare', 'normal', 'relentless'] as const) {
+    const start = new QuietStart()
+    const ai = new Encounters(space, mode)
+    const family = new Family()
+    const p = eye()
+    const options = { mode, peekers: true, hostile: true, smilers: true, creatures: true }
+    const emit = () => {
+      throw Error('Unexpected paranormal cue')
+    }
+    const first = [ai.nextVisitor, ai.nextThreat, ai.nextWitness]
+    for (let i = 0; i < 600; i++) {
+      p.step = i < 300 && i % 4 === 0
+      ai.update(p, 0.1, start.ready)
+      family.update({ nav: ai.nav }, p, 0.1, options, false, emit, start.ready)
+      start.advance(100, true)
+    }
+    expect(ai.serial).toBe(0)
+    expect(ai.warning).toBe(0)
+    expect(ai.list).toHaveLength(0)
+    expect(family.time).toBe(0)
+    expect(family.list).toHaveLength(0)
+    const due = [ai.nextVisitor, ai.nextThreat, ai.nextWitness]
+    due.forEach((t, i) => expect(t - ai.time).toBeCloseTo(first[i]))
+    for (let i = 0; i < 380; i++) {
+      ai.update(p, 0.1, start.ready)
+      family.update({ nav: ai.nav }, p, 0.1, options, false, () => {}, start.ready)
+    }
+    expect(ai.serial).toBeGreaterThan(0)
+    expect(family.time).toBeCloseTo(38)
+  }
+}, 15000)

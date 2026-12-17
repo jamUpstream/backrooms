@@ -95,6 +95,7 @@ export class Menu {
         diveY?: number
         hall?: boolean
         castle?: boolean
+        phonePreview?: boolean
       },
       area?: SpecialWing,
       storey?: number,
@@ -368,7 +369,12 @@ export class Menu {
             return
           }
           this.lastExhibit = { seed, key, id: spot.id }
-          this.jump(spot.level, spot, undefined, spot.storey)
+          this.jump(
+            spot.level,
+            { ...spot, phonePreview: key === 'telephone' },
+            undefined,
+            spot.storey,
+          )
         })
         b.dataset.exhibit = key
         return b

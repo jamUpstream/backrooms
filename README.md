@@ -85,6 +85,8 @@ Persistent deltas cover moved and toppled props and locker hinge offsets. Fixed 
 
 ## Exploring
 
+Starting or continuing a run gives you **60 seconds of quiet play**. Walking and standing still both count. The intro, menus, photo mode, hidden tabs and transitions do not count. Changing floors keeps the same timer. Unexplained sounds, ringing phones, haunted props, scares and spontaneous creature encounters begin only after that minute, at their usual difficulty. Room hum, your own actions and safety cues stay audible. Explicit developer previews still work immediately.
+
 - Eleven connected environments and a hidden stop-motion world called **Motion**. One seed determines the layout, passages and rare exits. Try `2417` in **World** to explore the starting layout above.
 - Climb ladders, crawl through ducts, wade, swim, dive and cross halls up to 200 m wide. Loose objects react when you bump them.
 - A ringing phone can be answered with **Space**. Listen for a buzz or a laugh before the line goes dead. Watch for falling chairs and cartons sliding off stacks.

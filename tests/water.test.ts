@@ -367,3 +367,24 @@ it('round trips a submerged run, flood schedule and sunken prop', () => {
   }
   expect(read(JSON.parse(JSON.stringify(seal(r, '', 100)))).run).toEqual(r)
 })
+
+it('delays natural water creatures but keeps deliberate preview available', () => {
+  let found = 0
+  for (let seed = 0; seed < 12; seed++) {
+    const w = new Waters(seed, 1, -1)
+    const t = new Tide()
+    const warn = () => {
+      throw Error('Unexpected warning')
+    }
+    for (let i = 0; i < 60; i++) t.tick(1, w, input, 'relentless', false, true, warn, false)
+    expect(t.list).toHaveLength(0)
+    t.tick(tick, w, input, 'relentless', false, true, () => {}, true)
+    found += t.list.length
+    const pool = site(seed, 1, -1)
+    t.preview('drift', pool)
+    t.tick(tick, w, { ...input, x: pool.x, z: pool.z }, 'relentless', false, true, warn, false)
+    expect(t.list).toHaveLength(1)
+    expect(t.list[0].preview).toBe(true)
+  }
+  expect(found).toBeGreaterThan(0)
+})

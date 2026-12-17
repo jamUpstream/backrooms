@@ -68,6 +68,7 @@ export class Pressure {
     splash: () => void,
     speed = 0,
     depth = 0,
+    allowEvents = true,
   ) {
     if (this.wet !== under) {
       this.filter.frequency.setTargetAtTime(under ? 580 : 21000, this.ctx.currentTime, 0.065)
@@ -106,7 +107,7 @@ export class Pressure {
       this.bubbles = 0.39 + (n % 80) * 0.02
       this.clip(seed, 'bubbles', 0.45 + 0.19 * (1 - air), ((n % 100) - 50) * 0.007)
     }
-    if ((this.boom -= dt) <= 0) {
+    if (allowEvents && (this.boom -= dt) <= 0) {
       this.boom = 9 + (hash(seed, this.serial, 7) % 11)
       for (let i = 0; i < 3; i++) this.tone(69, 29, 3, 0.086 / (i + 1), i * 0.62)
     }

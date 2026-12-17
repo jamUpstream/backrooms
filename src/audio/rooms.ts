@@ -61,7 +61,7 @@ export class Rooms {
     this.music.gain.setTargetAtTime(0, this.c.currentTime, 0.12)
     this.span = 0
   }
-  update(w: World, p: Player) {
+  update(w: World, p: Player, allowEvents: boolean) {
     const now = this.c.currentTime
     if (this.span !== w.span) {
       this.span = w.span
@@ -79,7 +79,7 @@ export class Rooms {
         now,
         0.5,
       )
-    const tune = prefs.bgm && scoreCell(w.seed, w.level, p.x, p.z)
+    const tune = allowEvents && prefs.bgm && scoreCell(w.seed, w.level, p.x, p.z)
     if (!tune) clearCaption(this)
     this.music.gain.setTargetAtTime(tune ? 1 : 0, now, 0.34)
     if (tune && now >= this.note) {

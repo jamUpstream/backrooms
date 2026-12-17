@@ -690,15 +690,22 @@ export class Encounters {
     e.lock = touch ? e.lock + dt : 0
     return e.lock > (blind ? 0.58 : 0.54) && e.age > 2 && this.time >= this.grace
   }
-  update(p: Observer, dt: number) {
+  update(p: Observer, dt: number, allowSpawns = true) {
     if (this.mode === 'off') return
     this.nav.sync()
     this.time += dt
-    this.schedule(p)
+    // Keep navigation and deliberate developer tests live without queuing a
+    // minute of missed spawns for the first frame after quiet time.
+    if (allowSpawns) this.schedule(p)
+    else {
+      this.nextThreat += dt
+      this.nextVisitor += dt
+      this.nextWitness += dt
+    }
     this.visits.update(
       this.nav,
       this.list,
-      p.hidden && this.time >= this.grace && this.hostileEnabled ? p.locker : undefined,
+      allowSpawns && p.hidden && this.time >= this.grace && this.hostileEnabled ? p.locker : undefined,
       dt,
     )
     for (let i = this.list.length - 1; i >= 0; i--) {

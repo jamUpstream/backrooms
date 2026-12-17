@@ -97,6 +97,7 @@ export class Tide {
     mercy: boolean,
     hostile: boolean,
     warning: (k: Species) => void,
+    allowSpawns = true,
   ) {
     this.pull = { x: 0, z: 0 }
     if (mode === 'off') {
@@ -106,8 +107,8 @@ export class Tide {
     }
     if (this.mode !== mode) this.next = 0
     this.mode = mode
-    this.next -= dt
-    if (this.next <= 0 && this.list.length < 5) {
+    if (allowSpawns) this.next -= dt
+    if (allowSpawns && this.next <= 0 && this.list.length < 5) {
       this.next = mode === 'rare' ? 9 : mode === 'normal' ? 3 : 1
       let budget = mode === 'rare' ? 1 : mode === 'normal' ? 3 : 5
       const i = Math.floor(p.x / 12),
