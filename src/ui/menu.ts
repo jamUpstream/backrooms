@@ -106,7 +106,20 @@ export class Menu {
     automatic.checked = view.adaptive
     if (document.documentElement.classList.contains('mobile')) {
       input('turnDelay').value = '0'
+      input('optics').checked = input('found').checked = false
       input('depthEnabled').checked = input('motionBlur').checked = false
+    }
+    const toggle = input('toggleCrouch')
+    try {
+      toggle.checked = localStorage.getItem('backrooms.toggleCrouch') === 'on'
+    } catch {}
+    player.toggleCrouch = toggle.checked
+    toggle.onchange = () => {
+      player.toggleCrouch = toggle.checked
+      player.crouchLatched = false
+      try {
+        localStorage.setItem('backrooms.toggleCrouch', toggle.checked ? 'on' : 'off')
+      } catch {}
     }
     const filter = el('filter') as HTMLSelectElement,
       strength = input('mix')
@@ -129,7 +142,7 @@ export class Menu {
           )
         } catch {}
       })
-    const cameraKeys = ['depthEnabled', 'dof', 'autoFocus', 'focus', 'motionBlur', 'blurAmount']
+    const cameraKeys = ['depthEnabled', 'dof', 'autoFocus', 'focus', 'motionBlur', 'blurAmount', 'found', 'optics']
     try {
       const saved = JSON.parse(localStorage.getItem('backrooms.camera') || '{}')
       for (const id of cameraKeys) {

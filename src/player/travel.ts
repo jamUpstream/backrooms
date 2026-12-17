@@ -138,7 +138,7 @@ export class Traversal {
     this.still = Math.max(0, this.still - dt)
     const key = (k: string) => p.keys.has(k)
     if (!this.special) {
-      const low = key('KeyC') || key('ControlLeft') || key('ControlRight')
+      const low = p.crouching
       let inDuct = false,
         open = false,
         gate = false

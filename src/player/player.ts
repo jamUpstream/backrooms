@@ -105,6 +105,27 @@ export class Player {
   swimUp = false
   submerged = false
   keys = new Set<string>()
+  toggleCrouch = false
+  crouchLatched = false
+  get crouching() {
+    return (
+      this.crouchLatched ||
+      this.keys.has('KeyC') ||
+      this.keys.has('ControlLeft') ||
+      this.keys.has('ControlRight')
+    )
+  }
+  press(key: string, swimming: boolean) {
+    // Only latch a land posture. Dive and free-camera descent need real key releases.
+    if (
+      this.toggleCrouch &&
+      !swimming &&
+      !this.photo &&
+      (key === 'KeyC' || key === 'ControlLeft' || key === 'ControlRight')
+    ) {
+      this.crouchLatched = !this.crouchLatched
+    } else this.keys.add(key)
+  }
   private stride = 0
   private speed = 0
   immersion = 0
@@ -163,6 +184,7 @@ export class Player {
     this.speed = this.immersion = this.wakeStrength = 0
     this.displacement = this.untilWake = this.surgeDelay = 0
     this.lowered = low
+    if (!low) this.crouchLatched = false
     this.height = this.eye = low ? 1.12 : 1.7
     this.keys.delete('Space')
   }
@@ -186,7 +208,7 @@ export class Player {
     const key = (name: string) => Number(this.keys.has(name))
     const f = key('KeyW') - key('KeyS'),
       r = key('KeyD') - key('KeyA')
-    const crouch = crawl || key('ControlLeft') || key('KeyC') || key('ControlRight')
+    const crouch = crawl || this.crouching
     const sprint = !crouch && !this.exhausted && (f || r) && (key('ShiftLeft') || key('ShiftRight'))
     const water = (this.immersion = Math.min(1, Math.max(0, depth / WATER_DEPTH)))
     const length = Math.hypot(f, r)

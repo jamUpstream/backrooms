@@ -86,6 +86,7 @@ export function touchControls(
   const button = (key: string) =>
     hud.querySelector<HTMLButtonElement>('[data-touch="' + key + '"]')!
   const lamp = button('KeyF'),
+    crouch = button('KeyC'),
     hand = button('Space')
   let mode: Mode = 'off',
     walk = new Set<string>(),
@@ -112,6 +113,10 @@ export function touchControls(
     knob.style.transform = 'translate(' + x * scale + 'px,' + y * scale + 'px)'
     stick.classList.toggle('run', walk.has('ShiftLeft'))
   }
+  function held(key: string) {
+    for (const f of fingers.values()) if (f.key === key) return true
+    return false
+  }
   function release(id: number) {
     const f = fingers.get(id)
     if (!f) return
@@ -119,7 +124,7 @@ export function touchControls(
     if (f.key === 'move') {
       steer(0, 0)
       stick.removeAttribute('style')
-    } else if (f.key !== 'look') send(f.key, false)
+    } else if (f.key !== 'look' && !held(f.key)) send(f.key, false)
     f.node.classList.remove('held')
   }
   function reset() {
@@ -195,16 +200,24 @@ export function touchControls(
     const dx = e.clientX - f.x,
       dy = e.clientY - f.y
     if (f.key === 'move') steer(dx, dy)
-    else if (f.key === 'look' || f.key === 'KeyC' || f.key === 'Space') {
+    else if (
+      f.key === 'look' ||
+      f.key === 'KeyC' ||
+      f.key === 'Space' ||
+      f.node.dataset.touch === 'KeyQ' ||
+      f.node.dataset.touch === 'KeyE'
+    ) {
       look(dx, dy)
       f.x = e.clientX
       f.y = e.clientY
     } else if (f.node.dataset.touch === 'KeyR') {
       const k = Math.abs(dx) < 24 ? 'KeyR' : dx < 0 ? 'KeyQ' : 'KeyE'
       if (f.key !== k) {
-        send(f.key, false)
+        const prior = f.key
+        const alreadyHeld = held(k)
         f.key = k
-        send(k, true)
+        if (!held(prior)) send(prior, false)
+        if (!alreadyHeld) send(k, true)
       }
     }
   }
@@ -225,6 +238,11 @@ export function touchControls(
     if (mode !== 'play' && mode !== 'photo') return
     const vertical = swim || p.photo,
       use = interact && !p.photo
+    const latched = !vertical && p.toggleCrouch ? String(p.crouchLatched) : null
+    if (crouch.getAttribute('aria-pressed') !== latched) {
+      if (latched === null) crouch.removeAttribute('aria-pressed')
+      else crouch.setAttribute('aria-pressed', latched)
+    }
     if (lastVertical !== vertical) hud.classList.toggle('vertical', (lastVertical = vertical))
     if (lastAction !== use) {
       hud.classList.toggle('useHand', (lastAction = use))

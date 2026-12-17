@@ -40,6 +40,7 @@ export class Swim {
       }
       return false
     }
+    p.crouchLatched = false
     this.y ??= s.top + (s.deep ? p.eye - (s.w?.pool ? 0.5 : 0) : Math.max(0.21, p.eye - s.depth))
     const k = (a: string) => Number(p.keys.has(a)),
       f = k('KeyW') - k('KeyS'),

@@ -107,6 +107,8 @@
         <button id="touchFull" aria-label="Enter fullscreen"><svg viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5M4 15v5h5m6 0h5v-5"/></svg></button>
         <button data-touch="Escape" aria-label="Pause"><svg viewBox="0 0 24 24"><path stroke-width="4" d="M8 5v14M16 5v14"/></svg></button>
       </div>
+      <button data-touch="KeyQ" aria-label="Lean left"><svg viewBox="0 0 24 24"><circle cx="8" cy="6" r="3"/><path d="M5 21v-5q0-5 5-5h2q3 0 5 5l2 5M20 4h-6m3-3-3 3 3 3"/></svg></button>
+      <button data-touch="KeyE" aria-label="Lean right"><svg viewBox="0 0 24 24"><g transform="translate(24 0) scale(-1 1)"><circle cx="8" cy="6" r="3"/><path d="M5 21v-5q0-5 5-5h2q3 0 5 5l2 5M20 4h-6m3-3-3 3 3 3"/></g></svg></button>
       <button data-touch="KeyR" aria-label="Hold to look back, slide sideways to lean"><svg viewBox="0 0 24 24"><path d="M2 13q10-14 20 0-10 14-20 0ZM6 2 2 6h5"/><circle cx="12" cy="13" r="3"/></svg></button>
       <button data-touch="KeyF" aria-label="Flashlight"><svg viewBox="0 0 24 24"><g transform="rotate(35 12 12)"><path d="M6 5h12v4l-3 4v9H9v-9L6 9zM6 9h12M12 2V0M7 2 6 0m11 2 1-2M12 15v2"/></g></svg></button>
       <button data-touch="KeyC" aria-label="Crouch or dive"><svg viewBox="0 0 24 24"><g class="land"><circle cx="15" cy="4" r="2"/><path d="m12 8-5 6 8 1-3 6m0-13 4 4h5M7 14l-4 5h5"/></g><path class="vertical" d="M12 3v15m-6-6 6 6 6-6M5 22h14"/></svg></button>
@@ -340,8 +342,8 @@
           <div class="settings-block">
             <div id="touchGuide" hidden>
               <h2>Touch controls</h2>
-              <p>Drag on the left to walk. Push to the edge to sprint. Swipe on the right to look. Hold the eye to look back or slide it sideways to lean.</p>
-              <p>Tap the hand to interact. Hold crouch to hide or crawl. In deep water hold the arrows to dive or surface. Hold the clipboard for your objective. Tap the book for your journal or the bag for supplies.</p>
+              <p>Drag on the left to walk. Push to the edge to sprint. Swipe on the right to look. Hold either lean button beside the eye to peek. Hold the eye to look back or slide it sideways to lean.</p>
+              <p>Tap the hand to interact. Hold crouch to hide or crawl, or enable Toggle crouch in Access. In deep water hold the arrows to dive or surface. Hold the clipboard for your objective. Tap the book for your journal or the bag for supplies.</p>
               <button type="button" class="small" id="touchDev">Developer access</button>
             </div>
             <h2>Controls</h2><div class="tally">Current objective <kbd>Hold Tab</kbd></div>
@@ -402,6 +404,8 @@
         <section id="aid" hidden>
           <div class="settings-block">
             <h2>Comfort</h2>
+            <label>Toggle crouch<input id="toggleCrouch" type="checkbox" /></label>
+            <p>Press once to crouch and again to stand. Hold to dive in water.</p>
             <label id="touchSpeed" hidden>Swipe sensitivity<input id="swipeGain" type="range" min="40" max="400" step="5" value="150" /><output></output></label>
             <label>Reduce glitch and flashing<input id="reduceGlitch" type="checkbox" /></label>
             <p>Softens tearing and steadies lights. You still hear the warning before a skip.</p>

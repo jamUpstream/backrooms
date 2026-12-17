@@ -167,8 +167,24 @@
 #touchHud [data-touch='Enter'] {
   bottom: calc(var(--edge-b) + var(--key) * 1.21);
 }
+#touchHud :is([data-touch='KeyQ'], [data-touch='KeyR'], [data-touch='KeyE']) {
+  bottom: calc(var(--edge-b) + var(--key) * 2.25);
+}
 #touchHud [data-touch='KeyR'] {
-  bottom: calc(var(--edge-b) + var(--key) * 2.42);
+  right: calc(var(--edge-r) + var(--key) * 1.17);
+}
+#touchHud [data-touch='KeyQ'] {
+  right: calc(var(--edge-r) + var(--key) * 2.34);
+}
+#touchHud :is([data-touch='KeyQ'], [data-touch='KeyE']) svg {
+  width: 55%;
+  height: 55%;
+}
+#touchHud.vertical :is([data-touch='KeyQ'], [data-touch='KeyE']) {
+  display: none;
+}
+#touchHud.vertical [data-touch='KeyR'] {
+  right: var(--edge-r);
 }
 #touchHud button.held,
 #touchHud button[aria-pressed='true'],
@@ -215,7 +231,7 @@
 #touchHud:not([data-mode='skip']) [data-touch='skip'],
 #touchHud[data-mode='skip'] > :not([data-touch='skip']),
 #touchHud:not([data-mode='photo']) :is([data-touch='Enter'], [data-touch='KeyP']),
-#touchHud[data-mode='photo'] :is(.fieldTools, [data-touch='KeyR'], [data-touch='KeyF']),
+#touchHud[data-mode='photo'] :is(.fieldTools, [data-touch='KeyQ'], [data-touch='KeyE'], [data-touch='KeyR'], [data-touch='KeyF']),
 #touchHud.vertical .land,
 #touchHud:not(.vertical) .vertical,
 .mobile :is(#settings, #opening, #tabPrompt),
@@ -296,8 +312,8 @@
   top: calc(var(--edge-t) + 53px);
   max-width: 52vw;
   width: max-content;
-  font: 12px/1.4 var(--mono);
-  padding: 7px 11px;
+  font: clamp(11px, 3.4dvh, 12px) / 1.32 var(--mono);
+  padding: 5px 10px;
 }
 .mobile body:has(#touchHud[data-mode='photo']) #runNotice,
 .mobile body:has(#brief:not([hidden])) :is(#runNotice, #find, #subtitle, #hint),

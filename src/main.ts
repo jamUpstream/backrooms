@@ -679,7 +679,10 @@ async function init() {
     canvas.setAttribute('aria-label', names[0])
     canvas.removeAttribute('aria-busy')
     cameraTrip = undefined
-    Object.assign(player, new Player(), { developer: player.developer })
+    Object.assign(player, new Player(), {
+      developer: player.developer,
+      toggleCrouch: player.toggleCrouch,
+    })
     player.hasTorch = intro.owned
     if (debug && site) {
       player.x = site.x
@@ -1468,6 +1471,7 @@ async function init() {
       hasTorch,
       torch,
       lowered,
+      crouchLatched: player.toggleCrouch && lowered && !r.cover,
     })
     visited.clear()
     for (const [key, f] of r.directory) visited.set(key, f)
@@ -1818,6 +1822,7 @@ async function init() {
     torchUsed,
     () => (closeToTask() ? complete(true) : items.take()),
     () => loading || !!chapters.active || intro.active || !!fall || !!recovery || !!glimpse,
+    () => swim.active,
   )
   el('exitDebug').onclick = () => {
     if (!player.developer) return
@@ -2443,7 +2448,7 @@ async function init() {
             motion.plan.floor,
             dt,
             tap,
-            !!(held('KeyC') || held('ControlLeft') || held('ControlRight')),
+            player.crouching,
             swing,
             (open, metal) => audio?.cover(open, metal),
           )
@@ -2719,7 +2724,7 @@ async function init() {
           audio?.pickup()
         }
         if (!fall && !travel.active && next === undefined && landing <= 0) {
-          const crouch = !!(held('KeyC') || held('ControlLeft') || held('ControlRight'))
+          const crouch = player.crouching
           const still = !(held('KeyW') || held('KeyA') || held('KeyS') || held('KeyD'))
           const sprint = !!(
             !still &&
@@ -3274,6 +3279,8 @@ async function init() {
       frames = 0
       from = now
     }
+    if (player.toggleCrouch && hint)
+      hint = hint.replace('Hold C to', 'Press C to').replace('Release C to', 'Press C to')
     if (mobile) touchAction = items.canTake || hint.includes('Space')
     if (!intro.active)
       menu.hud(

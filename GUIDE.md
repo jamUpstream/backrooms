@@ -266,13 +266,13 @@ Opening contact sheet (`output/intro/final/sheet.jpg`)
 | Action | Input |
 | --- | --- |
 | Walk and look | WASD and mouse, or arrows to look |
-| Lean left / right | Hold Q / E |
+| Lean left / right | Hold Q / E or either mobile lean button beside the eye. Drag while holding to look around. |
 | Look back | Hold right mouse or R while exploring. Release to face forward. |
 | Climb up or down | Face the open side and walk to the rungs with W. Hold W to climb, release to stop, hold S to reverse |
 | Crawl through a duct | Hold C and move into the opening. Once inside, steer with WASD and mouse. Back out or turn around at any point |
 | Use a lift | Step inside and press Space |
 | Other openings | Walk through an odd door or wall seam, use the stairs or step over a drop |
-| Sprint / crouch | Hold Shift / C |
+| Sprint / crouch | Hold Shift / C. Enable **Access > Toggle crouch** to tap once to crouch and again to stand. This also works with Ctrl, touch and gamepad B. Diving and photo descent stay hold-only. |
 | Skip opening | Hold Space |
 | Flashlight after pickup | F |
 | Enter or leave photo mode | P |
@@ -403,7 +403,7 @@ Run `node qa/pit-lens.mjs` to check two fatal falls, a safe drop and a restart i
 
 ## Found footage and the Yellow Rooms
 
-Press Escape and open Camera. **Found footage** is on at 76% intensity. It layers cooler blacks, highlight bleed and streaking, darker corners, distant falloff, exposure drift and grain over the existing screen filters. Switch it off to keep the underlying lighting, anti-aliasing and your own camera choices. Grain and Lens effects have independent controls. These defaults favour atmosphere over frame rate.
+Press Escape and open Camera. **Found footage** starts at 76% intensity on desktop. Mobile starts with **Found footage** and **Lens effects** off. Both switches remember your choice. It layers cooler blacks, highlight bleed and streaking, darker corners, distant falloff, exposure drift and grain over the existing screen filters. Switch it off to keep the underlying lighting, anti-aliasing and your own camera choices. Grain and Lens effects have independent controls. These defaults favour atmosphere over frame rate.
 
 The three controls follow [Stillwater](https://stillwater-5za.pages.dev/). Bodycam lens starts at 32% and controls the radial warp and edge shading. Body movement starts at 100%. Head bob & sway overrides it for comfort. Head turn delay smooths mouse input over time, with a default of 150 ms on desktop, zero on mobile and a range of 0 to 180 ms. Set it to zero for immediate response. Keyboard look stays direct.
 

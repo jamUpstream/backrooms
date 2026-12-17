@@ -208,6 +208,8 @@ export class Hiding {
     }
     if ((last < 1 && t === 1) || t === 0) sound(false, door)
     if (t === 0) {
+      // Leaving with the interaction button must not immediately re-enter cover.
+      p.crouchLatched = false
       this.reset(swing)
       return ''
     }

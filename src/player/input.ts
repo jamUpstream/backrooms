@@ -13,6 +13,7 @@ export function input(
   torchUsed: () => void,
   take: () => boolean,
   blocked: () => boolean,
+  swimming: () => boolean,
 ) {
   const state = { drag: false }
   let dragging = false,
@@ -110,7 +111,7 @@ export function input(
     if (action(e) === 'KeyF' && p.toggleTorch()) torchUsed()
     if (action(e) === 'KeyP') p.photo = !p.photo
     if (action(e) === 'Enter' && p.photo) save()
-    p.keys.add(action(e))
+    p.press(key, swimming())
   })
 
   window.addEventListener('keyup', (e) => {

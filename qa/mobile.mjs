@@ -92,6 +92,9 @@ try {
       input('turnDelay').value,
       input('depthEnabled').checked,
       input('motionBlur').checked,
+      input('optics').checked,
+      input('found').checked,
+      input('toggleCrouch').checked,
       input('swipeGain').value,
       input('swipeGain').max,
       input('vsync').checked,
@@ -103,6 +106,9 @@ try {
     'Very Low',
     false,
     '0',
+    false,
+    false,
+    false,
     false,
     false,
     '150',
@@ -208,6 +214,8 @@ try {
   await pause(220)
   await shot('menu')
   await tap('#aidTab')
+  await tap('#toggleCrouch')
+  assert.equal(await p.evaluate(() => localStorage.getItem('backrooms.toggleCrouch')), 'on')
   await shot('aid')
   await tap('#resume')
   await pause(500)
@@ -216,9 +224,31 @@ try {
   assert(await p.isVisible('#rotatePhone'))
   await size(568, 320)
   await shot('small')
+  const latch = (state) =>
+    p.waitForSelector(btn('KeyC') + '[aria-pressed="' + state + '"]', { timeout: 4000 })
+  await tap(btn('KeyC'))
+  await latch(true)
+  for (const lean of ['KeyQ', 'KeyE']) {
+    const key = btn(lean)
+    const origin = await point(key)
+    const move = await point('#stick', 2)
+    await finger('touchStart', origin, move)
+    await finger('touchMove', { ...origin, x: origin.x + 4 }, { ...move, y: move.y - 26 })
+    await pause(300)
+    assert(await p.locator(key).evaluate((el) => el.classList.contains('held')))
+    const note = await p.locator('#runNotice').boundingBox()
+    const control = await p.locator(key).boundingBox()
+    if (note) assert(note.y + note.height <= control.y || note.x + note.width <= control.x)
+    await shot('lean-' + lean)
+    await finger('touchEnd')
+    await latch(true)
+  }
   await tap(btn('Escape'))
   await shot('smallmenu')
   await tap('#resume')
+  await latch(true)
+  await tap(btn('KeyC'))
+  await latch(false)
   await pause(400)
   await tap(btn('KeyI'))
   await shot('smallbag')
@@ -241,6 +271,8 @@ try {
   await tap('#waterJump')
   await p.waitForSelector('#touchHud.vertical', { timeout: 30000 })
   await shot('swim')
+  assert(!(await p.isVisible(btn('KeyQ'))))
+  assert.equal(await p.getAttribute(btn('KeyC'), 'aria-pressed'), null)
   await finger('touchStart', await point(btn('KeyC')))
   await p.waitForSelector('#airReadout', { timeout: 5000 })
   await pause(500)
@@ -274,7 +306,7 @@ try {
   await shot('answered')
   const actions = await p.evaluate(() => window.actions)
   console.log(actions)
-  for (const k of ['KeyW', 'ShiftLeft', 'Tab', 'KeyF', 'KeyC', 'Space', 'KeyR', 'KeyQ'])
+  for (const k of ['KeyW', 'ShiftLeft', 'Tab', 'KeyF', 'KeyC', 'Space', 'KeyR', 'KeyQ', 'KeyE'])
     for (const kind of ['keydown', 'keyup']) assert(actions.includes(k + ':' + kind))
   assert.deepEqual(errors, [])
 } catch (e) {

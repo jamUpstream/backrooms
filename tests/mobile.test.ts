@@ -1,4 +1,5 @@
 import { expect, it } from 'vitest'
+import { Player } from '../src/player/player'
 import { startupQuality } from '../src/settings/quality'
 import { pickPad, padKeys } from '../src/player/bindings'
 import { stickKeys, touchHint } from '../src/player/stick'
@@ -46,4 +47,59 @@ it('recognizes mobile dual sticks without a mapping and prefers a standard layou
   expect(pickPad([{ ...raw, axes: [0, 0] }], true)).toBeUndefined()
   expect(pickPad([{ ...raw, connected: false }], true)).toBeUndefined()
   expect(padKeys(raw)).toEqual(new Set(['KeyW', 'Escape', 'ShiftLeft']))
+})
+
+it('keeps hold as the default and toggles land posture across releases and pause', () => {
+  const p = new Player()
+  const step = () => p.update(1 / 60, [], () => true, false)
+  p.press('KeyC', false)
+  expect(p.crouching).toBe(true)
+  p.keys.delete('KeyC')
+  expect(p.crouching).toBe(false)
+  p.toggleCrouch = true
+  p.press('KeyC', false)
+  p.keys.delete('KeyC')
+  p.releaseInput()
+  p.keys.add('ShiftLeft')
+  p.keys.add('KeyW')
+  for (let i = 0; i < 60; i++) step()
+  expect(p.height).toBeCloseTo(1.12)
+  expect(p.running).toBe(false)
+  p.press('ControlRight', false)
+  for (let i = 0; i < 60; i++) step()
+  expect(p.height).toBeCloseTo(1.7)
+  expect(p.running).toBe(true)
+  p.press('ControlLeft', false)
+  p.finishPassage(false)
+  expect(p.crouching).toBe(false)
+})
+it('keeps dive and free camera descent momentary with toggle crouch enabled', () => {
+  const p = new Player()
+  p.toggleCrouch = true
+  for (const key of ['KeyC', 'ControlLeft', 'ControlRight']) {
+    for (const swimming of [true, false]) {
+      p.photo = !swimming
+      p.press(key, swimming)
+      expect(p.keys.has(key)).toBe(true)
+      p.keys.delete(key)
+      expect(p.crouching).toBe(false)
+    }
+  }
+})
+it('leans in both directions while crouched and recenters on release', () => {
+  const p = new Player()
+  p.toggleCrouch = true
+  p.press('KeyC', false)
+  const settle = () => {
+    for (let i = 0; i < 60; i++) p.update(1 / 60, [], () => true, false)
+  }
+  for (const key of ['KeyQ', 'KeyE']) {
+    p.press(key, false)
+    settle()
+    expect(p.lean).toBeCloseTo(key === 'KeyQ' ? -0.35 : 0.35)
+    p.keys.delete(key)
+    settle()
+    expect(p.lean).toBeCloseTo(0)
+    expect(p.crouching).toBe(true)
+  }
 })
