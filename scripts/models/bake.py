@@ -5,7 +5,7 @@ import struct
 from pathlib import Path
 
 
-def bake(code, model, root, receiver, cord, *, furnishing=False, instrument=False):
+def bake(code, model, root, receiver, cord, *, furnishing=False, instrument=False, skin=None):
     bpy.context.view_layer.update()
     graph = bpy.context.evaluated_depsgraph_get()
     vertices = {}
@@ -52,6 +52,8 @@ def bake(code, model, root, receiver, cord, *, furnishing=False, instrument=Fals
             if pigment is not None:
                 color = pigment.data[loop.vertex_index].color
                 paint = [round(min(1, max(0, c)) ** 0.5 * 255) for c in color[:3]]
+            if skin is not None:
+                finish, weight = skin(part, loop.vertex_index)
             key = struct.pack(
                 "<3h3b5B",
                 *(round(a * (10000 if furnishing else 100000)) for a in (v.x, v.z, -v.y)),

@@ -164,7 +164,18 @@ try {
         await key('KeyF')
         await shot(name + '-lit')
         await key('KeyF')
-        if (gallery === 'gallery' && name === 'mirror' && !mobile) {
+        if (gallery === 'silver' && name === 'mirror' && !mobile) {
+          await p.keyboard.down('e')
+          await shot('lean')
+          await p.keyboard.up('e')
+          await p.keyboard.down('c')
+          await shot('crouch')
+          await p.keyboard.up('c')
+          await p.keyboard.down('w')
+          await shot('approach')
+          await p.keyboard.up('w')
+        }
+        if ((gallery === 'gallery' || gallery === 'silver') && name === 'mirror' && !mobile) {
           await p.keyboard.down('ArrowDown')
           await p.waitForTimeout(1750)
           await p.keyboard.up('ArrowDown')

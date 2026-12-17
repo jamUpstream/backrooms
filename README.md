@@ -461,6 +461,10 @@ node qa/props.mjs playground play bridge Slide "Ball pit"
 
 In **Dev > Rooms & props**, try **Wall mirror** in the Yellow Rooms lounge and **Mirror panels** in the Office Blocks waiting room. Walk sideways, crouch or tilt your head. The glass reflects the room and a faceless figure dressed in black. The player model is drawn only by the reflected camera, with a single shared view across all ten office panes. The mirror pass runs in normal play when the glass is in view from inside its room. Looking down still gives an unobstructed view of the floor.
 
+The reflection wears a charcoal suit inspired by the Witness. Its blank head, collar, tie, coat, hands and shoes follow a 29-bone armature. The game reads the bind pivots from `SG-18.json` and two skinning influences per vertex from `SG-18.bin`. Each step follows the player's distance counter, including when camera bob is disabled. The leg solver bends the knees and keeps the supporting foot at floor height. The mirror figure never participates in collision or encounter scheduling.
+
+Open `output/models/Silver.blend` and play frames 1 through 120 to preview the walk and crouch. Select **Silver | Pose** in the Outliner for the armature. The studio build checks closed surfaces, winding, triangle areas, weight sums and UV islands. The game uses vertex colors, so the UVs stay in the Blender file. Run `node qa/collectibles.mjs reflection --silver` after building to capture both mirrors plus the desktop lean, crouch, approach and downward views.
+
 **Tiled arcade** shows the glazed arch surrounds and pier caps. **Pool skylight** shows the recessed lightwell in Sunlit Pools. **Pool ladder** also shows the rounded tile edging. These fittings follow the existing dimensions of the seeded architecture.
 
 The studio commands write `Silver.blend` and `Bathhouse.blend` with preview images under `output/models`. Append `-- game` to each Blender command to regenerate the runtime meshes.

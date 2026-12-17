@@ -127,6 +127,9 @@ export class Player {
     } else this.keys.add(key)
   }
   private stride = 0
+  get footfalls() {
+    return this.stride
+  }
   private speed = 0
   immersion = 0
   wakeStrength = 0

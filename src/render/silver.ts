@@ -1,4 +1,5 @@
 ﻿import * as T from 'three/webgpu'
+import bind from './models/SG-18.json'
 import { decode } from './decode'
 import model from './models/SG-18.bin?url&inline'
 import type { World } from './world'
@@ -41,20 +42,133 @@ export function silhouette() {
   for (let i = 0; i < position.count; i++) {
     const rim = 1 - Math.abs(normal.getZ(i))
     const l =
-      0.22 + 0.92 * Math.max(0, 0.86 * normal.getY(i) - 0.44 * normal.getX(i)) + 1.5 * rim ** 3
+      0.32 + 1.06 * Math.max(0, 0.86 * normal.getY(i) - 0.44 * normal.getX(i)) + 2.1 * rim ** 3
     colors.setXYZ(i, paint.getX(i) * l, paint.getY(i) * l, paint.getZ(i) * l)
   }
   g.setAttribute('color', colors)
-  const body = new T.Mesh(g, new T.MeshBasicMaterial({ vertexColors: true }))
+  // The finish bytes store a child joint and its share of the weight.
+  // The other influence is always its direct parent in the Blender rig.
+  const rig = bind as [string, number, number, number, number][]
+  const bones: T.Bone[] = []
+  for (const [name, parent, x, y, z] of rig) {
+    const b = new T.Bone()
+    b.name = name
+    b.position.set(x, y, z)
+    if (parent >= 0) {
+      const [, , px, py, pz] = rig[parent]
+      b.position.sub(new T.Vector3(px, py, pz))
+      bones[parent].add(b)
+    }
+    b.position.multiplyScalar(0.001)
+    bones.push(b)
+  }
+  const indices = new T.Uint16BufferAttribute(new Uint16Array(position.count * 4), 4)
+  const weights = new T.Float32BufferAttribute(new Float32Array(position.count * 4), 4)
+  for (let i = 0; i < position.count; i++) {
+    const child = Math.round(g.attributes.finish.getX(i) * 255)
+    const weight = g.attributes.finish.getY(i)
+    indices.setXYZW(i, child, Math.max(0, rig[child][1]), 0, 0)
+    weights.setXYZW(i, weight, 1 - weight, 0, 0)
+  }
+  g.setAttribute('skinIndex', indices)
+  g.setAttribute('skinWeight', weights)
+  const body = new T.SkinnedMesh(g, new T.MeshBasicMaterial({ vertexColors: true }))
+  body.add(bones[0])
+  body.bind(new T.Skeleton(bones))
+
   body.layers.set(layer)
   body.frustumCulled = false
   body.visible = false
   return body
 }
 
+// Drive the same rig as the studio scene. Angles are local to the Y-up
+// bind pose. One unit of the player's stride corresponds to one footfall.
+export class ReflectionRig {
+  readonly body = silhouette()
+  private joint = Object.fromEntries(this.body.skeleton.bones.map((b) => [b.name, b]))
+  private previous = -1
+  private last = new T.Vector3()
+  private forward = 0
+  private lateral = 0
+  private turn = 0
+
+  animate(p: Player, t: number) {
+    const dt = t - this.previous
+    const dx = p.x - this.last.x,
+      dz = p.z - this.last.z
+    const continuous = this.previous >= 0 && dt > 0 && dt < 0.24 && Math.hypot(dx, dz) < 1.2
+    const s = Math.sin(p.yaw),
+      c = Math.cos(p.yaw)
+    const scale = continuous ? 1 / (dt * (p.running ? 4.45 : p.quietStep ? 1.02 : 1.88)) : 0
+    const gain = continuous ? 1 - Math.exp(-dt * 16) : 1
+    const axis = (n: number) => T.MathUtils.clamp(n, -1, 1)
+    this.forward += (axis((-s * dx - c * dz) * scale) - this.forward) * gain
+    this.lateral += (axis((c * dx - s * dz) * scale) - this.lateral) * gain
+    this.turn +=
+      ((continuous ? axis(Math.sin(p.yaw - this.last.y) / dt / 4) : 0) - this.turn) * gain
+    this.last.set(p.x, p.yaw, p.z)
+    this.previous = t
+    const b = this.joint
+    const low = T.MathUtils.clamp((1.7 - p.height) / 0.58, 0, 1)
+    const phase = Math.PI * p.footfalls
+    const stride = Math.cos(phase)
+    const weight = Math.min(1, Math.hypot(this.forward, this.lateral))
+    const run = Number(p.running) * weight
+    const inhale = Math.sin(1.87 * t)
+    const pitch = -0.066 - 0.48 * low - 0.12 * run + 0.009 * inhale
+    const lean = 0.94 * p.lean
+    const z = 0.245 * low
+    const shift = 0.024 * weight * Math.sin(phase) + 0.105 * p.lean
+    const reach = (0.306 + 0.093 * run - 0.134 * low) * this.forward * stride
+    const lateral = 0.049 * this.lateral * stride
+    const base = Math.sqrt(
+      Math.max(0.1, 0.9 ** 2 - reach ** 2 - (Math.abs(lateral) + Math.abs(shift)) ** 2),
+    )
+    const hip = base + 0.071 - 0.49 * low
+    b.hips.position.set(shift, hip, z)
+    b.spine.rotation.set(pitch * 0.64, 0, -lean * 0.61)
+    b.chest.rotation.set(pitch * 0.36, -0.26 * reach + 0.08 * this.turn, -lean * 0.39)
+    b.neck.rotation.set(-0.062 + 0.19 * low, 0.08 * this.turn, 0.037)
+    b.head.rotation.set(
+      T.MathUtils.clamp(p.pitch * 0.72, -0.41, 0.78) + 0.32 * low,
+      0.107 * this.turn,
+      0.055 + p.roll + lean * 0.39,
+    )
+    for (const sign of [-1, 1]) {
+      const suffix = sign > 0 ? '.L' : '.R'
+      const lift = Math.max(0, -sign * Math.sin(phase)) ** 2 * weight * (0.084 + 0.067 * run)
+      // Analytic two-link leg solve. Roll the plane for sideways steps,
+      // then counter-rotate the ankle to keep the shoe on the floor.
+      const y = hip - 0.075 - lift
+      const x = sign * lateral - shift
+      const roll = Math.atan2(x, y)
+      const dz = z + sign * reach
+      const d = Math.hypot(y, x, dz)
+      const bend = Math.acos(Math.min(1, d / 0.9))
+      const a = Math.atan2(dz, Math.hypot(x, y)) + bend
+      b['thigh' + suffix].rotation.set(a, 0, roll, 'ZXY')
+      b['shin' + suffix].rotation.x = -2 * bend
+      b['foot' + suffix].rotation.set(2 * bend - a, 0, -roll, 'XYZ')
+      b['skirt' + suffix].rotation.set(0.88 * a, 0, roll * 0.55, 'ZXY')
+      const swing = -sign * reach
+      b['arm' + suffix].rotation.set(
+        swing - 0.125 + pitch * 0.37 + 0.63 * low - 0.2 * run,
+        0,
+        sign * (0.025 + 0.14 * low) + lean * 0.7,
+      )
+      b['forearm' + suffix].rotation.x = 0.067 + 0.52 * run + 1.23 * low + 0.018 * inhale
+      b['hand' + suffix].rotation.x = 0.08 * swing + 0.025 * inhale
+      for (const finger of ['Little', 'Ring', 'Middle', 'Index', 'Thumb'])
+        b[finger + suffix].rotation.z = -sign * (0.052 + 0.26 * run + 0.028 * inhale)
+    }
+    this.body.position.set(p.x, 0, p.z)
+    this.body.rotation.y = p.yaw
+  }
+}
+
 export class Silver {
-  private actor?: ReturnType<typeof silhouette>
-  private rest?: T.BufferAttribute
+  private actor?: ReflectionRig
   private target = new T.RenderTarget(1, 1)
   private lens = new T.PerspectiveCamera()
   private planes = new T.Group()
@@ -64,8 +178,6 @@ export class Silver {
     transparent: true,
     opacity: 0.93,
   })
-  private last = new T.Vector3()
-  private phase = 0
 
   constructor(private scene: T.Scene) {
     scene.add(this.planes)
@@ -73,46 +185,12 @@ export class Silver {
   }
   private pose(p: Player, t: number) {
     if (!this.actor) {
-      this.actor = silhouette()
-      this.rest = this.actor.geometry.getAttribute('position').clone() as T.BufferAttribute
-      this.scene.add(this.actor)
+      this.actor = new ReflectionRig()
+      this.scene.add(this.actor.body)
     }
-    const a = this.actor
-    const moved = Math.min(0.21, Math.hypot(p.x - this.last.x, p.z - this.last.z))
-    this.last.set(p.x, 0, p.z)
-    this.phase += moved * 4.7
-    const gait = Math.sin(this.phase) * Math.min(1, moved * 31)
-    const drop = Math.max(0, 1.7 - p.eye)
-    const pitch = p.pitch * 0.6
-    const { position: v, finish } = a.geometry.attributes
-    const rest = this.rest!
-    for (let i = 0; i < rest.count; i++) {
-      const x = rest.getX(i),
-        y = rest.getY(i),
-        z = rest.getZ(i)
-      const kind = Math.round(finish.getX(i) * 255)
-      const side = Math.sign(x)
-      let py = y - drop * T.MathUtils.smoothstep(y, 0.05, 0.89),
-        pz = z
-      if (kind === 1) {
-        py += (y - 1.57) * (Math.cos(pitch) - 1) - z * Math.sin(pitch)
-        pz += (y - 1.57) * Math.sin(pitch) + z * (Math.cos(pitch) - 1)
-      } else if (kind === 3) {
-        const foot = 1 - T.MathUtils.smoothstep(y, 0.04, 0.86)
-        pz += side * gait * 0.29 * foot - 0.51 * drop * Math.sin(foot * Math.PI)
-        py += 0.056 * foot * Math.max(0, gait * side)
-      } else if (kind === 4) {
-        const hand = Math.max(0, 1.36 - y)
-        pz -= hand * side * gait * 0.4 + 0.26 * drop * hand
-        py += 0.02 * Math.sin(2.2 * t) * hand
-      }
-      v.setXYZ(i, x, py, pz)
-    }
-    v.needsUpdate = true
-    a.position.set(p.x, 0, p.z)
-    a.rotation.y = p.yaw
-    a.visible = true
-    return a
+    this.actor.animate(p, t)
+    this.actor.body.visible = true
+    return this.actor.body
   }
   // Only the reflected camera has the operator layer. Never include it
   // in the regular camera, shadow, depth, screenshot or portal passes.
