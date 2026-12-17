@@ -212,6 +212,10 @@ export interface Link {
   extension?: number
   returns?: boolean
 }
+export const ladderFoot = 0.24
+export const rungSpacing = 0.292
+export const rungDepth = 0.611
+
 // Offset the long runs in their service shaft. A straight grip zone at each
 // end keeps both mounting positions centred on the opening.
 export function ladderShift(l: Link, y: number) {

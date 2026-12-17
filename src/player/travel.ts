@@ -1,8 +1,9 @@
+import { LadderClimb, ladderApproach, ladderFloor } from './ladder'
 import { threshold } from '../gen/elevator'
 import { sublevel } from '../gen/sublevels'
 import { poolDepth } from '../gen/pool'
 import { type Level, type Rect } from '../gen/types'
-import { type Link, terrain, duct, mouth, ladderFace, ladderShift } from '../gen/routes'
+import { type Link, terrain, duct, mouth } from '../gen/routes'
 import type { Player } from './player'
 export function eye(p: Player, seed: number, level: Level, storey = 0) {
   return {
@@ -44,6 +45,8 @@ type Special = {
 }
 export class Traversal {
   private special?: Special
+  private climb?: LadderClimb
+  rung?: number
   private crawling = false
   private still = 0
   hint = ''
@@ -107,7 +110,7 @@ export class Traversal {
       : 1 - ease(this.aperture)
   }
   get active() {
-    return !!this.special
+    return !!this.special || !!this.climb
   }
   get low() {
     return this.crawling
@@ -134,10 +137,10 @@ export class Traversal {
       this.hold = 0
     }
     this.sound = undefined
+    this.rung = undefined
     this.step = false
     this.still = Math.max(0, this.still - dt)
-    const key = (k: string) => p.keys.has(k)
-    if (!this.special) {
+    if (!this.active) {
       const low = p.crouching
       let inDuct = false,
         open = false,
@@ -161,11 +164,10 @@ export class Traversal {
           gate = ready && open && Math.abs(dx) < 0.625 && dz >= -0.01 && dz < 1.24
           if (inDuct) this.hint = 'WASD to crawl  \u00b7  Mouse to turn'
         } else if (k === 'ladder') {
-          const face = ladderFace(l),
-            gap = (p.z - z) * face
-          if (Math.abs(dx) < 0.57 && gap > 0.89 && gap < 2.31 && Math.cos(p.yaw) * face > 0.52) {
-            this.hint = 'W  \u00b7  Climb ' + (s === 1 ? 'up' : 'down')
-            if (key('KeyW') && !key('KeyS') && gap <= 1.46 && ready) this.start(l, p)
+          const approach = ladderApproach(l, p)
+          if (approach) {
+            this.hint = approach.hint
+            if (approach.grab && ready) this.climb = new LadderClimb(l, p, approach.back)
           }
         } else if (k === 'drop') {
           if (s === 1 && ready && Math.abs(dx) < 0.78 && Math.abs(p.z - z) < 0.91) {
@@ -181,15 +183,17 @@ export class Traversal {
             this.hint = 'Walk through the seam'
         }
       }
-      if (!this.special) {
+      if (!this.active) {
         const oz = p.z
         this.crawling = inDuct
         const body =
-          l?.kind === 'lift'
-            ? solids.filter((b) => this.blocks(b))
-            : gate || open
-              ? solids.filter((b) => !((gate && b.gate) || (open && b.duct)))
-              : solids
+          l?.kind === 'ladder' && l.side === 1 && ready && Math.hypot(p.x - l.x, p.z - l.z) < 2.5
+            ? ladderFloor(l, solids)
+            : l?.kind === 'lift'
+              ? solids.filter((b) => this.blocks(b))
+              : gate || open
+                ? solids.filter((b) => !((gate && b.gate) || (open && b.duct)))
+                : solids
         const depth = raisedWater + (level === 1 ? poolDepth(seed, p.x, p.z, storey) : 0)
         this.step = p.update(
           dt,
@@ -208,35 +212,24 @@ export class Traversal {
         }
       }
     }
+    if (this.climb) {
+      const next = this.climb.advance(p, dt, Number(bob))
+      this.hint = this.climb.hint
+      this.rung = this.climb.rung
+      if (this.rung !== undefined) this.sound = 'ladder'
+      if (this.climb.done) {
+        this.climb = undefined
+        this.hint = ''
+        p.finishPassage(false)
+      }
+      return next
+    }
     const m = this.special
     if (!m) return
-    const a = m.l,
-      s = a.side
+    const a = m.l
     let cross = false,
       done = false
-    if (a.kind === 'ladder') {
-      const before = m.pos,
-        h = Math.abs(a.offset),
-        total = h + 2.5
-      const dir = Number(key('KeyW')) - Number(key('KeyS'))
-      m.pos = Math.max(0, Math.min(total, m.pos + dir * dt * 1.32))
-      const u = m.pos
-      // The eye first moves onto the rungs, then vertically, then off the rim.
-      const entry = ease(u / 1.25),
-        exit = ease((u - h - 1.25) / 1.25)
-      p.x = m.startX + (a.x - m.startX) * entry
-      p.z = m.startZ + (a.z - m.startZ) * entry - ladderFace(a) * 1.41 * exit
-      const y = m.startY + (1.7 - m.startY) * entry + s * h * clamp((u - 1.25) / h)
-      const height = h * clamp((u - 1.25) / h)
-      p.x += ladderShift(a, s === 1 ? height : h - height)
-      const onOtherSide = s === 1 ? y >= h : y <= 0
-      cross = onOtherSide !== m.crossed
-      m.crossed = onOtherSide
-      p.eye = y - (m.crossed ? a.offset : 0)
-      this.hint = 'W to continue  \u00b7  S to reverse  \u00b7  Mouse to look'
-      if (Math.floor(before / 0.293) !== Math.floor(u / 0.293)) this.sound = 'ladder'
-      done = (u === 0 && dir < 0) || u === total
-    } else if (a.kind === 'drop') {
+    if (a.kind === 'drop') {
       m.pos += dt
       const y = m.startY - 4.9 * m.pos ** 2
       const f = ease(m.pos / 0.39)
@@ -269,6 +262,10 @@ export class Traversal {
   }
   pose(p: Player, seed: number, level: Level, l?: Link, storey = 0) {
     const pose = eye(p, seed, level, storey)
+    if (this.climb) {
+      pose.x = p.x + this.climb.sway
+      pose.z = p.z
+    }
     if (
       l &&
       ['vent', 'stairs', 'door', 'wall'].includes(l.kind) &&

@@ -641,11 +641,19 @@ export class Sound {
     this.burst(1470, 1.08, 0.145, -0.19, -0.67, 3)
     this.burst(259, 0.19, 0.29, 0, -0.68, 1.6, open ? 0.86 : 1.19)
   }
-  passage(kind: Passage) {
+  passage(kind: Passage, rung = 0) {
+    if (kind === 'ladder') {
+      const side = rung % 2 ? 0.17 : -0.17
+      const pitch = 0.93 + this.effects() * 0.14
+      caption('Boot on a metal rung', 700)
+      this.burst(165 * pitch, 0.15, 0.31, side, -0.37, 1.6, 0, false, -1.2)
+      this.burst(732 * pitch, 0.24, 0.14, side, -0.4, 8, 0.012, false, -1.2)
+      this.burst(2070 * pitch, 0.086, 0.056, -side, -0.41, 2.6, 0.065)
+      return
+    }
     caption('Movement / ' + kind)
     const pitch = {
       vent: 426,
-      ladder: 898,
       door: 160,
       drop: 93,
       wall: 2410,
@@ -660,7 +668,6 @@ export class Sound {
       this.pressure.tone(821, 816, 0.63, 0.065, 0.9)
       this.pressure.tone(610, 604, 0.53, 0.063, 1.08)
     }
-    if (kind === 'ladder') this.burst(2250, 0.11, 0.07, 0.14, -0.31, 4)
   }
   update(
     dt: number,

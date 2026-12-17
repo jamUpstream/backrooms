@@ -319,6 +319,25 @@ try {
       const l = await use(k)
       const start = await state()
       console.log(k, l)
+      if (k === 'descend') {
+        // Stand with the open hatch behind us. Back in, look at the
+        // rungs, shift the grip sideways and climb out the same way.
+        await p.evaluate((s) => window.probe.face(0, s, -0.72), Math.sign(start.z - l.z))
+        await p.keyboard.down('s')
+        await wait(() => window.probe.state().active)
+        await wait(() => window.probe.state().y < 0.72)
+        await p.keyboard.up('s')
+        const grip = await state()
+        await hold('d', 160)
+        const shifted = await state()
+        assert(Math.abs(shifted.y - grip.y) < 0.003)
+        assert(Math.abs(shifted.x - grip.x) > 0.02)
+        await snap('route-descend-backwards')
+        await p.keyboard.down('w')
+        await wait(() => !window.probe.state().active)
+        await p.keyboard.up('w')
+        await p.evaluate((s) => window.probe.face(0, -s, -0.83), Math.sign(start.z - l.z))
+      }
       await p.keyboard.down('w')
       await wait(() => window.probe.state().active)
       await wait((y) => Math.abs(window.probe.state().y - y) > 0.36, start.y)

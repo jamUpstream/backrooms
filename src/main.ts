@@ -2629,7 +2629,7 @@ async function init() {
                 : Math.abs(player.x - pending.x) < 1.35 && approach > 3.85 && approach < 6.2)
             )
               hint = (pending.offset > 0 ? 'Up to ' : 'Down to ') + nextSection.name
-            if (pending.kind === 'ladder' && hint) hint += ' to ' + nextSection.name
+            if (pending.kind === 'ladder' && !travel.active && hint) hint += ' to ' + nextSection.name
           }
         }
         if ((level === 1 || swimming || player.immersion > 0) && !travel.active) {
@@ -2641,7 +2641,7 @@ async function init() {
               audio?.slosh(player.displacement * 0.42)
           }
         }
-        if (travel.sound) audio?.passage(travel.sound)
+        if (travel.sound) audio?.passage(travel.sound, travel.rung)
         if (!swimming && !cover.active && travel.motor) audio?.liftMotor(travel.motor === 'open')
         audio?.breathe(dt, player, !travel.active)
         const surface = travel.step

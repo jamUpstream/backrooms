@@ -268,7 +268,7 @@ Opening contact sheet (`output/intro/final/sheet.jpg`)
 | Walk and look | WASD and mouse, or arrows to look |
 | Lean left / right | Hold Q / E or either mobile lean button beside the eye. Drag while holding to look around. |
 | Look back | Hold right mouse or R while exploring. Release to face forward. |
-| Climb up or down | Face the open side and walk to the rungs with W. Hold W to climb, release to stop, hold S to reverse |
+| Climb up or down | Walk up to the rungs with W, or back onto the top grips with S. Release to stop, reverse to return and hold Shift for speed. |
 | Crawl through a duct | Hold C and move into the opening. Once inside, steer with WASD and mouse. Back out or turn around at any point |
 | Use a lift | Step inside and press Space |
 | Other openings | Walk through an odd door or wall seam, use the stairs or step over a drop |
@@ -306,7 +306,7 @@ The first Yellow Rooms pit still has a blind landing. Some descending stairwells
 
 ### Passage variations
 
-Ladder entry uses the open edge of the guard rails. From above, stand beside the two black grips with the opening ahead. From below, face the rungs. Hold W as you approach. The crossing stays manual and reversible until you dismount. If the other floor is still streaming, the rim blocks movement until the preview is ready. Upper and lower approaches use opposite sides so continuing forward carries you away from the ladder. Space still operates lifts.
+At the bottom, line up between the rails and walk forward to the rungs. At the top, walk forward between the black handles with W, or back onto them with S to keep the rungs in front of you. Space also grips within reach. Movement stops when you release the keys. W and S keep the directions shown in the hint while you look around. Shift climbs faster, and A and D move you a little across the rungs. Use the stick on a controller or touchscreen. The floor opening stays guarded until the next floor is ready.
 
 The original showcase routes on the central axes stay short. Away from them, some shafts extend by 2.92, 4.38 or 5.84 metres above the lower room. Longer ladders can bend sideways around the middle of the shaft. The camera tracks that offset automatically. Switchbacks use 34 treads and two turning landings. Steer on foot at each turn. They cover the same 4.76 m rise as direct staircases. A long vent can turn immediately behind the frame. Look for the work light. Hold C to enter, then use WASD and the mouse. Crawling stays active inside even after releasing C. The two halves can total up to 15.84 m of duct. All three variations can be explored in the regular world.
 

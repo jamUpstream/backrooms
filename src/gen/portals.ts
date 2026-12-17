@@ -3,7 +3,15 @@ import { elevator } from './elevator'
 import { stairwork } from './stairwork'
 import { switchback } from './switchback'
 import { builder } from './build'
-import { duct, ladderFace, ladderShift, type Link } from './routes'
+import {
+  duct,
+  ladderFace,
+  ladderShift,
+  ladderFoot,
+  rungSpacing,
+  rungDepth,
+  type Link,
+} from './routes'
 import { M, type Room } from './types'
 export function passage(r: Room, l: Link, material: M, color: number) {
   const { part, tube, glow } = builder(r),
@@ -273,9 +281,16 @@ export function passage(r: Room, l: Link, material: M, color: number) {
           tube(a, top - 0.207, z + rungSide * 0.62, 0.085, 0.401, dark, 'y').profile = 'ladderGrip'
         }
       }
-      for (let y = 0.24; lower && y < top - 0.05; y += 0.292) {
-        part(x + ladderShift(l, y), y, z + rungSide * 0.611, 0.766, 0.064, 0.064, steel).profile =
-          'ladderTread'
+      for (let y = ladderFoot; lower && y < top - 0.05; y += rungSpacing) {
+        part(
+          x + ladderShift(l, y),
+          y,
+          z + rungSide * rungDepth,
+          0.766,
+          0.064,
+          0.064,
+          steel,
+        ).profile = 'ladderTread'
       }
       if (lower) {
         part(x, h - 0.19, z + rungSide * 0.88, 0.59, 0.081, 0.094, dark)

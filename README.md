@@ -511,7 +511,9 @@ node qa/transit.mjs --doors
 
 ### Ventilation and industrial ladders
 
-Use **Dev > Passages** to visit **Wall vent**, **Long vent**, **Ladder up**, **Ladder down** or **Long ladder**. Hold **C** and walk into the opening to crawl. On a ladder, **W** moves forward, releasing it holds your position and **S** reverses the climb.
+Use **Dev > Passages** to visit **Wall vent**, **Long vent**, **Ladder up**, **Ladder down** or **Long ladder**. Hold **C** and walk into the opening to crawl. At the bottom of a ladder, walk up to the metalwork and hold **W** to climb. At the top, face the opening and use **W** to go down, or turn your back to the opening and use **S** to descend while facing the rungs. You can also grip with **Space** at close range. The hint shows which way is up. Releasing movement holds your height. **A/D** shift your grip, **Shift** climbs faster, and you can look around independently. On touch or a controller use the movement stick and sprint control.
+
+The ladder follows the actual 292 mm rung spacing, including the offset service shafts. Only crossing a rung plays a boot contact. The guard over the lower approach clears when the destination is ready. Pool ladders retain their separate swim-and-pull-up controls.
 
 The vent frame has a pressed surround and three remaining blades above the opening. The folded duct walls and ribbed floor pans use different cuts of the metal finish. Each joint between cells has one flange. Ladder brackets follow the shaft offsets, and the grip sockets extend over the opening from the deck. The three-sided guard leaves the approach clear. These meshes follow the original passage locations and controls.
 
