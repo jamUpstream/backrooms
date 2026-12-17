@@ -82,7 +82,18 @@ def light(kind):
         edge,
     )
     band("Reflector", w, d, [(26, 42), (26, 7)], steel)
+    # Recessed perimeter channel and stamped end plates. Keep the live
+    # diffuser aperture free of additional faces on the underside.
+    band("Dirt line", w, d, [(25, 54.2), (27, 52.25), (29, 50.25)], shadow)
     for sign in [-1, 1]:
+        for offset in (-1, 1):
+            block(
+                "Mitre",
+                (sign * (w / 2 - 20), offset * (d / 2 - 20), 54.3),
+                (12, 1.5, 1),
+                iron,
+                0,
+            ).rotation_euler.z = sign * offset * pi / 4
         for side in [-1, 1]:
             fastener(sign * (w / 2 - 20), side * (d / 2 - 47), 54)
         x = sign * (w / 2 - 191)
@@ -91,7 +102,16 @@ def light(kind):
             block("Spring catch", (x, -d / 2 + 15, 54), (59, 24, 5), nickel, 0)
             block("Finger slot", (x, -d / 2 + 15, 57), (38, 8, 2), iron, 0)
         else:
-            block("Steel clip", (x, 0, 55), (14, d, 4), steel, 0)
+            block("Clip seat", (x, 0, 54), (21, d - 3, 3), ink, 0)
+            block("Spring clip", (x, 0, 56), (14, d, 4), steel, 0.85)
+            block("Pressed rib", (x, 0, 58), (4, d - 23, 1.4), edge, 0)
+            for side in [-1, 1]:
+                block(
+                    "Clip latch", (x, side * (d / 2 - 17), 58), (28, 15, 3), nickel, 0
+                )
+                block(
+                    "Release slot", (x, side * (d / 2 - 17), 59.6), (15, 5, 0.6), ink, 0
+                )
             for side in [-1, 1]:
                 block("Clip ear", (x, side * (d / 2 + 1), 45), (14, 4, 24), nickel, 0)
     if kind != 1:

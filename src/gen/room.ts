@@ -1,6 +1,6 @@
 import { custodial } from './custodial'
 import { emergencyEquipment } from './emergency'
-import { grille, housing } from './ceiling'
+import { grille, housing, panelRow } from './ceiling'
 import { reservedExit } from './exitSites'
 import { blindDoor, doorFrame } from './joinery'
 import { ajar, graffiti, remnants } from './remnants'
@@ -595,8 +595,10 @@ export function room(root: number, cx = 0, cz = 0, level: Level = 0, storey = 0)
         // Preserve the existing random sequence for the rest of the room.
         const ballast = intensity && rng() < (garage ? 0.34 : 0.12) ? 1 + rng() * 12 : 0
         const phase = starting ? (j === 1 ? 2.36 : 3.51) : ballast
-        housing(r, x, z, h, h - 0.046, 1.14, garage ? 0.15 : 0.54)
-        const panel = box(x, h - 0.046, z, 1.141, 0, garage ? 0.15 : 0.54, M.Diffuser, 0xffffff)
+        const row = panelRow(r, x, z, garage)
+        if (row === undefined) continue
+        housing(r, x, row, h, h - 0.046, 1.14, garage ? 0.15 : 0.54)
+        const panel = box(x, h - 0.046, row, 1.141, 0, garage ? 0.15 : 0.54, M.Diffuser, 0xffffff)
 
         const kelvin =
           [4050, 5450, 4380, 3750][level] + (hash(seed ^ 13, cx * 3 + i, cz * 3 + j) % 241) - 120
@@ -609,7 +611,7 @@ export function room(root: number, cx = 0, cz = 0, level: Level = 0, storey = 0)
         r.lamps.push({
           x,
           y: h - 0.06,
-          z,
+          z: row,
           power: starting ? lumens / 2550 : intensity,
           phase,
           kelvin,

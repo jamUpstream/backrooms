@@ -2,9 +2,10 @@ import { findHall } from '../src/gen/halls/layout'
 import { it, expect } from 'vitest'
 import { Raycaster, Vector3 } from 'three/webgpu'
 import { room } from '../src/gen/room'
-import { grille } from '../src/gen/ceiling'
+import { wingLocation } from '../src/gen/routes'
+import { grille, housing, panelRow } from '../src/gen/ceiling'
 import { locateExhibit, type Exhibit } from '../src/gen/showcase'
-import { M, type Room } from '../src/gen/types'
+import { M, SIZE, type Room } from '../src/gen/types'
 import { fixtures } from './fixtureMeshes'
 
 function example(key: Exhibit, seed = 2417) {
@@ -129,4 +130,53 @@ it('seats the Electropolis strip on the underside of the bridge, above indoor ce
   expect(lamp.bounds.max.y).toBeCloseTo(shoe.y - shoe.h / 2 + 0.003, 4)
   expect(lamp.bounds.min.y).toBeGreaterThan(r.h)
   expect(lamp.mesh.scale.y).toBeGreaterThan(0)
+})
+
+it('keeps the arcade counter strips separate from the grid across 100 seeds', () => {
+  let rooms = 0,
+    moved = 0
+  for (let i = 0; i < 100; i++) {
+    const seed = i === 0 ? 2417 : i
+    const spot = wingLocation(seed, 'arcade')!
+    const cx = Math.floor(spot.x / SIZE),
+      cz = Math.floor(spot.z / SIZE)
+    const r = room(seed, cx, cz)
+    const strips = r.boxes.filter((b) => b.profile === 'stripLight')
+    if (!strips.length) continue
+    rooms++
+    const panels = r.boxes.filter((b) => b.profile === 'ceilingPanel')
+    for (const b of panels) {
+      for (const other of [...strips, ...panels]) {
+        if (
+          other !== b &&
+          Math.abs(b.x - other.x) < (b.w + other.w) / 2 + 0.01 &&
+          Math.abs(b.z - other.z) < (b.d + other.d) / 2 + 0.01
+        )
+          throw Error('overlap on seed ' + seed)
+      }
+      if (Math.abs(b.z - cz * SIZE - 3.3) < 0.001) moved++
+      const lens = r.boxes.find((l) => l.m === M.Diffuser && l.x === b.x && l.z === b.z)
+      const lamp = r.lamps.find((l) => l.x === b.x && l.z === b.z)
+      expect(lamp).toBeDefined()
+      expect(lens?.phase).toBe(lamp!.phase)
+    }
+    if (!i) {
+      expect([cx, cz]).toEqual([-1, 0])
+      expect(panels.some((b) => Math.abs(b.x + 2.4) < 0.001 && Math.abs(b.z - 3.3) < 0.001)).toBe(
+        true,
+      )
+    }
+  }
+  expect(rooms).toBeGreaterThan(60)
+  expect(moved).toBeGreaterThan(30)
+})
+
+it('reserves unlit housings and skips a grid light if every alternative is blocked', () => {
+  const r: Room = { x: 0, z: 0, h: 3, boxes: [], lamps: [], solids: [], cuts: [] }
+  housing(r, 2.1, 2.1, 3, 2.9, 1.07, 0.235)
+  expect(panelRow(r, 2.4, 2.1, false)).toBeCloseTo(3.3)
+  r.cuts.push({ x: 2.4, z: 3.3, w: 2, d: 1, ceiling: true })
+  expect(panelRow(r, 2.4, 2.1, false)).toBeCloseTo(0.9)
+  r.cuts.push({ x: 2.4, z: 0.9, w: 2, d: 1, ceiling: true })
+  expect(panelRow(r, 2.4, 2.1, false)).toBeUndefined()
 })

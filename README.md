@@ -138,7 +138,7 @@ A falling tone, a breath or a dry scrape can give away a hiding place. Use **Esc
 
 For a closer look, press the backtick key, unlock Dev with `i am here`, and use **Test an encounter**. Choose the creature in **Entity**, enable **Hold in place** and click **Spawn ahead**. The preview needs a suitable hiding spot. On seed 2417 the first two work from the starting room. For the Underneath, choose **Rooms & props > Typing desk**, walk backwards for a second, then reopen Dev and spawn it.
 
-Blender generates five shared meshes. The three heads have painted recesses and the Gripper has a palm and a straight finger that the game bends around each chain of joints. The Underneath uses the same finger with shorter links. The seed controls the pose, jaw asymmetry and skin variation. The game keeps the existing hiding spots and encounter timing.
+Blender generates five shared meshes. The Peeker's eye makes small corrections as the jaw opens. The Underneath has a flatter face and two irregular rows of teeth. The Gripper's face puckers around a vertical opening as it breathes. Its hand uses a palm and a straight finger that the game bends around each chain of joints. The Underneath uses the same finger with shorter links. The seed controls the pose, jaw asymmetry and skin variation. The game keeps the existing hiding spots and encounter timing.
 
 ```powershell
 blender --background --factory-startup --python-exit-code 1 --python scripts/models/haunts.py
@@ -482,7 +482,7 @@ node qa/transit.mjs --stairs
 
 Open **Dev > Rooms & props** to inspect **Fluorescent panel**, **Unlit panel**, **Ceiling diffuser**, **Garage strip light**, **Twin fluorescent** or **Return grille**. Use the flashlight to inspect the lens clips, gaskets and folded metal edges.
 
-Five shared meshes fit the seeded lights and the 60 cm ceiling grid. The twin fixture keeps the separate lamp phases. Bright classic panels have a softer highlight on the acrylic while retaining their room light output. Under outdoor canopies the lamp centres move 48 cm toward the aisle to clear the posts. Grilles use the nearest clear tile in a three by three patch and are omitted if the patch is full. The square supply diffuser and angled return grille are decorative. Traversable vents keep their existing openings.
+Five shared meshes fit the seeded lights and the 60 cm ceiling grid. Grid lights reserve space for the complete housing of earlier fixtures, including unlit ones. If the row is occupied, the panel, lens and light source move together by one or two tiles in the same column. If none fit, the panel is omitted. These checks happen after the power and flicker rolls so later lamps keep their seeded behaviour. Compare the arcade ceiling on seed 2417 [before](docs/screenshots/arcade-ceiling-before.jpg) and [after](docs/screenshots/arcade-ceiling.jpg). The twin fixture keeps the separate lamp phases. Bright classic panels have a softer highlight on the acrylic while retaining their room light output. Under outdoor canopies the lamp centres move 48 cm toward the aisle to clear the posts. Grilles use the nearest clear tile in a three by three patch and are omitted if the patch is full. The square supply diffuser and angled return grille are decorative. Traversable vents keep their existing openings.
 
 The first command generates `output/models/Ceiling.blend` and `output/models/Ceiling.png`. The second bakes the game meshes. The browser check captures all six views with the flashlight off and on.
 

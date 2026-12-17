@@ -84,11 +84,11 @@ def eye(x, y, z, r):
     )
     bands = [
         (0.001, (0.002, 0.001, 0.001)),
-        (0.245, (0.003, 0.002, 0.001)),
-        (0.28, (0.13, 0.084, 0.03)),
-        (0.39, (0.26, 0.184, 0.083)),
-        (0.465, (0.036, 0.025, 0.011)),
-        (0.482, (0.012, 0.008, 0.005)),
+        (0.16 if r > 20 else 0.24, (0.003, 0.002, 0.001)),
+        (0.19 if r > 20 else 0.26, (0.46, 0.396, 0.281)),
+        (0.41, (0.392, 0.374, 0.295)),
+        (0.55, (0.068, 0.053, 0.031)),
+        (0.58, (0.019, 0.015, 0.011)),
     ]
 
     def lens(j, i):
@@ -111,29 +111,72 @@ def eye(x, y, z, r):
     )
 
 
+def teeth(low):
+    # Each root curves into the palate. The inner enamel is much darker
+    # than the tip so a flashlight cannot turn the arch into a white bar.
+    count = 13 if low else 15
+    for upper in (True, False):
+        sign = 1 if upper else -1
+        for i in range(count):
+            q = (
+                (i / (count - 1) - 0.5) * (1.64 if low else 1.54)
+                + 0.019 * sign
+                + 0.009 * sin(i * 4.7)
+            )
+            root = sign * sqrt(max(0.01, 0.91**2 - q * q))
+            x = -8 + q * (111 if low else 66)
+            y = -101 + (53 if low else 19) * q * q + 14 * q + root * (38 if low else 67)
+            x += bell((y + 160) / 109) * (7 * sin(y * 0.019) - 7)
+            z = -141 + (31 if low else 21) * q * q
+            length = (
+                (25 if low else 32)
+                + 8 * sin(i * 9.92 + sign * 7)
+                + 11 * bell((abs(q) - 0.57) / 0.12)
+            )
+            width = (6.7 if low else 3.9) * (1 + 0.23 * sin(i * 5.1))
+
+            def tooth(j, k):
+                # Staggered, curved crowns with an irregular biting edge.
+                v, thick, depth, value = [
+                    (-0.42, 0.58, 51, 0.026),
+                    (-0.07, 1, 6, 0.21),
+                    (0.22, 1, 0, 0.53),
+                    (0.62, 0.75, 2, 0.84),
+                    (1, 0.15, 6, 0.7),
+                ][j]
+                a = -sign * tau * k / 6
+                xx = x + width * cos(a) * thick + v * (sin(i * 11.3 + sign) * 3 - q * 4)
+                yy = y - v * length * sign
+                zz = z + depth + 5 * sin(a) * thick
+                p = (xx * 0.82, yy * 0.328, zz * 0.72) if low else (xx, yy, zz)
+                return p, pigment((0.58, 0.481, 0.324), value * (0.85 + 0.14 * cos(i)))
+
+            surface("Enamel", wet, 5, 6, tooth)
+
+
 def facial(kind):
     grip = kind == "Grip"
     low = kind == "Under"
     w, h, d = (0.79, 0.75, 0.75) if grip else (0.82, 0.328, 0.72) if low else (1, 1, 1)
     base = (
-        (0.292, 0.225, 0.17)
+        (0.272, 0.219, 0.169)
         if grip
         else (0.172, 0.138, 0.107)
         if low
-        else (0.516, 0.424, 0.302)
+        else (0.425, 0.365, 0.267)
     )
-    n = 56 if grip else 72
+    n, rows = (72, 58) if grip else (64, 50) if low else (88, 62)
 
     def sample(j, i):
         # More loops over the face than the occiput.
         a = (i / n - 0.5) * tau
         a -= 0.545 * sin(a)
-        v = 0.5 - 0.49999 * cos(pi * j / 52)
+        v = 0.5 - 0.49999 * cos(pi * j / (rows - 1))
         y = v * 414 - 223
         jaw = bell((y + 160) / 109)
-        width = (154 - (22 if low else 57) * jaw + 8 * bell((y - 68) / 89)) * sqrt(
-            max(0.00001, 1 - (2 * v - 1) ** 2)
-        )
+        width = (
+            154 - (12 if low else 42 if grip else 47) * jaw + 8 * bell((y - 68) / 89)
+        ) * sqrt(max(0.00001, 1 - (2 * v - 1) ** 2))
         x = width * sin(a)
         z = (
             -(146 - 39 * jaw) * cos(a) * sqrt(max(0.00001, 1 - (2 * v - 1) ** 2))
@@ -170,24 +213,58 @@ def facial(kind):
             )
             z -= 5 * bell((orbit - 1) / 0.2)
             shade *= 1 - 0.39 * bell((orbit - 1.24) / 0.13)
+            # Pinched temples, diagonal cheek cords, puckered nostrils and
+            # unevenly stretched folds. Use the actual facial surface for
+            # every crease, including the empty orbit.
+            hollow = bell((u - 114) / 23, (y - 61) / 38)
+            arch = bell((u - 80 + 0.45 * y) / 12, (y + 12) / 43)
+            wing = bell((u - 19) / 11, (y + 13) / 10)
+            crease1 = bell((u - 31 + 0.46 * (y + 18)) / 5, (y + 37) / 48)
+            hood = bell(
+                (u - 59) / 43, (y - 79 - 0.19 * (u - 60) - 6 * sin(0.04 * x)) / 12
+            )
+            z += 13 * hollow - 9 * arch - 10 * wing + 8 * crease1 - 11 * hood
+            shade *= (1 - 0.55 * hollow) * (1 - 0.57 * crease1) * (1 + 0.22 * arch)
+            # Subtle dark branching streaks below each socket, tied to the
+            # cheek shapes. These survive reduced resolution at a distance.
+            for j in range(3):
+                track = u - 44 - j * 13 + sin(y * 0.094 + j) * 2 + 0.13 * y
+                streak = bell(track / (3 + j), (y + 19 + j * 7) / (39 + 12 * j))
+                shade *= 1 - 0.68 * streak
+                z += 1.9 * streak
             if grip:
-                # Sealed eye folds and long draws of skin under the nose.
-                fold = bell((u - 62) / 39, (y - 42 - 0.13 * (u - 60)) / 6)
-                flutes = bell(x / 58, (y + 99) / 76)
-                pleat = 0.5 + 0.5 * cos(0.41 * x + 0.018 * y + 1.7 * sin(0.038 * y))
-                z += 11 * fold - 22 * socket + 12 * flutes * pleat
-                shade *= (1 - 0.92 * fold) * (1 - 0.76 * flutes * pleat)
+                # A blind, tightly folded face. The folds converge toward a
+                # second, vertical opening that stops short of the chin.
+                fold = bell((u - 62) / 42, (y - 42 - 0.19 * (u - 60)) / 8)
+                flutes = bell(x / 79, (y + 91) / 86)
+                draw = x * (1 + 0.28 * bell((y + 92) / 40)) + 5 * sin(y * 0.041)
+                pleat = 0.5 + 0.5 * cos(0.29 * draw + 0.06 * y + 1.25 * sin(0.035 * y))
+                slit = bell(draw / 12, (y + 98) / 64)
+                ridge = bell((abs(draw) - 19) / 7, (y + 88) / 63)
+                z += (
+                    17 * fold
+                    - 17 * socket
+                    + 16 * flutes * pleat
+                    + 33 * slit
+                    - 8 * ridge
+                )
+                shade *= (
+                    (1 - 0.985 * fold)
+                    * (1 - 0.88 * flutes * pleat)
+                    * (1 - 0.996 * min(1, 2.45 * slit))
+                    * (1 + 0.29 * ridge)
+                )
             else:
                 # Crooked opening, recessed palate, double fold of dry lip.
-                q = (x + 8) / (111 if low else 56)
-                b = (y + 101 - (31 if low else 11) * q * q - 9 * q) / (
-                    39 if low else 72
+                q = (x + 8) / (111 if low else 66)
+                b = (y + 101 - (53 if low else 19) * q * q - 14 * q) / (
+                    38 if low else 67
                 )
-                opening = sqrt(q * q + b * b)
+                opening = (abs(q) ** 2.25 + abs(b) ** 2.25) ** (1 / 2.25)
                 cavity = 1 / (1 + exp(min(60, 32 * (opening - 0.92))))
                 lip = bell((opening - 1.04) / 0.119)
-                z += 49 * cavity - 8 * lip
-                shade *= (1 - 0.996 * min(1, 1.18 * cavity)) * (1 - 0.49 * lip)
+                z += 54 * cavity - 10 * lip + 2.7 * lip * sin(0.57 * x + 0.31 * y)
+                shade *= (1 - 0.996 * min(1, 1.18 * cavity)) * (1 - 0.73 * lip)
                 pleat = bell((u - 38 + 0.39 * (y + 28)) / 5, (y + 51) / 47)
                 shade *= 1 - 0.39 * pleat
                 z += 4 * pleat
@@ -195,33 +272,19 @@ def facial(kind):
             z += 1.7 * wrinkle
             shade *= 1 + 0.12 * wrinkle
         x += jaw * (7 * sin(y * 0.019) - 7)
-        return ((w * x, h * y, d * (z + 1.12 * crease)), pigment(base, shade))
+        mottle = sin(0.147 * x + 0.056 * y) * sin(0.18 * y + 0.05 * z)
+        ash = bell((y - 162) / 43) + 0.83 * bell((y + 192) / 49)
+        shade *= (1 + 0.146 * mottle) * (1 - 0.44 * ash)
+        return ((w * x, h * y, d * (z + 1.62 * crease)), pigment(base, shade))
 
-    surface(kind + " - cranium", skin, 53, n, sample)
+    surface(kind + " - cranium", skin, rows, n, sample)
+    if not grip:
+        teeth(low)
     if low:
         for sign in (-1, 1):
             eye(sign * 52, 13, -76, 16)
     elif not grip:
         eye(-64, 41, -110, 29)
-        for upper in (True, False):
-            for i in range(-3, 4):
-                x = i * 10.8 - 10
-                y = (
-                    (-52 if upper else -148)
-                    + 0.13 * x
-                    + (1 if upper else -1) * i * i * 1.12
-                )
-                oval(
-                    "Incisor",
-                    (x, y, -135 + i * i * 0.65),
-                    (5.1, 8 + 3 * cos(17 * i), 5.6),
-                    (0.355, 0.297, 0.182),
-                    wet,
-                    7,
-                    5,
-                    1.8 * sin(i * 7),
-                    1 if upper else -1,
-                )
 
         # Revolved folds close around the globe, leaving an asymmetric aperture.
         def lid(j, i):
@@ -236,7 +299,7 @@ def facial(kind):
             return (
                 (
                     -64 + q[0] * cos(a),
-                    41 + q[1] * sin(a) + 4 * cos(a),
+                    41 + q[1] * sin(a) + 6 * cos(a) - 3 * sin(2 * a),
                     -q[2] + 9 * cos(a) ** 2,
                 ),
                 pigment(base, q[3]),
@@ -303,10 +366,20 @@ def digit(j, i):
     furrow = bell((x % 100 - 51) / 29) * cos(4 * a)
     tone = 0.81 + 0.18 * cos(2 * a) + 0.115 * sin(i * 12.4 + j * 0.72) + 0.08 * furrow
     if x in (94, 111, 196, 208, 296, 310):
-        tone *= 0.43
+        tone *= 0.31
     if x != 400:
-        r *= 1 + 0.14 * furrow
-    return ((x, r * sin(a), -r * cos(a)), pigment((0.348, 0.255, 0.164), tone))
+        r *= 1 + 0.16 * furrow
+    tendon = bell(sin(a) / 0.27) * bell((x % 100 - 52) / 33)
+    tone *= (
+        0.92
+        + 0.28 * tendon
+        - 0.53 * bell((x - 350) / 13)
+        - 0.15 * sin(x * 0.087 + 2 * a)
+    )
+    ridge = 1 + 0.18 * tendon - 0.06 * cos(3 * a + x * 0.04)
+    if x == 400:
+        ridge = 1
+    return ((x, r * sin(a), -r * cos(a) * ridge), pigment((0.322, 0.245, 0.181), tone))
 
 
 surface("Digit", skin, len(sections), 12, digit)
@@ -320,13 +393,13 @@ def nail(j, i):
         (402, 11, 14),
         (411, 9, 12),
         (421, 6, 9),
-        (430, 1, 3),
+        (432, 0.7, -1),
     ][j]
     a = -tau * i / 10
     return (
-        (x, width * sin(a), -z - 2 * cos(a) + 3 * sin(a) ** 2),
+        (x, width * sin(a) + 0.085 * (x - 373), -z - 2 * cos(a) + 3 * sin(a) ** 2),
         pigment(
-            (0.071, 0.049, 0.026),
+            (0.042, 0.032, 0.025),
             (0.58 + sin(i * 23) * 0.27 + 0.28 * cos(a)) * (1 + j * 0.18),
         ),
     )
@@ -369,11 +442,14 @@ def palm(j, i):
     y = 205 * v - 107
     r = sqrt(max(0.001, 1 - (v * 2 - 1) ** 2))
     tendon = cos(5 * a + y * 0.04)
-    x = -47 + cos(a) * r * (51 + 3 * tendon)
+    x = -47 + cos(a) * r * (51 + 5 * tendon)
     z = 58 - 39 * v * v + sin(a) * r * (91 + 5 * tendon)
     return (
         (x, y, z),
-        pigment((0.31, 0.236, 0.151), 0.76 + 0.12 * tendon + 0.08 * sin(y)),
+        pigment(
+            (0.285, 0.221, 0.15),
+            0.71 + 0.19 * tendon + 0.09 * sin(y) + 0.085 * cos(11 * a + y * 0.069),
+        ),
     )
 
 

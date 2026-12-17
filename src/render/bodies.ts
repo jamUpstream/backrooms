@@ -902,8 +902,15 @@ export class Body {
     const pitch = low
       ? T.MathUtils.clamp(incline * 0.72, 0, 0.45)
       : T.MathUtils.clamp(incline * 0.45, -0.21, 0.23)
+    // A small eye correction precedes the head settling. The motion uses
+    // the same stepped clock as the rest of the rig in Motion.
+    const fixation = Math.max(0, Math.sin(3.47 * t + phase)) ** 36
     const breath = 0.5 + 0.5 * Math.sin(t * 2.9 + phase)
-    const look = T.MathUtils.clamp(bearing - yaw, -0.53, 0.53),
+    const open = T.MathUtils.smoothstep(e.reveal, 0.31, 0.95)
+    const jawShift = 0.006 * Math.sin(phase)
+    const pull = gripper ? 0.011 * (breath - 0.5) : 0
+    const gape = low ? 0.004 * open : 0.012 * breath + 0.016 * open - 0.009
+    const look = T.MathUtils.clamp(bearing - yaw + 0.091 * fixation, -0.53, 0.53),
       rise = T.MathUtils.clamp(incline - pitch, -0.38, 0.38)
     const c = Math.cos(tilt),
       s = Math.sin(tilt)
@@ -930,8 +937,14 @@ export class Body {
       // The palate and teeth breathe with the jaw. Seed variation falls
       // away at the orbits to keep the eyelid seam closed.
       const jaw = T.MathUtils.clamp(-bone.y * (low ? 18 : 6), 0, 1)
-      bone.x += 0.006 * jaw * Math.sin(phase)
-      bone.y -= jaw * breath * (low ? 0.003 : 0.013)
+      if (gripper) {
+        // Draw the pleats apart as the fingers tighten. Keep the edge
+        // of the mask fixed so it stays attached at the neck.
+        const u = bone.x * 31
+        bone.x += pull * u * Math.max(0, 1 - u * u * 0.14) * jaw
+      }
+      bone.x += jawShift * jaw
+      bone.y -= jaw * gape
       bone.z -= jaw * breath * 0.006
       const pigment = layer
         ? 1
