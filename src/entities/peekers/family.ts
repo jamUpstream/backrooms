@@ -27,6 +27,7 @@ import {
 } from './sites'
 
 export class Appearance extends Entity {
+  unseen = 0
   surgeUntil = 0
   inspectTime = 0
   checked = false
@@ -139,6 +140,7 @@ export class Family {
   private nextNew = 12
   private newSerial = 0
   private field?: Field
+  private captured?: Appearance
   private mode: Mode = 'normal'
   private pace(mode: Mode) {
     if (this.mode === mode) return
@@ -158,6 +160,7 @@ export class Family {
     this.hostileAt = 24
     this.time = this.serial = 0
     this.field = undefined
+    this.captured = undefined
   }
   configure(o: Options) {
     if (o.mode === 'off') {
@@ -411,10 +414,14 @@ export class Family {
     }
     this.pace(o.mode)
     if (allowSpawns) this.time += dt
+    if (this.captured) {
+      this.list = this.list.filter((actor) => actor !== this.captured)
+      this.captured = undefined
+    }
     this.director.advance(dt, this.list)
-    if (allowSpawns && !p.hidden) {
+    if (allowSpawns && !p.hidden && !this.list.length) {
       this.visitors(f, p, o, mercy)
-      this.schedule(f, p, o, mercy)
+      if (!this.list.length) this.schedule(f, p, o, mercy)
     }
     for (let i = this.list.length - 1; i >= 0; i--) {
       const e = this.list[i],
@@ -427,6 +434,11 @@ export class Family {
         continue
       }
       const { direct, beam } = attention(f, p, e)
+      e.unseen = e.observed ? 0 : e.unseen + dt
+      if (!e.test && e.unseen > 8 && e.age > 16 && d > 10 && e.state !== 'chase') {
+        this.list.splice(i, 1)
+        continue
+      }
       if (smile(e.species) || creature(e.species)) {
         const before = { x: e.x, z: e.z, y: e.site.y }
         const result = (smile(e.species) ? drift : pursue)(
@@ -450,10 +462,16 @@ export class Family {
         }
         if (smile(e.species) && f.nav.flooded(e))
           e.site.y = Math.max(e.site.y, (f.nav.space.water?.sample(e.x, e.z).top ?? 0) + 0.08)
-        if (result === 'caught' && !f.nav.flooded(p)) return e
+        if (result === 'caught' && !f.nav.flooded(p)) {
+          this.captured = e
+          return e
+        }
         if (result === 'gone') this.list.splice(i, 1)
       } else if (e.enemy) {
-        if (this.hunt(e, f, p, dt, d, beam, o, emit)) return e
+        if (this.hunt(e, f, p, dt, d, beam, o, emit)) {
+          this.captured = e
+          return e
+        }
         if (e.state === 'lost' || (e.state === 'retreat' && !e.reveal)) this.list.splice(i, 1)
       } else if (!this.visitor(e, f, dt, d, direct, emit)) this.list.splice(i, 1)
     }

@@ -2372,7 +2372,16 @@ export class Body {
     this.segments = distance(camera, e) > 12 * Math.max(e.form.x, e.form.y) ? 7 : 16
     this.t =
       (e.seed % 29) + (e.kind === 'watcher' ? e.stride / e.form.z : e.age / Math.sqrt(e.form.y))
-    this.layer = layerTag(nav.space.level, nav.space.storey) * 32
+    // Tag moving stair bodies separately from the two static flights. A
+    // single limb can straddle the portal and must be clipped per fragment.
+    const flight = e.stairs
+    const remote = flight && flight.link.side * flight.position < 0
+    this.layer =
+      (flight ? 3072 : 0) +
+      32 *
+        (remote
+          ? layerTag(flight.link.to, nav.space.storey + Number(flight.link.to === nav.space.level))
+          : layerTag(nav.space.level, nav.space.storey))
     const pose = inversion(e, nav.ground(e))
     this.mesh.position.set(e.x, pose.y, e.z)
     this.mesh.rotation.set(0, e.yaw, pose.roll, 'YXZ')
@@ -2386,7 +2395,11 @@ export class Body {
         ? 0.166 * (1 - T.MathUtils.smoothstep(edge, 0.26, 0.91))
         : 0
     const peer = T.MathUtils.smoothstep(e.ventLook, 0, 1)
-    this.duck = Math.max(duck / e.form.y, peer * Math.min(0.32, 2.01 - ventHeight / e.form.y))
+    this.duck = Math.max(
+      e.stairs && e.kind === 'watcher' ? 0.21 : 0,
+      duck / e.form.y,
+      peer * Math.min(0.32, 2.01 - ventHeight / e.form.y),
+    )
     this.mesh.scale.set(e.form.x, e.form.y, e.form.z)
     if (e.alpha < 1) {
       if (!this.translucent) {

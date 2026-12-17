@@ -1,4 +1,8 @@
-﻿import chute from './models/PL-29.bin?url&inline'
+﻿import archTiles from './models/BA-31.bin?url&inline'
+import pierCap from './models/BA-70.bin?url&inline'
+import roofGlass from './models/BA-42.bin?url&inline'
+import poolEdge from './models/BA-12.bin?url&inline'
+import chute from './models/PL-29.bin?url&inline'
 import crawl from './models/PL-91.bin?url&inline'
 import flange from './models/PL-99.bin?url&inline'
 import upright from './models/PL-18.bin?url&inline'
@@ -226,6 +230,10 @@ function onWall(url: string, w: number, h: number, d: number) {
 }
 
 export const furnishings = {
+  archTiles: template(archTiles, 2, 1, 0.7),
+  pierCap: template(pierCap, 0.7, 0.14, 0.7),
+  roofGlass: template(roofGlass, 2, 0.36, 2),
+  poolEdge: template(poolEdge, 1.2, 0.12, 0.154),
   slide: template(chute, 1.217, 1.34, 2.9),
   barrel: template(crawl, 0.91, 0.91, 0.8, 0),
   tubeFlange: template(flange, 0.989, 0.989, 0.084, 0),

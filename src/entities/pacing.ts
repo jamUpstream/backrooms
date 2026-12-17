@@ -21,3 +21,22 @@ export class QuietStart {
     if (active && !this.ready) this.remainingMs -= Math.min(250, Math.max(0, elapsedMs))
   }
 }
+
+// Natural sightings share one opening across the different simulation loops.
+// Recheck occupancy between loops so even equal deadlines cannot double-book it.
+export class EncounterGap {
+  private remaining = 0
+  private busy = false
+  private mode: Mode = 'normal'
+  advance(dt: number, mode: Mode, occupied: boolean) {
+    if (mode === 'off') this.remaining = 0
+    else if (occupied) this.remaining = 6 * interval[mode]
+    else this.remaining = Math.max(0, retime(this.remaining, 0, this.mode, mode) - dt)
+    this.mode = mode
+    this.busy = occupied
+  }
+  available(...groups: readonly (readonly unknown[])[]) {
+    if (groups.some((group) => group.length > 0)) this.busy = true
+    return !this.busy && this.remaining === 0
+  }
+}

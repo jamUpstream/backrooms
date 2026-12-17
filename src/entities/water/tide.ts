@@ -108,26 +108,30 @@ export class Tide {
     if (this.mode !== mode) this.next = 0
     this.mode = mode
     if (allowSpawns) this.next -= dt
-    if (allowSpawns && this.next <= 0 && this.list.length < 5) {
+    if (allowSpawns && this.next <= 0 && !this.list.length) {
       this.next = mode === 'rare' ? 9 : mode === 'normal' ? 3 : 1
-      let budget = mode === 'rare' ? 1 : mode === 'normal' ? 3 : 5
+      let nearest: Aquatic | undefined
+      let range = 45
       const i = Math.floor(p.x / 12),
         j = Math.floor(p.z / 12)
       for (let a = -3; a <= 3; a++)
         for (let b = -3; b <= 3; b++) {
           const w = water.at((i + a) * 12 + 6, (j + b) * 12 + 6)
-          if (!w || budget <= 0 || this.list.length >= 5 || this.list.some((e) => e.home === w))
-            continue
+          if (!w) continue
           const e = candidate(w)
           if (
             legal(e, p, mercy) &&
             (!e.enemy || hostile) &&
-            Math.hypot(e.x - p.x, e.z - p.z) < 45
+            Math.hypot(e.x - p.x, e.z - p.z) < range
           ) {
-            this.list.push(e)
-            budget--
+            nearest = e
+            range = Math.hypot(e.x - p.x, e.z - p.z)
           }
         }
+      if (nearest) {
+        this.list.push(nearest)
+        this.next = mode === 'rare' ? 45 : mode === 'normal' ? 26 : 15
+      }
     }
     for (let i = this.list.length - 1; i >= 0; i--) {
       const e = this.list[i],
@@ -137,7 +141,11 @@ export class Tide {
         d = Math.hypot(dx, dz),
         distance = Math.hypot(d, p.y - e.y)
       e.age += dt
-      if (d > 51 || (e.enemy && !e.preview && (mercy || !hostile))) {
+      if (
+        d > 51 ||
+        (!e.preview && e.age > 18 && d > 14 && e.state !== 'chase') ||
+        (e.enemy && !e.preview && (mercy || !hostile))
+      ) {
         this.list.splice(i, 1)
         continue
       }

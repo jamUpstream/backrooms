@@ -335,6 +335,15 @@ export function remnants(r: Room, seed: number) {
           part(u, 0.891, 2.272, 0.732, 0.069, 0.124, iron)
         }
       }
+      if (!waiting && x < 6) {
+        // Recess the silvered pane inside a stepped wooden frame.
+        part(x, 1.69, 2.202, 2.204, 1.254, 0.052, 0x39241b, M.Wood)
+        part(x, 1.69, 2.231, 2.04, 1.09, 0.012, 0x516467, M.Glazing, false, false)
+        for (const sign of [-1, 1]) {
+          part(x + sign * 1.037, 1.69, 2.242, 0.034, 1.158, 0.046, 0xae844c, M.Metal)
+          part(x, 1.69 + sign * 0.562, 2.242, 2.04, 0.034, 0.046, 0xae844c, M.Metal)
+        }
+      }
       if (!waiting && x > 6) {
         const b = part(x, 0.715, 3.31, 1.81, 1.43, 1.05, 0xdacfb2, M.Fabric, true, true, -0.22)
         b.profile = 'shroud'

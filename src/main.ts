@@ -1,4 +1,5 @@
-import { QuietStart } from './entities/pacing'
+import { Silver } from './render/silver'
+import { EncounterGap, QuietStart } from './entities/pacing'
 import { setFatalFalls } from './render/filters'
 import { JumpscareManager, comfort, sting, envelope, type Comfort } from './jumpscares/manager'
 import { Engulf } from './render/smoke/cloud'
@@ -131,6 +132,7 @@ async function init() {
   view.quality = quality.tier
   view.adaptive = quality.adaptive
   await view.init()
+  const silver = new Silver(view.scene)
   const canvas = view.renderer.domElement
   canvas.setAttribute('aria-label', names[0])
   let world = new World(view, 2417, 0),
@@ -157,6 +159,7 @@ async function init() {
     tide = new Tide()
     floods = new Floods(world.water)
   }
+  let gap = new EncounterGap()
   let quietStart = new QuietStart()
   let phonePreview = false
   const doorSound: DoorSound = (cue, at, pivot) => {
@@ -262,6 +265,13 @@ async function init() {
     creatures: (el('creatures') as HTMLInputElement).checked,
     peekers: (el('peekers') as HTMLInputElement).checked,
   })
+  // Daytime puppets circle the square even when the player is several
+  // blocks away. Leave room for other encounters outside their district.
+  function nearCompany() {
+    return motion?.company.figures.some(
+      (actor) => actor.enemy || Math.hypot(actor.x - player.x, actor.z - player.z) < 44,
+    )
+  }
   function field() {
     return inMotion && motion
       ? { nav: motion.plan.nav, night: motion.night }
@@ -309,7 +319,10 @@ async function init() {
       o,
       loadMercy > 0 || (!inMotion && encounters.time < encounters.grace),
       emit,
-      quietStart.ready,
+      quietStart.ready &&
+        (inMotion
+          ? !nearCompany() && gap.available(family.list)
+          : gap.available(encounters.list, tide.list, family.list)),
     )
     const inspector = family.list.find((e) => e.inspectTime >= 2.2)
     if (inspector && cover.locker) {
@@ -355,8 +368,7 @@ async function init() {
       const y = swim.y
       if (swim.active && y !== undefined) contacts.reset(y - 0.61, y + 0.12)
       else contacts.reset(ground, ground + player.height + 0.1)
-      for (const e of encounters.list)
-        if (near(e)) contacts.actor(e, encounters.nav.ground(e))
+      for (const e of encounters.list) if (near(e)) contacts.actor(e, encounters.nav.ground(e))
       for (const e of tide.list) if (near(e)) contacts.aquatic(e)
     }
     for (const e of family.list) if (near(e)) contacts.appearance(e)
@@ -547,7 +559,7 @@ async function init() {
     if (l !== level || old.storey !== world.storey) audio?.reset(world.seed, l, world.storey)
     level = l
     due = true
-    encounters.transfer(world, !!spot || !!fall, !!recovery)
+    encounters.transfer(world, !!spot || !!fall, !!recovery, spot)
     encounters.grace = Math.max(encounters.grace, loadMercy)
     cast.update(encounters)
     audio?.encounters([], player, false, 0)
@@ -631,6 +643,7 @@ async function init() {
     controls.lock()
   }
   function reset(seed: number, play = introOn.checked, debug = false, restoring = false) {
+    gap = new EncounterGap()
     quietStart = new QuietStart()
     phonePreview = false
     fright = 0
@@ -894,7 +907,10 @@ async function init() {
     el('variantOptions').hidden = !testHold.checked || !options.length
     if (testVariant.dataset.kind !== k) {
       testVariant.dataset.kind = k
-      testVariant.replaceChildren(...options.map((name) => new Option(name, name)), new Option('Seeded', ''))
+      testVariant.replaceChildren(
+        ...options.map((name) => new Option(name, name)),
+        new Option('Seeded', ''),
+      )
     }
     el('spindleOptions').hidden = k !== 'spindle'
     for (const button of shortcuts)
@@ -2402,6 +2418,14 @@ async function init() {
       }
     } else if (!menu.opened) {
       quietStart.advance(elapsedMs, !document.hidden && !player.photo && !travel.active)
+      gap.advance(
+        dt,
+        encounters.mode,
+        !!(
+          family.list.length ||
+          (inMotion ? nearCompany() : encounters.list.length || tide.list.length)
+        ),
+      )
       clock += dt
       const held = (key: string) => Number(player.keys.has(key))
       player.advanceLook(elapsedMs, menu.delay)
@@ -2476,7 +2500,13 @@ async function init() {
           )
         }
         const hit =
-          motion.play(dt, player, encounters, cover.hidden, !quietStart.ready || loadMercy > 0) ||
+          motion.play(
+            dt,
+            player,
+            encounters,
+            cover.hidden,
+            !quietStart.ready || loadMercy > 0 || (!nearCompany() && !gap.available(family.list)),
+          ) ||
           watch(
             dt,
             cover.active,
@@ -2638,7 +2668,8 @@ async function init() {
                 : Math.abs(player.x - pending.x) < 1.35 && approach > 3.85 && approach < 6.2)
             )
               hint = (pending.offset > 0 ? 'Up to ' : 'Down to ') + nextSection.name
-            if (pending.kind === 'ladder' && !travel.active && hint) hint += ' to ' + nextSection.name
+            if (pending.kind === 'ladder' && !travel.active && hint)
+              hint += ' to ' + nextSection.name
           }
         }
         if ((level === 1 || swimming || player.immersion > 0) && !travel.active) {
@@ -2857,7 +2888,7 @@ async function init() {
                 k === 'undertow' ? 'The drain rattles. Swim away.' : 'Fast strokes in the water',
               )
             },
-            quietStart.ready,
+            quietStart.ready && gap.available(encounters.list, family.list, tide.list),
           )
           swim.pull = tide.pull
           const danger =
@@ -2889,6 +2920,7 @@ async function init() {
             audio?.resetBreathing(world.seed)
             grade.value.w = 0
           } else if (encounters.mode !== 'off') {
+            encounters.passage = pending
             const caught =
               catchWater ||
               encounters.update(
@@ -2912,6 +2944,7 @@ async function init() {
                 },
                 dt,
                 quietStart.ready,
+                gap.available(tide.list, family.list, encounters.list),
               ) ||
               watch(
                 dt,
@@ -3303,6 +3336,15 @@ async function init() {
         quietStart.ready,
       )
     audio?.simplify(view.quality === 5)
+    cam.updateMatrixWorld()
+    silver.update(
+      view.renderer,
+      cam,
+      showObjective && !player.photo && !cover.active && !travel.active ? world : undefined,
+      player,
+      clock,
+      view.quality,
+    )
     view.draw(clock, player)
     if (!menu.opened && !document.hidden) {
       const oldPlaces = book.places.length

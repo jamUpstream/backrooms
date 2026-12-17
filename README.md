@@ -123,7 +123,9 @@ The wire creature formerly called the Spindle appears as **Bacteria**. The under
 
 A falling tone, a breath or a dry scrape can give away a hiding place. Use **Esc > Encounters** to set **Entities** to Off, Rare, Normal or Relentless. **Hostile** controls both generations of threats, including Motion's night hunters. **Peekers** controls the seven new harmless sightings. **Passive sightings** still controls the older visitors. **Glitch effects** switches off the image breakup and optional signal noise. The Skipper keeps its audible warning and movement timing.
 
-Rare uses 2.4 times the Normal encounter cooldowns. Relentless uses 0.48 times the Normal cooldowns. Changing the setting rescales the remaining wait, including first sightings and retries. The original hunter group allows 1, 2 or 3 simultaneous threats respectively in Rare, Normal and Relentless. Other groups have separate limits. Water creatures can occupy up to 1, 3 or 5 new pools per search. Grace periods, escape checks, and the minimum hostile spawn distance still apply.
+Natural encounters now take turns. A Watcher, a Smiler, a passing figure, a peeker or a water creature gets the scene to itself. After it clears, the minimum quiet gap is 14.4 seconds on Rare, 6 seconds on Normal and about 2.9 seconds on Relentless. Separate seeded timers and placement checks can make the wait longer. Changing the setting rescales the remaining wait. Motion keeps its groups of matching puppets and night hunters. Daytime puppets only reserve the encounter within 44 m. Manual developer spawns bypass the schedule.
+
+A nearby Watcher or ground Listener that fits the stairwell can follow you along a straight flight or around a switchback, including across a change of floor or level. Look back to stop the Watcher. Quiet footsteps and pauses help against the Listener. A pursuer that has reached the stairs keeps its position when you cross. The arrival grace period still applies.
 
 Solid bodies stop movement at their torso, with room to slide around or back away. Height matters for ceiling creatures and swimming. Peeks, sound-only encounters, shadows and invisible effects leave the path open. Held developer previews of physical actors stay put at contact. Run `node qa/contacts.mjs` with Chrome installed to check live mode changes, forward movement into a held Watcher and removal with Off in a separate local test build.
 
@@ -453,6 +455,21 @@ blender --background --factory-startup --python-exit-code 1 --python scripts/mod
 npm run build
 node qa/collectibles.mjs playground --playground
 node qa/props.mjs playground play bridge Slide "Ball pit"
+```
+
+### Mirrors and Pool Rooms architecture
+
+In **Dev > Rooms & props**, try **Wall mirror** in the Yellow Rooms lounge and **Mirror panels** in the Office Blocks waiting room. Walk sideways, crouch or tilt your head. The glass reflects the room and a faceless figure dressed in black. The player model is drawn only by the reflected camera, with a single shared view across all ten office panes. The mirror pass runs in normal play when the glass is in view from inside its room. Looking down still gives an unobstructed view of the floor.
+
+**Tiled arcade** shows the glazed arch surrounds and pier caps. **Pool skylight** shows the recessed lightwell in Sunlit Pools. **Pool ladder** also shows the rounded tile edging. These fittings follow the existing dimensions of the seeded architecture.
+
+The studio commands write `Silver.blend` and `Bathhouse.blend` with preview images under `output/models`. Append `-- game` to each Blender command to regenerate the runtime meshes.
+
+```sh
+blender --background --factory-startup --python-exit-code 1 --python scripts/models/silver.py
+blender --background --factory-startup --python-exit-code 1 --python scripts/models/bathhouse.py
+npm run build
+node qa/collectibles.mjs gallery --gallery
 ```
 
 ### Pool Rooms fittings

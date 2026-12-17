@@ -1,3 +1,5 @@
+import type { Link } from '../gen/routes'
+import { stairEscape, approachStairs, type StairChase, along } from './stairs'
 import { interval, retime } from './pacing'
 import { bodyRadius, approaches, type Contacts } from '../player/contacts'
 import type { Variant } from './variants'
@@ -101,6 +103,7 @@ export class Entity {
   seen = false
   blocked = false
   still = 0
+  stairs?: StairChase
   path: Point[] = []
   repath = 0
   yielding?: Yield
@@ -252,6 +255,7 @@ export function place(nav: Navigation, p: Observer, k: Kind, seed: number, near 
   }
 }
 export class Encounters {
+  passage?: Link
   readonly nav: Navigation
   list: Entity[] = []
   time = 0
@@ -262,6 +266,7 @@ export class Encounters {
   nextVisitor = 6
   serial = 0
   warning = 0
+  private captured?: Entity
   private follow?: Entity
   nextWitness = 11
   private sightings = 0
@@ -312,14 +317,28 @@ export class Encounters {
       e.enemy ? this.hostileEnabled && ++n <= profiles[mode].limit : visitors,
     )
   }
-  transfer(space: Space, passage: boolean, mercy = false) {
-    const hunter = this.list.find((e) => !e.test && e.enemy && e.state === 'chase')
+  transfer(space: Space, passage: boolean, mercy = false, link?: Link) {
+    const hunter = this.list.find(
+      (e) => (!e.test || (e.test === 'live' && e.stairs)) && e.enemy && e.state === 'chase',
+    )
+    const crossing = !mercy && link && hunter?.stairs?.same(link) ? hunter : undefined
+    this.passage = undefined
+    this.captured = undefined
     this.follow =
-      !mercy && passage && hunter && hash(hunter.seed, this.serial, space.storey) % 12 === 0
+      link?.kind !== 'stairs' &&
+      !mercy &&
+      passage &&
+      hunter &&
+      hash(hunter.seed, this.serial, space.storey) % 12 === 0
         ? hunter
         : undefined
-    for (const e of this.list) e.forget()
-    this.list = []
+    for (const e of this.list) if (e !== crossing) e.forget()
+    this.list = crossing ? [crossing] : []
+    if (crossing?.stairs) {
+      crossing.stairs.cross()
+      crossing.lock = 0
+      this.passage = crossing.stairs.link
+    }
     this.space = space
     this.visits = new LockerVisits()
     this.nav.reset()
@@ -380,6 +399,7 @@ export class Encounters {
         const placed = e && !occupied(e, e, this.list)
         if (placed) this.list.push(e)
         this.nextThreat = this.time + rate * (placed ? 48 * (0.79 + rng() * 0.53) : 6)
+        if (placed) return
       }
     } else this.warning = 0
     if (!this.visitors || this.list.length - enemies >= 3) return
@@ -389,7 +409,7 @@ export class Encounters {
       const guest = place(this.nav, p, 'witness', id)
       if (guest) this.list.push(guest)
       this.nextWitness = this.time + rate * (guest ? 68 + (id % 42) : 7)
-      if (this.list.length - enemies >= 3) return
+      if (guest) return
     }
     if (this.time < this.nextVisitor) return
     const seed = this.seed()
@@ -539,6 +559,70 @@ export class Encounters {
     }
     return e.age < e.life && distance(p, e) > 1.8
   }
+  private onSteps(e: Entity, p: Observer, dt: number, d: number) {
+    const l = this.passage
+    const speed = profiles[this.mode as keyof typeof profiles].speed
+    const blind = e.kind === 'listener'
+    const pace = (blind ? 2.58 : 2.14) * speed
+    if (!e.stairs) {
+      const entry = l && approachStairs(this.nav, e, p, l)
+      if (!entry || (blind && e.quiet > 1.28 && !p.step)) return
+      if (distance(e, entry.start) > 0.005) {
+        e.aim(entry.start)
+        if (e.state !== 'chase') e.set('chase')
+        if (e.path.length && distance(e.path[e.path.length - 1], entry.start) > 0.55) e.repath = 0
+        if (!blind && e.observed) {
+          e.frozen = true
+          return false
+        }
+        e.frozen = false
+        this.walk(e, p, dt, pace)
+        return false
+      }
+      e.stairs = entry.chase
+      e.set('chase')
+      e.path = []
+      e.yielding = undefined
+    }
+    const steps = e.stairs
+    const close = along(steps.link, p)
+    const remote = steps.position * steps.link.side < 0
+    // At the plane the navigation gate is closed to all other actors.
+    // Use the open portal for vision, but never catch through the seam.
+    if (
+      remote &&
+      !blind &&
+      Math.abs(p.x - steps.link.x) < 1.1 &&
+      Math.abs(e.x - steps.link.x) < 0.7
+    ) {
+      const cam = p.camera ?? p
+      e.observed = Math.cos(heading(cam, e) - p.yaw) > Math.cos(p.half + 0.11)
+    }
+    e.frozen = !blind && e.observed
+    const hears = (p.step || p.click) && !p.hidden && (!p.crouch || d < 1.6)
+    e.quiet = hears ? 0 : e.quiet + dt
+    const touch =
+      !remote &&
+      !e.frozen &&
+      !p.hidden &&
+      !e.blocked &&
+      d < 0.96 &&
+      (close === undefined || Math.abs(close - steps.position) < 1.2) &&
+      (!blind || e.quiet < 0.7)
+    e.lock = touch ? e.lock + dt : 0
+    if (e.lock > (blind ? 0.58 : 0.54) && e.age > 2 && this.time >= this.grace) return true
+    if (e.frozen || (blind && e.quiet > 1.28 && e.quiet < 3.2)) return false
+    if (steps.advance(e, p, dt, pace)) {
+      e.stairs = undefined
+      e.forget()
+      if (!p.hidden && (blind ? hears : !e.blocked)) {
+        e.set('chase')
+        e.aim(p)
+        e.quiet = 0
+      }
+    }
+    return false
+  }
   private hunt(e: Entity, p: Observer, dt: number, d: number) {
     const tune = profiles[this.mode as keyof typeof profiles]
     const n = this.nav,
@@ -547,7 +631,7 @@ export class Encounters {
     e.frozen = k === 'watcher' && e.observed
     if (e.frozen) {
       if (e.state === 'chase') {
-        e.escape = n.escape(p, e)
+        e.escape = n.escape(p, e) ?? stairEscape(n, e, p, this.passage)
         if (!e.escape) e.set('lost')
       }
       e.lock = 0
@@ -625,7 +709,7 @@ export class Encounters {
       e.repath = 0
     }
     if (e.state === 'chase') {
-      e.escape = n.escape(p, e)
+      e.escape = n.escape(p, e) ?? stairEscape(n, e, p, this.passage)
       if (!e.escape || (p.hidden && !heard && e.quiet > 0.45)) {
         e.set('retreat')
         e.aim(point(e, heading(p, e), 4))
@@ -690,29 +774,38 @@ export class Encounters {
     e.lock = touch ? e.lock + dt : 0
     return e.lock > (blind ? 0.58 : 0.54) && e.age > 2 && this.time >= this.grace
   }
-  update(p: Observer, dt: number, allowSpawns = true) {
+  update(p: Observer, dt: number, allowSpawns = true, available = true) {
     if (this.mode === 'off') return
+    // Keep the captor available for the same frame's refuge calculation.
+    // A resumed simulation consumes the capture once, even without a transfer.
+    if (this.captured) {
+      this.list = this.list.filter((actor) => actor !== this.captured)
+      this.captured = undefined
+    }
     this.nav.sync()
     this.time += dt
     // Keep navigation and deliberate developer tests live without queuing a
     // minute of missed spawns for the first frame after quiet time.
-    if (allowSpawns) this.schedule(p)
-    else {
+    if (allowSpawns && available && !this.list.length) this.schedule(p)
+    else if (!allowSpawns || !available) {
       this.nextThreat += dt
       this.nextVisitor += dt
       this.nextWitness += dt
     }
+    if (this.list.length || !available) this.warning = 0
     this.visits.update(
       this.nav,
       this.list,
-      allowSpawns && p.hidden && this.time >= this.grace && this.hostileEnabled ? p.locker : undefined,
+      allowSpawns && p.hidden && this.time >= this.grace && this.hostileEnabled
+        ? p.locker
+        : undefined,
       dt,
     )
     for (let i = this.list.length - 1; i >= 0; i--) {
       const e = this.list[i]
       if (e.kind === 'listener' && this.space.level === 1 && !e.age && !e.climb && !e.roof)
         attach(this.nav, e)
-      if (!e.roof && !e.climb && this.nav.flooded(e) && !e.test) {
+      if (!e.stairs && !e.roof && !e.climb && this.nav.flooded(e) && !e.test) {
         this.list.splice(i, 1)
         continue
       }
@@ -746,6 +839,14 @@ export class Encounters {
         !this.nav.tile(e) ||
         d > (hallAt(this.space.seed, Math.floor(p.x / 12), Math.floor(p.z / 12)) ? 52 : 36) ||
         (e.age > e.life && !e.observed) ||
+        // A distant idle actor must not reserve the encounter for its entire life.
+        (!e.test &&
+          e.still > 8 &&
+          e.age > 16 &&
+          d > 10 &&
+          e.state !== 'chase' &&
+          !e.stairs &&
+          !e.climb) ||
         (!e.enemy && !this.visit(e, p, dt, d))
       ) {
         this.list.splice(i, 1)
@@ -757,7 +858,16 @@ export class Encounters {
         if (state === 'vanish') this.list.splice(i, 1)
         continue
       }
-      if (this.hunt(e, p, dt, d)) return e
+      if (e.stairs && !e.stairs.same(this.passage)) {
+        this.list.splice(i, 1)
+        continue
+      }
+      const steps =
+        this.passage?.kind === 'stairs' || e.stairs ? this.onSteps(e, p, dt, d) : undefined
+      if (steps ?? this.hunt(e, p, dt, d)) {
+        this.captured = e
+        return e
+      }
     }
   }
 }

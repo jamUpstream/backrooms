@@ -21,6 +21,7 @@ export const surfaceGL =
   glslFn(`vec3 indoor(vec3 p,vec3 eye,vec3 n,vec3 uvm,vec4 paint,vec4 dye,vec4 bake,vec3 tint,vec3 haze,vec3 beyond,vec3 torch,vec4 gate,vec4 span,float limit,float hall,float time,float steady,vec4 lamp0,vec4 lamp1,vec4 wake,vec2 decks){
  float tag=mod(floor((uvm.z+.1)/32.),32.);
  bool remote=abs(tag-span.z)>.45;
+ if(uvm.z>=3072. && abs(gate.w)==1.) remote=(p.z-gate.z)*gate.w<0.;
  if(gate.w!=0.){
  bool upright=abs(gate.w)<1.5;
  float a=upright?eye.z-gate.z:eye.y-gate.y;

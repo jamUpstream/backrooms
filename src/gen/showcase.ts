@@ -48,6 +48,8 @@ export const exhibits = {
   bathBottle: ['Lost bottle', 1],
   soapCase: ['Soap case', 1],
   poolKeys: ['Dropped keys', 1],
+  tiledArch: ['Tiled arcade', 1],
+  skylight: ['Pool skylight', 1],
   diveHood: ['Swim passage', 1],
   diveFrame: ['Tunnel entrance', 1],
   airBell: ['Air pocket', 1],
@@ -76,6 +78,8 @@ export const exhibits = {
   cart: ['Basket cart', 0, 'market'],
   till: ['Checkout', 0, 'market'],
   lounge: ['TV lounge', 0, 'lounge'],
+  mirror: ['Wall mirror', 0, 'lounge'],
+  silver: ['Mirror panels', 2, 'waiting'],
   sofa: ['Lounge sofa', 0, 'lounge'],
   loveseat: ['Waiting sofa', 2, 'waiting'],
   register: ['Cash register', 0, 'market'],
@@ -243,6 +247,14 @@ function view(
         return face(panel.x, panel.z, outside ? -0.23 : -0.4, outside ? 0.87 : 1.03, panel.y)
       return
     }
+    case 'tiledArch':
+      if (r.boxes.some((b) => b.profile === 'archTiles')) return at(6, 10.99, 0, 0.18)
+      return
+    case 'skylight': {
+      const roof = r.boxes.find((b) => b.profile === 'roofGlass' && b.d > 4)
+      if (roof) return at(6, 10.65, Math.atan2(baseX + 6 - roof.x, 4.65), 0.77)
+      return
+    }
     case 'diveHood':
     case 'diveFrame':
     case 'airBell': {
@@ -338,6 +350,9 @@ function view(
       return (key === 'bridge') === r.h >= 3.34 ? at(6, 10.9) : undefined
     case 'cake':
       return at(8.43, 9.36, 0, -0.52)
+    case 'mirror':
+    case 'silver':
+      return at(3.53, 4.64, 0, -0.04)
     case 'sofa':
       return at(4.08, 5.12, 0.25, -0.495)
     case 'loveseat':
@@ -542,7 +557,16 @@ export function locateExhibit(
   taken?: ReadonlySet<string>,
 ) {
   const [, level, scene] = exhibits[key] as readonly [string, Level, Room['scene']?]
-  const storey = key === 'barrier' ? -1 : key === 'boundVolume' || key === 'dinerStool' ? 1 : 0
+  const storey =
+    key === 'tiledArch'
+      ? 2
+      : key === 'skylight'
+        ? 1
+        : key === 'barrier'
+          ? -1
+          : key === 'boundVolume' || key === 'dinerStool'
+            ? 1
+            : 0
   if (key === 'returnVent') {
     const hall = findHall(seed)
     for (let i = hall.x; i < hall.x + hall.w; i++)
@@ -579,7 +603,7 @@ export function locateExhibit(
           continue
         if (key === 'passageDoor' && passageAt(seed, i, j, level, storey)?.kind !== 'door') continue
         if (lift && passageAt(seed, i, j, level, storey)?.kind !== 'lift') continue
-        if (level === 1) {
+        if (level === 1 && key !== 'tiledArch' && key !== 'skylight') {
           // Still water keeps the camera clear of the current during a close-up.
           const basin = well(seed, level, storey, i, j)
           if (!basin || basin.code & 2) continue

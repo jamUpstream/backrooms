@@ -45,6 +45,38 @@ export function excavate(r: Room, w: Well) {
     tile(u, (wallTop + bed) / 2, 6, 0.1, wallTop - bed, width)
     tile(6, (wallTop + bed) / 2, u, width + 0.2, wallTop - bed, 0.1)
     if (w.pool) {
+      // The band faces into the well, with its upper surface just above
+      // the existing submerged deck. Stop the transverse runs at the corners.
+      const lip = 6 + side * (basinRadius + 0.072)
+      for (let i = 0; i < 8; i++) {
+        const offset = (i - 3.5) * 1.2
+        part(
+          lip,
+          base - 0.055,
+          6 + offset,
+          1.2,
+          0.12,
+          0.154,
+          0xc9e6df,
+          M.Tile,
+          false,
+          true,
+          (side * Math.PI) / 2,
+        ).profile = 'poolEdge'
+        part(
+          6 + offset,
+          base - 0.055,
+          lip,
+          1.2,
+          0.12,
+          0.154,
+          0xc9e6df,
+          M.Tile,
+          false,
+          true,
+          side === 1 ? 0 : Math.PI,
+        ).profile = 'poolEdge'
+      }
       tile(6 + 5.4 * side, base, 6, 1.2, 0, 12)
       tile(6, base, 6 + 5.4 * side, width, 0, 1.2)
     } else {

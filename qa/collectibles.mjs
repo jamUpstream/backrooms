@@ -66,6 +66,8 @@ try {
   await p.waitForFunction(() => !document.querySelector('canvas[aria-busy=true]'))
   await p.waitForTimeout(2600)
   const galleries = {
+    silver: ['mirror', 'silver'],
+    gallery: ['mirror', 'silver', 'tiledArch', 'skylight', 'deckRail'],
     playground: ['bridge', 'crawlTube', 'playSlide', 'play'],
     fitout: [
       'archiveDesk',
@@ -162,6 +164,12 @@ try {
         await key('KeyF')
         await shot(name + '-lit')
         await key('KeyF')
+        if (gallery === 'gallery' && name === 'mirror' && !mobile) {
+          await p.keyboard.down('ArrowDown')
+          await p.waitForTimeout(1750)
+          await p.keyboard.up('ArrowDown')
+          await shot('look-down')
+        }
         if (gallery === 'access' && !mobile) {
           if (name === 'descend') {
             const climbing = p.locator('#hint:visible:has-text("to reverse")')

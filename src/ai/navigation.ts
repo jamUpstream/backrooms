@@ -91,7 +91,8 @@ export class Navigation {
   flooded(p: Point) {
     return (this.space.water?.sample(p.x, p.z).depth ?? 0) > 0.93
   }
-  ground(p: Point) {
+  ground(p: Point & { stairs?: { y: number } }) {
+    if (p.stairs) return p.stairs.y
     if (this.space.water?.at(p.x, p.z)) return this.space.water.sample(p.x, p.z).floor
     const { seed, level, storey } = this.space
     return (

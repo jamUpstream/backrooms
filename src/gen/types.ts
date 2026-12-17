@@ -192,6 +192,10 @@ export const furnishingNames = [
   'playPost',
   'playMat',
   'pitWall',
+  'archTiles',
+  'pierCap',
+  'roofGlass',
+  'poolEdge',
 ] as const
 export const propNames = [
   'net',

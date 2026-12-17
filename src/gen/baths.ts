@@ -24,20 +24,25 @@ export function baths(r: Room, seed: number, key: Sublevel['key']) {
     c = white,
     solid = false,
   ) => part(x, y, z, w, height, d, c, M.Tile, solid, false)
+  function cap(x: number, y: number, z: number, w: number, height: number, c: number) {
+    part(x, y, z, w, height, w, c, M.Tile).profile = 'pierCap'
+  }
   function arch(z: number, half: number, w: number, start: number, rise: number, c: number) {
     for (const s of [-1, 1]) {
       const x = 6 + s * half
       tile(x, h / 2, z, w, h, w, c, true)
       for (const y of [0.17, start - 0.09])
-        tile(x, y, z, w + 0.049, 0.083, w + 0.049, key === 'red' ? 0x631919 : cobalt)
+        cap(x, y, z, w + 0.049, 0.083, key === 'red' ? 0x631919 : cobalt)
     }
     const lintel = tile(6, (h + start) / 2, z, 2 * half - w, h - start, w - 0.015, c)
     lintel.arch = Math.min(rise, h - start - 0.09)
+    part(6, start + lintel.arch / 2, z, lintel.w, lintel.arch, lintel.d, c, M.Tile).profile =
+      'archTiles'
   }
   function lightwell(x: number, z: number, w: number, d: number, tone: number, power: number) {
-    glow(x, h - 0.085, z, w, 0.064, d, power, tone)
-    for (const s of [-1, 1]) tile(x + s * (w / 2 + 0.08), h - 0.18, z, 0.16, 0.36, d + 0.3)
-    for (let i = 0; i <= 4; i++) tile(x, h - 0.143, z + d * (i / 4 - 0.5), w, 0.25, 0.077)
+    // Preserve daylight in the room while limiting bloom across the mullions.
+    glow(x, h - 0.085, z, w, 0.064, d, power, tone).power = Math.min(power, 1.28)
+    part(x, h - 0.18, z, w, 0.36, d, 0x658385, M.Tile).profile = 'roofGlass'
   }
   // Alternate open courts with the narrow galleries and long lanes.
   if (plan === 1) {
@@ -49,7 +54,7 @@ export function baths(r: Room, seed: number, key: Sublevel['key']) {
       const x = 6 + s * (3.6 + rng() * 0.5)
       const z = 6 + s * (rng() * 1.85)
       tile(x, h / 2, z, 1.53, h, 1.55, c, true)
-      for (const y of [0.12, h - 0.18]) tile(x, y, z, 1.66, 0.19, 1.66, red ? 0x471314 : cobalt)
+      for (const y of [0.12, h - 0.18]) cap(x, y, z, 1.66, 0.19, red ? 0x471314 : cobalt)
       glow(x - s * 0.821, 1.39, z, 0.09, 1.45, 0.16, 1.27, tone)
     }
     lightwell(6, 6, 2.42, 2.42, tone, deep ? 1.24 : 3.3)
@@ -63,7 +68,7 @@ export function baths(r: Room, seed: number, key: Sublevel['key']) {
       const x = 6 + (j === 1 ? -s : s) * (1.87 + rng() * 0.43)
       const z = 2.45 + j * 3.51
       tile(x, h / 2, z, 0.85, h, 0.84, c, true)
-      tile(x, 0.31, z, 0.869, 0.13, 0.855, key === 'red' ? 0x892328 : cobalt)
+      cap(x, 0.31, z, 0.869, 0.13, key === 'red' ? 0x892328 : cobalt)
       glow(12 - x, h - 0.059, z, 1.15, 0.07, 0.79, key === 'deep' ? 0.58 : 1.84, tone)
     }
     return
@@ -89,7 +94,7 @@ export function baths(r: Room, seed: number, key: Sublevel['key']) {
       arch(z, half, 0.65, 2.45, 1.68, 0xb6d6e9)
       for (const s of [-1, 1]) {
         const x = 6 + s * half
-        for (const y of [0.05, 2.28]) tile(x, y, z, 0.76, 0.14, 0.76, 0x4d79a1)
+        for (const y of [0.05, 2.28]) cap(x, y, z, 0.76, 0.14, 0x4d79a1)
         tile(x, 1.29, z, 0.69, 0.055, 0.69, 0x2773a3)
         if (j === 0) {
           const u = 6 + s * 3.83

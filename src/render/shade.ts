@@ -136,7 +136,8 @@ fn illuminate(p:vec3f,n:vec3f,eye:vec3f,uvm:vec3f,dye:vec4f,bake:vec4f,dir:vec4f
  let tag=rawTag-flight*32.;
  let id=tag-16.*floor(tag/16.);
  let m=round(uvm.z-rawTag*32.);
- let remote=tag!=span.z;
+ // A pursuing actor (flight 3) can span both sides of the opening.
+ let remote=select(tag!=span.z,(p.z-gate.z)*gate.w<0.,flight==3.&&abs(gate.w)==1.);
  let deck=select(decks.x,decks.y,remote);
  let sanguine=id==1.&&deck== -2.;
  let deep=id==1.&&deck== -1.;
