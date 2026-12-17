@@ -1,6 +1,6 @@
 import type { Appearance } from '../entities/peekers/family'
 import { ventHeight } from '../props/lockers/placement'
-import { sculpt } from './glitch/faces'
+import { casts, bendDigit, type Cast } from './glitch/faces'
 import type { Rig } from '../entities/peekers/rig'
 import { inversion } from '../ai/poolListener'
 import { joint, arm, leg, crawler, type Chain, type Joint } from '../anim/skeleton'
@@ -93,7 +93,7 @@ export class Body {
       : motion
         ? 0x997154
         : small
-          ? 0x120e0b
+          ? 0x231c15
           : k === 'static'
             ? 0x556069
             : k === 'skipper'
@@ -131,7 +131,7 @@ export class Body {
       return
     }
     for (const { a, b, r, end, role } of rig.bones) {
-      if (rig.digits && role === 'finger') continue
+      if ((rig.digits || rig.smallDigits) && role === 'finger') continue
       const shrouded = corner && (a === rig.root || b === rig.face || b.z > 0.145)
       const finger = role === 'finger',
         color = shrouded ? 0x39332c : role === 'foot' ? 0x171512 : role === 'cloth' ? cloth : skin
@@ -183,7 +183,7 @@ export class Body {
         M.Fabric,
         'cowl',
       )
-      if (rig.digits) this.clutch(rig.digits, skin)
+      if (rig.digits) this.clutch(rig.digits, false)
       this.cornerShoulders(rig, t)
       // Off-centre shoulder under the cloth and a wrinkled, receding collar.
       for (let i = 0; i < 7; i++) {
@@ -236,10 +236,11 @@ export class Body {
             0.007,
           )
     }
-    if (rig.face && corner) this.cornerMask(e, rig.face, t, camera)
+    if (rig.smallDigits) this.clutch(rig.smallDigits, true)
+    if (rig.face && (corner || small)) this.cornerMask(e, rig.face, t, camera)
     else if (rig.face) {
       const { x, y, z } = rig.face
-      const h = small ? 0.063 : k === 'stretch' ? 0.192 : 0.165
+      const h = k === 'stretch' ? 0.192 : 0.165
       this.skin(
         skin,
         [
@@ -274,14 +275,6 @@ export class Body {
           )
         }
       }
-      if (!rig.chest)
-        for (const side of [-1, 1]) {
-          const cx = x + side * 0.061
-          this.bulb(0x060504, cx, y + 0.004, z - 0.096, 0.046, h * 0.29, 0.025)
-          this.bulb(0xd6c092, cx, y + 0.003, z - 0.119, 0.014, 0.011, 0.009, M.Plastic)
-          this.bulb(0x100e0c, cx + 0.002, y + 0.004, z - 0.127, 0.006, 0.008, 0.003)
-          this.bulb(0xffe5be, cx + 0.008, y + 0.009, z - 0.131, 0.003, 0.003, 0.002)
-        }
       if (k === 'stretch') {
         // The taut seam continues down the throat and sternum.
         const c = rig.chest!
@@ -803,122 +796,92 @@ export class Body {
     }
   }
 
-  private clutch(digits: Joint[][], skin: number) {
-    // A flattened palm runs up the edge. Each digit is a continuous sweep
-    // through the IK hinge centres, with a tendon on its exposed side.
-    this.skin(
-      skin,
-      [
-        [-0.054, -0.108, 0.076, 0.009, 0.012],
-        [-0.053, -0.085, 0.064, 0.032, 0.049],
-        [-0.051, -0.052, 0.066, 0.047, 0.088],
-        [-0.046, -0.011, 0.055, 0.05, 0.099],
-        [-0.046, 0.026, 0.043, 0.047, 0.079],
-        [-0.045, 0.068, 0.025, 0.039, 0.052],
-        [-0.043, 0.089, 0.012, 0.021, 0.032],
-        [-0.043, 0.099, 0.014, 0.006, 0.011],
-      ],
-      0.039,
-      M.Fabric,
+  private castIndices(cast: Cast) {
+    for (let i = 0; i < cast.indices.length; i++)
+      this.index.setX(this.count++, this.cursor + cast.indices[i])
+  }
+
+  private patina(cast: Cast, i: number, normal: T.Vector3, pigment: number) {
+    const id = this.cursor++
+    const layer = Math.round(255 * cast.finish.getX(i))
+    const { x, y, z } = normal
+    this.normal.setXYZ(id, x, y, z)
+    const l =
+      0.57 + 0.35 * (x * Math.sin(this.lightAngle) + z * Math.cos(this.lightAngle)) + 0.27 * y
+    this.surface.setXYZ(
+      id,
+      (layer ? M.Plastic : M.Fabric) + this.layer,
+      0.031 + this.gain * Math.max(layer === 3 ? 0.82 : 0.12, l),
+      0,
     )
-    const blend = (a: Joint, b: Joint, q: number, r: number, dz = 0): Section => [
-      a.x + (b.x - a.x) * q,
-      a.y + (b.y - a.y) * q,
-      a.z + (b.z - a.z) * q + dz,
-      r,
-    ]
-    for (const [i, chain] of digits.entries()) {
-      const [base, knuckle, mid, hinge, pad] = chain
-      const radius = i === 0 ? 1.15 : i === 4 ? 0.87 : 1
-      const path: Section[] = []
-      for (let j = 0; j < 4; j++) {
+    this.dye.setXYZW(
+      id,
+      cast.paint.getX(i) * pigment,
+      cast.paint.getY(i) * pigment,
+      cast.paint.getZ(i) * pigment,
+      0,
+    )
+  }
+
+  private clutch(digits: Joint[][], low: boolean) {
+    if (!low) {
+      const palm = casts.palm
+      this.castIndices(palm)
+      for (let i = 0; i < palm.p.count; i++) {
+        this.pos.setXYZ(this.cursor, palm.p.getX(i), palm.p.getY(i), palm.p.getZ(i))
+        this.patina(palm, i, this.axis.fromBufferAttribute(palm.n, i), 1)
+      }
+    }
+    const cast = casts.digit
+    for (const [k, chain] of digits.entries()) {
+      this.castIndices(cast)
+      const end = chain.length - 1
+      const frames = bendDigit(chain, low)
+      const tone = (low ? 0.52 : 0.91) * (0.96 + 0.11 * Math.cos(this.entity.seed + k * 7.2))
+      for (let i = 0; i < cast.p.count; i++) {
+        // The shorter crawling hands compress the proximal two links into one.
+        const bind = cast.p.getX(i) * 10
+        const u = low ? (bind < 2 ? bind * 0.5 : bind - 1) : bind
+        const j = Math.min(end - 1, Math.floor(u)),
+          f = u - j
         const a = chain[j],
           b = chain[j + 1]
-        const width = [0.028, 0.028, 0.023, 0.019, 0.012]
-        path.push(
-          blend(a, b, 0, radius * width[j]),
-          blend(a, b, 0.16, radius * width[j] * 0.89),
-          blend(a, b, 0.47, radius * width[j] * 0.56),
-          blend(a, b, 0.79, radius * width[j + 1] * 0.83),
-          blend(a, b, 0.94, radius * width[j + 1]),
+        const root = frames[j],
+          tip = frames[j + 1]
+        const width = this.u.lerpVectors(root.width, tip.width, f).normalize()
+        const depth = this.v.lerpVectors(root.depth, tip.depth, f).normalize()
+        const scale = low ? 0.46 : k === 0 ? 1.13 : k === 4 ? 0.87 : 1
+        const y = cast.p.getY(i) * scale
+        const z =
+          cast.p.getZ(i) *
+          T.MathUtils.lerp(scale, low ? b.y / 0.012 : 1, T.MathUtils.clamp(u - end + 1, 0, 1))
+        // Ease the dorsal arc between knuckles but meet the flat pad
+        // tangentially. Extrapolate the horn along the wall past its pin.
+        const travel = Math.min(1, f)
+        const t = j === end - 1 ? travel * (1 + travel - travel * travel) : travel
+        const bow = low || j === 0 ? 0 : 0.008 * Math.sin(Math.PI * travel)
+        const lift = low ? z : z - bow
+        this.pos.setXYZ(
+          this.cursor,
+          a.x + f * (b.x - a.x) + y * width.x + lift * depth.x,
+          a.y + (low ? t : f) * (b.y - a.y) + y * width.y + lift * depth.y,
+          a.z + (low ? f : t) * (b.z - a.z) + y * width.z + lift * depth.z,
         )
+        const normal = this.axis
+          .lerpVectors(root.axis, tip.axis, f)
+          .multiplyScalar(cast.n.getX(i))
+          .addScaledVector(width, cast.n.getY(i))
+          .addScaledVector(depth, cast.n.getZ(i))
+          .normalize()
+        this.patina(cast, i, normal, tone)
       }
-      path.push([pad.x, pad.y, pad.z, 0.012], blend(hinge, pad, 1.07, 0.006))
-      const start = this.cursor
-      this.cord(skin, path, M.Fabric, 12)
-      for (let id = start; id < this.cursor; id++) {
-        const phase = (((id - start) / 12) | 0) % 5
-        const ny = this.normal.getY(id)
-        const groove = phase === 1 || phase === 4 ? 0.8 : 1
-        const stain = 0.92 + 0.08 * Math.cos(id * 31.7 + this.entity.seed)
-        const fill = stain * groove * (0.84 + 0.28 * ny)
-        this.dye.setXYZ(
-          id,
-          this.dye.getX(id) * fill,
-          this.dye.getY(id) * fill,
-          this.dye.getZ(id) * fill,
-        )
-      }
-      this.bulb(0x92724e, pad.x, pad.y, pad.z, 0.014, 0.013, 0.0125)
-      this.cord(
-        0xb39576,
-        [
-          [-0.142, -0.128, 0.162, 0.004],
-          [-0.099, base.y * 0.6 - 0.031, 0.105, 0.007],
-          [base.x - 0.03, base.y, 0.028, 0.005],
-          [knuckle.x - 0.015, knuckle.y, knuckle.z - 0.009, 0.007],
-          blend(knuckle, mid, 0.33, 0.003, -0.014),
-          blend(knuckle, mid, 0.83, 0.001, -0.014),
-        ],
-        M.Fabric,
-        6,
-      )
-      for (const [a, b, r] of [
-        [mid, knuckle, 0.021],
-        [hinge, mid, 0.017],
-      ] as const) {
-        this.bulb(0x957457, a.x, a.y, a.z, r * radius, r * radius, r * radius)
-        for (const q of [0.12, 0.18]) {
-          const [x, y, z] = blend(a, b, q, 0)
-          this.cord(
-            0x765d44,
-            [
-              [x, y - r * 0.65, z - 0.009, 0.001],
-              [x, y, z - r * 0.91, 0.002],
-              [x, y + r * 0.65, z - 0.009, 0.001],
-            ],
-            M.Fabric,
-            5,
-          )
-        }
-      }
-      const dy = (pad.y - hinge.y) * 0.22
-      this.cord(
-        0x392919,
-        [
-          blend(hinge, pad, 0.67, 0.006, -0.009),
-          blend(hinge, pad, 0.85, 0.012, -0.01),
-          [pad.x, pad.y, -0.025, 0.012],
-          [pad.x + 0.018, pad.y + dy, -0.017, 0.008],
-          [pad.x + 0.03, pad.y + dy, -0.0013, 0.001],
-        ],
-        M.Plastic,
-        10,
-      )
     }
   }
 
-  private mask?: ReturnType<typeof sculpt>
-  private maskOwner?: Appearance
-
   private cornerMask(e: Appearance, center: Joint, t: number, camera?: Joint) {
-    const gripper = e.species === 'gripper'
-    if (this.maskOwner !== e) {
-      this.maskOwner = e
-      this.mask = sculpt(e.seed, gripper)
-    }
-    const { data, columns } = this.mask!
-    const first = this.cursor
+    const gripper = e.species === 'gripper',
+      low = e.species === 'under'
+    const cast = gripper ? casts.gripper : low ? casts.under : casts.peeker
     const dx = (camera?.x ?? 0) - e.x,
       dz = (camera?.z ?? 0) - e.z
     const localX = dx * Math.cos(e.yaw) - dz * Math.sin(e.yaw) - center.x * e.scale
@@ -927,54 +890,58 @@ export class Body {
     const incline = camera
       ? Math.atan2(camera.y - e.site.y - center.y * e.scale, Math.hypot(localX, localZ))
       : 0
-    const yaw = T.MathUtils.clamp(bearing * 0.63 + 0.16, 0.34, 0.93)
-    const tilt = gripper
-      ? 0.61 + 0.04 * Math.sin(t * 1.8)
-      : 0.27 + 0.18 * e.reveal + 0.05 * Math.sin(t * 2.2)
-    const pitch = T.MathUtils.clamp(incline * 0.45, -0.21, 0.23)
+    const phase = e.seed % 157
+    const yaw = low
+      ? T.MathUtils.clamp(bearing * 0.33, -0.28, 0.28)
+      : T.MathUtils.clamp(bearing * 0.63 + 0.16, 0.34, 0.93)
+    const tilt = low
+      ? 0.037 * Math.sin(t * 3 + phase)
+      : gripper
+        ? 0.61 + 0.04 * Math.sin(t * 1.8)
+        : 0.27 + 0.18 * e.reveal + 0.05 * Math.sin(t * 2.2)
+    const pitch = low
+      ? T.MathUtils.clamp(incline * 0.72, 0, 0.45)
+      : T.MathUtils.clamp(incline * 0.45, -0.21, 0.23)
+    const breath = 0.5 + 0.5 * Math.sin(t * 2.9 + phase)
+    const look = T.MathUtils.clamp(bearing - yaw, -0.53, 0.53),
+      rise = T.MathUtils.clamp(incline - pitch, -0.38, 0.38)
     const c = Math.cos(tilt),
-      s = Math.sin(tilt),
-      co = Math.cos(yaw),
-      si = Math.sin(yaw)
-    const cp = Math.cos(pitch),
-      sp = Math.sin(pitch)
-    const breath = 0.5 + 0.5 * Math.sin(t * 2.9 + (e.seed % 17))
-    for (let i = 0; i < data.length; i += 6) {
-      const id = this.cursor++,
-        y = data[i + 1]
-      const pull = Math.min(1, Math.max(0, -y * 5))
-      this.pos.setXYZ(id, data[i], y - 0.013 * pull * breath, data[i + 2] - 0.006 * pull * breath)
-      this.dye.setXYZW(id, data[i + 3], data[i + 4], data[i + 5], 0)
-      if (id >= first + columns) this.join(id, (id - first) % columns, columns)
-    }
-    const endFace = this.cursor
-    if (!gripper) {
-      // The near eye follows the viewer inside a deep orbit. The other
-      // socket stays unoccupied even when both sides clear the jamb.
-      const a = T.MathUtils.clamp(bearing - yaw, -0.56, 0.56),
-        b = T.MathUtils.clamp(incline - pitch, -0.47, 0.47)
-      const ox = -0.067,
-        oy = 0.049 - 0.005 * Math.sin(e.seed % 157)
-      const px = ox + 0.024 * (a * c + b * s),
-        py = oy + 0.024 * (b * c - a * s)
-      this.bulb(0xffefd3, ox, oy, -0.105, 0.032, 0.023, 0.031, M.Plastic)
-      this.bulb(0x745430, px, py, -0.131, 0.014, 0.014, 0.006)
-      this.bulb(0x080603, px, py, -0.135, 0.008, 0.009, 0.004)
-      this.bulb(0xfff1ca, px - 0.004, py + 0.005, -0.139, 0.0035, 0.0035, 0.002)
-      for (const sign of [-1, 1]) {
-        const lid: Section[] = []
-        for (let n = -4; n <= 4; n++) {
-          const u = n / 4
-          const h = Math.sqrt(1 - u * u)
-          lid.push([
-            ox + u * 0.034,
-            oy + sign * 0.021 * h + 0.004 * u,
-            -0.116 - 0.009 * h,
-            0.004 + 0.004 * h,
-          ])
-        }
-        this.cord(0x372a20, lid, M.Fabric, 7)
+      s = Math.sin(tilt)
+    const pose = new T.Quaternion().setFromEuler(new T.Euler(pitch, -yaw, tilt, 'YXZ'))
+    const lens = new T.Quaternion().setFromEuler(
+      new T.Euler(rise * c - look * s, -look * c - rise * s, 0, 'YXZ'),
+    )
+    const bone = this.axis,
+      normal = this.v
+    this.castIndices(cast)
+    for (let i = 0; i < cast.p.count; i++) {
+      bone.fromBufferAttribute(cast.p, i)
+      normal.fromBufferAttribute(cast.n, i)
+      const layer = Math.round(255 * cast.finish.getX(i))
+      if (layer >= 2) {
+        const orbit = this.u.set(
+          low ? Math.sign(bone.x) * 0.052 : -0.064,
+          low ? 0.013 : 0.041,
+          low ? -0.076 : -0.11,
+        )
+        bone.sub(orbit).applyQuaternion(lens).add(orbit)
+        normal.applyQuaternion(lens)
       }
+      // The palate and teeth breathe with the jaw. Seed variation falls
+      // away at the orbits to keep the eyelid seam closed.
+      const jaw = T.MathUtils.clamp(-bone.y * (low ? 18 : 6), 0, 1)
+      bone.x += 0.006 * jaw * Math.sin(phase)
+      bone.y -= jaw * breath * (low ? 0.003 : 0.013)
+      bone.z -= jaw * breath * 0.006
+      const pigment = layer
+        ? 1
+        : (low ? 0.74 : gripper ? 0.91 : 0.82) + 0.09 * Math.sin(phase + bone.y * 77 + bone.x * 31)
+      bone.applyQuaternion(pose).add(center)
+      this.pos.setXYZ(this.cursor, bone.x, bone.y, bone.z)
+      this.patina(cast, i, normal.applyQuaternion(pose), pigment)
+    }
+    if (!gripper && !low) {
+      const first = this.cursor
       // Sparse strands grow from inside the crown and fall away from the wall.
       for (let i = 0; i < 16; i++) {
         const q = Math.sin(e.seed + 17 * i),
@@ -995,31 +962,14 @@ export class Body {
           5,
         )
       }
+
+      for (let i = first; i < this.cursor; i++) {
+        bone.fromBufferAttribute(this.pos, i).applyQuaternion(pose).add(center)
+        this.pos.setXYZ(i, bone.x, bone.y, bone.z)
+        normal.fromBufferAttribute(this.normal, i).applyQuaternion(pose)
+        this.normal.setXYZ(i, normal.x, normal.y, normal.z)
+      }
     }
-    // Apply the same local transform to skin, eyelids, pupil and hair.
-    for (let i = first; i < this.cursor; i++) {
-      const x = this.pos.getX(i),
-        y = this.pos.getY(i),
-        z = this.pos.getZ(i)
-      const u = x * c - y * s,
-        v = x * s + y * c,
-        w = v * sp + z * cp
-      this.pos.setXYZ(
-        i,
-        center.x + u * co - w * si,
-        center.y + v * cp - z * sp,
-        center.z + u * si + w * co,
-      )
-      if (i < endFace) continue
-      const ax = this.normal.getX(i),
-        ay = this.normal.getY(i),
-        az = this.normal.getZ(i)
-      const nx = ax * c - ay * s,
-        ny = ax * s + ay * c,
-        nz = ny * sp + az * cp
-      this.normal.setXYZ(i, nx * co - nz * si, ny * cp - az * sp, nx * si + nz * co)
-    }
-    this.sculptNormals(first, columns, endFace)
   }
 
   private skin(

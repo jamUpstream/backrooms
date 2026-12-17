@@ -16,6 +16,7 @@ import { village } from '../stopmotion/models'
 import { fault } from './signal'
 
 const screen = new T.Vector3()
+const contactSize = new T.Vector3()
 const press = new T.Matrix4()
 class Shape {
   group = new T.Group()
@@ -151,8 +152,8 @@ class Shape {
               : walker(e.stride / s, t, k === 'leaning' ? 0.16 * f : 0)
     this.body.sighting(e, rig, nav, motion, t, power, artifacts, this.view.camera.position)
     const shadow = this.shade!
-    if (this.fingerShade) this.fingerShade.visible = !!rig.digits
-    if (rig.digits) {
+    if (this.fingerShade) this.fingerShade.visible = !!(rig.digits || rig.smallDigits)
+    if (rig.digits || rig.smallDigits) {
       // Project the bent fingers onto the front face. Occlusion is narrow at
       // the pinned tips and softens with distance from the contact plane.
       if (!this.fingerShade) {
@@ -167,7 +168,17 @@ class Shape {
       pads.position.set(e.x, e.site.y, e.z)
       pads.scale.setScalar(s)
       let n = 0
-      for (const digit of rig.digits) {
+      for (const digit of rig.smallDigits ?? []) {
+        // Each tiny hand bears weight at the palm and the tips. Keep
+        // their shadows on the floor as the nail emerges under the door.
+        const base = digit[1],
+          pad = digit[3]
+        press.makeRotationX(-Math.PI / 2)
+        press.scale(contactSize.set(0.05, (base.z - pad.z) * 1.65, 0.05))
+        press.setPosition((base.x + pad.x) / 2, 0.002, (base.z + pad.z) / 2)
+        pads.setMatrixAt(n++, press)
+      }
+      for (const digit of rig.digits ?? []) {
         for (let i = 1; i <= 3; i++) {
           const a = digit[i],
             b = digit[i + 1],
@@ -187,6 +198,7 @@ class Shape {
           pads.setMatrixAt(n++, press)
         }
       }
+      pads.count = n
       pads.instanceMatrix.needsUpdate = true
     }
     shadow.material.opacity = 0.72 * f
@@ -199,9 +211,15 @@ class Shape {
       shadow.rotation.set(0, e.yaw - Math.PI / 2, 0)
       shadow.scale.set(0.43 * s, 0.54 * s, 1)
     } else {
-      shadow.position.set(e.x, e.site.y + 0.014, e.z)
+      const depth = k === 'under' ? (rig.face?.z ?? 0.052) * s : 0
+      shadow.position.set(
+        e.x + depth * Math.sin(e.yaw),
+        e.site.y + (k === 'under' ? 0.003 : 0.014),
+        e.z + depth * Math.cos(e.yaw),
+      )
       shadow.rotation.set(-Math.PI / 2, e.yaw, 0, 'YXZ')
-      shadow.scale.set(0.83 * s, 1.22 * s, 1)
+      if (k === 'under') shadow.scale.set(0.57 * s, 0.49 * s, 1)
+      else shadow.scale.set(0.83 * s, 1.22 * s, 1)
     }
   }
   dispose() {

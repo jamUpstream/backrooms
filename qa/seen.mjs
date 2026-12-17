@@ -112,9 +112,14 @@ window.seen={
  detail(){
    const e=pinned, k=e.species
    const a=e.site
+   if(k==='under'){
+     const c=local(a,a.yaw,0,-1.56)
+     Object.assign(player,c,{yaw:heading(c,a),pitch:-.55})
+     return
+   }
    const c=local(a,a.yaw,.39,-.92)
    Object.assign(player,c,{yaw:heading(c,local(a,a.yaw,k==='peeker'?-.125:.02,0)),
-     pitch:Math.atan2(a.y+(k==='peeker'?0:.075)-1.68-floor(field(),c),1.06)})
+     pitch:Math.atan2(a.y+(k==='peeker'?0:.175)-1.68-floor(field(),c),1.06)})
  },
  live(){
    const e=pinned
@@ -234,7 +239,7 @@ try {
   await p.click('#begin')
   await p.click('#flickerNo')
   await p.waitForFunction(() => window.seen)
-  await p.addStyleTag({ content: '#hud,#arrival,#subtitle,#find{visibility:hidden!important}' })
+  await p.addStyleTag({ content: '#hud,#arrival,#subtitle,#find,#runNotice{visibility:hidden!important}' })
   const shoot = async (name) => p.screenshot({ path: dir + '/' + name + '.jpg', quality: 91 })
   const frame = () => p.evaluate(() => window.seen.frame())
   const contact = async (k) => {
@@ -267,7 +272,7 @@ try {
         continue
       }
       for (const k of portraits
-        ? ['peeker', 'gripper']
+        ? ['peeker', 'gripper', 'under']
         : bench
           ? []
           : smoke

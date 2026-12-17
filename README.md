@@ -134,7 +134,20 @@ A falling tone, a breath or a dry scrape can give away a hiding place. Use **Esc
 
 ### Placement and testing
 
-[Compare the Peeker and Gripper in four settings](docs/screenshots/corner-entities.jpg) or [see all nine encounters](docs/screenshots/entities-9.jpg). The close-ups use held poses for inspection. The game builds both heads from a seeded mesh with recessed sockets and uneven skin. The Peeker turns its head within a limited arc, then tracks with the pupil. The Gripper braces its thumb below the fingers. Each fingertip stays fixed as the middle joints bend. The wider hand needs 32 cm of clear wall per unit of scale. Motion steps the poses at 12 frames per second.
+[Compare the three hiding creatures in four settings](docs/screenshots/corner-entities.jpg) or [see the original nine encounters](docs/screenshots/entities-9.jpg). The close-ups use held poses. The Peeker turns its head and tracks with its single eye. The Gripper braces its thumb below the fingers. Each fingertip stays fixed as the middle joints bend. The hand needs 32 cm of clear wall per unit of scale. The Underneath looks up from beneath furniture. Only fingers reach through the narrow gap at the bottom of a door. Motion steps the poses at 12 frames per second.
+
+For a closer look, press the backtick key, unlock Dev with `i am here`, and use **Test an encounter**. Choose the creature in **Entity**, enable **Hold in place** and click **Spawn ahead**. The preview needs a suitable hiding spot. On seed 2417 the first two work from the starting room. For the Underneath, choose **Rooms & props > Typing desk**, walk backwards for a second, then reopen Dev and spawn it.
+
+Blender generates five shared meshes. The three heads have painted recesses and the Gripper has a palm and a straight finger that the game bends around each chain of joints. The Underneath uses the same finger with shorter links. The seed controls the pose, jaw asymmetry and skin variation. The game keeps the existing hiding spots and encounter timing.
+
+```powershell
+blender --background --factory-startup --python-exit-code 1 --python scripts/models/haunts.py
+blender --background --factory-startup --python-exit-code 1 --python scripts/models/haunts.py -- game
+node qa/seen.mjs haunts --portraits
+node qa/seen-sheet.mjs haunts --portraits
+```
+
+The first command writes the studio study to `output/models/Haunts.blend` and `Haunts.png`. The second rebuilds the five game meshes. The last two capture the posed models in Chrome and assemble `output/playwright/seen-haunts/corners.jpg`.
 
 - The new director has its own random stream. The seed, floor, loaded geometry, player path and tick sequence determine the result. Attempts begin after 5 seconds for visitors and 24 for threats. A failed search retries later. Successful visitor attempts use intervals around 41, 21 or 10 seconds by difficulty. The new family caps at four visitors and one hunter, alongside the existing cast.
 - Natural spawns start outside the camera cone, with 25 m for threats and 4 m for visitors except hands and low gaps. Hunters require a route and a way out. Continued contact for 0.66 seconds triggers the existing recovery. The regular refuge search checks both families and grants 30 seconds of mercy. Motion keeps its return to the originating world.

@@ -157,3 +157,58 @@ it('reproduces a seeded face and tracks a moving viewer on a reused mesh', () =>
   expect(render(42, 1)).toEqual(original)
   body.dispose()
 })
+
+it('plants each crawling fingertip and keeps the door variant within the 19 mm opening', () => {
+  const group = new Group()
+  const e = new Appearance('under', { x: 0, z: 0, y: 0, yaw: 0 }, 400, 0.68)
+  const body = new Body(e, group, material)
+  const geo = (group.children[0] as Mesh).geometry
+  const pos = geo.getAttribute('position') as BufferAttribute
+  for (const door of [false, true]) {
+    for (let i = 0; i <= 24; i++) {
+      const f = i / 24
+      const rig = door ? slit(f) : peeking(f, true)
+      body.sighting(e, rig, nav, i % 2 === 0, f * 10, 0, 1, {
+        x: 1.2 * Math.cos(i),
+        y: 1.7,
+        z: -1.4,
+      })
+      const count = pos.updateRanges[0].count / 3
+      const contacts = new Set<number>()
+      for (let j = 0; j < count; j++) {
+        const x = pos.getX(j),
+          y = pos.getY(j),
+          z = pos.getZ(j)
+        if (y < 0 || y > 0.21) throw Error('Outside the crawling envelope')
+        if (door && z <= 0 && y * e.scale > 0.019) throw Error('Clips door')
+        if (y === 0)
+          for (const [n, p] of rig.tips.entries()) {
+            if (Math.hypot(p.x - x, p.z - z) < 0.002) contacts.add(n)
+          }
+      }
+      expect(contacts.size).toBe(door ? 5 : 8)
+    }
+  }
+  body.dispose()
+})
+
+it('reuses one draw buffer across all five Blender parts without stale or invalid indices', () => {
+  const group = new Group()
+  const site = { x: 0, z: 0, y: 1.51, yaw: 0 }
+  const body = new Body(new Appearance('gripper', site, 48, 1), group, material)
+  const geo = (group.children[0] as Mesh).geometry
+  for (const kind of ['under', 'gripper', 'peeker', 'gripper', 'under'] as const) {
+    const e = new Appearance(kind, site, 48, 1)
+    const rig = kind === 'gripper' ? grip(1, true) : peeking(1, kind === 'under')
+    body.sighting(e, rig, nav, false, 1, 0, 1)
+    const normal = geo.getAttribute('normal') as BufferAttribute
+    const count = normal.updateRanges[0].count / 3
+    expect(count).toBeGreaterThan(4800)
+    expect(count).toBeLessThanOrEqual(normal.count)
+    expect(geo.drawRange.count).toBeLessThanOrEqual(geo.index!.count)
+    expect(geo.index!.array.subarray(0, geo.drawRange.count).every((v) => v < count)).toBe(true)
+    expect(normal.array.subarray(0, count * 3).every(Number.isFinite)).toBe(true)
+    expect(group.children).toHaveLength(1)
+  }
+  body.dispose()
+})

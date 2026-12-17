@@ -8,22 +8,22 @@ async function portraits() {
   const views = [
     [3, 'Parking garage   /   Flashlight', '-detail'],
     [0, 'Yellow Rooms   /   Ambient light', '-detail'],
-    [7, 'Offices   /   Approach', ''],
+    [7, 'Offices   /   Flashlight', '-detail'],
     [12, 'Motion   /   Daylight', '-detail'],
   ]
-  await page.setViewportSize({ width: 1572, height: 900 })
+  await page.setViewportSize({ width: 1666, height: 900 })
   await writeFile(
     base + 'corners.html',
     `<style>
-      body{margin:14px;background:#161714;color:#f4edd8;font:26px Arial,sans-serif;display:grid;grid-template-columns:repeat(2,768px);gap:8px}
+      body{margin:14px;background:#161714;color:#f4edd8;font:26px Arial,sans-serif;display:grid;grid-template-columns:repeat(3,540px);gap:8px}
       h1{font:inherit;margin:8px 0 0}
       h2{grid-column:1/-1;font:17px Consolas,monospace;text-transform:uppercase;letter-spacing:1.5px;color:#bdbcae;margin:13px 0 0;white-space:pre}
-      img{width:768px;display:block}
-    </style><h1>The Peeker</h1><h1>The Gripper</h1>` +
+      img{width:540px;display:block}
+    </style><h1>The Peeker</h1><h1>The Gripper</h1><h1>The Underneath</h1>` +
       views
         .map(
           ([level, name, suffix]) =>
-            `<h2>${name}</h2><img src="${level}-peeker${suffix}.jpg"><img src="${level}-gripper${suffix}.jpg">`,
+            `<h2>${name}</h2><img src="${level}-peeker${suffix}.jpg"><img src="${level}-gripper${suffix}.jpg"><img src="${level}-under${suffix}.jpg">`,
         )
         .join(''),
   )

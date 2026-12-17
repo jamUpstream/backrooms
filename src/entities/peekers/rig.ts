@@ -14,6 +14,7 @@ export type Rig = {
   palms: Joint[]
   tips: Joint[]
   digits?: Joint[][]
+  smallDigits?: Joint[][]
   feet: Joint[]
   chest?: Joint
 }
@@ -129,6 +130,8 @@ export function peeking(f: number, low: boolean) {
           0.008,
           'finger',
         )
+        const digits = (rig.smallDigits ??= [])
+        digits.push([palm, base, rig.bones[rig.bones.length - 1].a, tip])
         rig.tips.push(tip)
       }
     }
@@ -154,6 +157,8 @@ export function slit(f: number) {
       0.009,
       'finger',
     )
+    const digits = (rig.smallDigits ??= [])
+    digits.push([palm, base, pad, tip])
     rig.tips.push(tip)
   }
   return rig

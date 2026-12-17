@@ -21,6 +21,7 @@ def bake(code, model, root, receiver, cord, *, furnishing=False, instrument=Fals
         mat = part.data.materials[0]
         paint = [round(c**0.5 * 255) for c in mat.diffuse_color[:3]]
         finish = round(mat.roughness * 255)
+        pigment = mesh.color_attributes.get("Patina")
         corners = mesh.corner_normals
         local = []
         # Finish channel two drives the TL-12 rig. Static pickups use the
@@ -48,6 +49,9 @@ def bake(code, model, root, receiver, cord, *, furnishing=False, instrument=Fals
                 center = points[loop.vertex_index // width].co
                 assert (v - center.xyz).length < 0.003
                 weight = min(1, max(0, (center.z - 0.041) / 0.103))
+            if pigment is not None:
+                color = pigment.data[loop.vertex_index].color
+                paint = [round(min(1, max(0, c)) ** 0.5 * 255) for c in color[:3]]
             key = struct.pack(
                 "<3h3b5B",
                 *(round(a * (10000 if furnishing else 100000)) for a in (v.x, v.z, -v.y)),
