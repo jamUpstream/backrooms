@@ -3,6 +3,7 @@ import sys
 
 sys.path.insert(0, str(Path(__file__).parent))
 from fitout import *
+from wayfinding import board
 
 s.name = "Workrooms | Suite and archive"
 model("OF-64", "Desk LCD")
@@ -98,34 +99,7 @@ for t in [-1, 1]:
     p(0, 778, t * 1120, 201, 4, 398, oak)
     p(-89, 780, t * 1120, 13, 2, 383, ink)
 finish(0, 4200, 0)
-model("OF-26", "Dry erase board")
-p(0, 0, 0, 2640, 1370, 69, wood, 4)
-p(0, 0, 44, 2592, 1324, 27, white, 2)
-rack(0, 0, 45, 2640, 1370, 29, 41, zinc, 3)
-for i in [-1, 1]:
-    for j in [-1, 1]:
-        p(i * 1290, j * 655, 64, 60, 60, 8, flint, 2)
-        disc(i * 1290, j * 655, 68, 6, 3, nickel)
-p(0, -621, 81, 2580, 22, 106, zinc, 3)
-p(0, -613, 132, 2580, 38, 7, steel, 2)
-p(891, -591, 91, 175, 41, 60, iron, 4)
-for j in range(3):
-    x = -680 + 214 * j
-    bar((x - 67, -597, 96), (x + 66, -597, 96), 13, ivory)
-    bar((x + 47, -597, 96), (x + 78, -597, 96), 14, [blue, red, ink][j])
-for j in range(7):
-    x = -829 + 212 * j
-    p(x, 127 + 71 * sin(j * 2), 58, 134, 10, 1, steel)
-    p(x, 29, 58, 60, 6, 1, steel)
-    if j:
-        bar(
-            (x - 212, 127 + 71 * sin((j - 1) * 2), 58),
-            (x, 127 + 71 * sin(j * 2), 58),
-            2,
-            blue,
-            6,
-        )
-finish(0, 7060, 0, 1560)
+board()
 
 model("OF-27", "Venetian blinds")
 rack(0, 0, 0, 2656, 1972, 46, 110, zinc, 4)

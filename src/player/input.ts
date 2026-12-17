@@ -52,11 +52,18 @@ export function input(
     if (state.drag) dragging = true
     else if (document.pointerLockElement === canvas) {
       if (p.photo) save()
+      else if (!busy()) {
+        p.markTap = true
+        p.keys.add('MouseLeft')
+      }
     } else lock()
   }
   window.addEventListener('mouseup', (e) => {
     if (e.button === 2) p.keys.delete('MouseRight')
-    if (e.button === 0) dragging = false
+    if (e.button === 0) {
+      dragging = false
+      p.keys.delete('MouseLeft')
+    }
   })
   window.addEventListener('keydown', (e) => {
     if (blocked()) return
@@ -76,6 +83,12 @@ export function input(
     const key = action(e)
     if (key === 'Space') p.swimUp = true
     if ((key === 'Space' || key === 'PadTake') && !p.photo && take()) {
+      e.preventDefault()
+      return
+    }
+    if ((key === 'KeyM' || key === 'PadTake') && !p.photo && !busy()) {
+      p.markTap = true
+      p.keys.add(key)
       e.preventDefault()
       return
     }

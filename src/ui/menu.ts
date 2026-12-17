@@ -365,7 +365,10 @@ export class Menu {
             this.collectedSupplies?.(),
           )
           if (!spot) {
-            el('exhibitStatus').textContent = 'No clear approach found for this seed.'
+            el('exhibitStatus').textContent =
+              key === 'marker' && this.collectedSupplies?.().has('marker')
+                ? 'Marker already in your pack. Choose Writing board to try it.'
+                : 'No clear approach found for this seed.'
             return
           }
           this.lastExhibit = { seed, key, id: spot.id }

@@ -66,6 +66,7 @@ try {
   await p.waitForFunction(() => !document.querySelector('canvas[aria-busy=true]'))
   await p.waitForTimeout(2600)
   const galleries = {
+    ink: ['marker', 'dryBoard', 'wallSwitch'],
     silver: ['mirror', 'silver'],
     gallery: ['mirror', 'silver', 'tiledArch', 'skylight', 'deckRail'],
     playground: ['bridge', 'crawlTube', 'playSlide', 'play'],
@@ -160,6 +161,56 @@ try {
       if (gallery === 'stairs') await p.waitForTimeout(1650)
       if (scenery) await p.waitForSelector('#runNotice', { state: 'hidden' })
       await shot(name)
+      if (gallery === 'ink') {
+        if (name === 'marker') {
+          await key('Space')
+          await p.waitForFunction(() =>
+            document.getElementById('find').textContent.includes('Tap for X'),
+          )
+          await shot('pickup')
+        } else {
+          await p.waitForSelector('#inkPoint', { state: 'visible' })
+          await key('KeyM')
+          await shot(name === 'dryBoard' ? 'marked' : 'wall')
+          if (name === 'wallSwitch' && !mobile) {
+            await key('Escape')
+            await p.waitForFunction(async () => {
+              const db = await new Promise((resolve) => {
+                const q = indexedDB.open('backrooms.runs')
+                q.onsuccess = () => resolve(q.result)
+              })
+              const file = await new Promise((resolve) => {
+                const q = db.transaction('archive').objectStore('archive').get(0)
+                q.onsuccess = () => resolve(q.result?.current)
+              })
+              db.close()
+              const lines = JSON.parse(file?.run.pack || '[]')[3] || []
+              return (
+                lines.some((m) => m.level === 7 && m.points.length) &&
+                lines.some((m) => m.level === 0 && m.radius)
+              )
+            })
+            await p.reload()
+            await act('#continue')
+            await act('#flickerNo')
+            await p.waitForSelector('#inkPoint:visible')
+            await p.waitForSelector('#runNotice', { state: 'hidden' })
+            await shot('resumed')
+          } else if (!mobile) {
+            await p.keyboard.down('ArrowRight')
+            await p.waitForTimeout(110)
+            await p.keyboard.down('m')
+            await p.waitForTimeout(170)
+            await p.keyboard.up('ArrowRight')
+            await p.keyboard.down('ArrowUp')
+            await p.waitForTimeout(170)
+            await p.keyboard.up('ArrowUp')
+            await p.keyboard.up('m')
+            await shot('line')
+          }
+        }
+        continue
+      }
       if (scenery || (office && name !== 'typing' && name !== 'cubicle')) {
         await key('KeyF')
         await shot(name + '-lit')

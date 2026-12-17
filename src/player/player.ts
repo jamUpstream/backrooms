@@ -104,6 +104,7 @@ export class Player {
   exhausted = false
   swimUp = false
   submerged = false
+  markTap = false
   keys = new Set<string>()
   toggleCrouch = false
   crouchLatched = false
@@ -167,6 +168,7 @@ export class Player {
       allowed && !this.photo ? Math.min(1, Math.max(0, this.glance + dt * (held ? 4.8 : -5.8))) : 0
   }
   releaseInput() {
+    this.markTap = false
     this.glance = 0
     this.swimUp = false
     this.keys.clear()

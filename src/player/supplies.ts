@@ -1,3 +1,4 @@
+import { validMarks, type Stroke } from './ink'
 import { hash, type Room } from '../gen/types'
 import { poolDepth } from '../gen/pool'
 import { terrain } from '../gen/routes'
@@ -9,12 +10,41 @@ export const notes = [
   'Floor plan / Face a numbered locker door to hide. If the latch rattles, get out.',
   'Inspection / The corridor beyond the north wall is longer on the return trip.',
 ]
-export const names = ['Battery', 'Almond water', 'Maintenance slip']
-export type Supply = { x: number; z: number; y: number; id: string; kind: number; page: number }
+export const names = ['Battery', 'Almond water', 'Maintenance slip', 'Permanent marker']
+export type Supply = {
+  x: number
+  z: number
+  y: number
+  id: string
+  kind: number
+  page: number
+  yaw?: number
+}
 export function supply(seed: number, r: Room): Supply | undefined {
   const { x: i, z: j, level = 0, storey = 0 } = r
   const n = hash(seed ^ 0xbc55 ^ level ^ Math.imul(storey, 301), i, j)
   if ((!i && !j) || r.cuts.length || n % (r.hall ? 23 : 6) !== 0) return
+  return floorDrop(seed, r, n)
+}
+export function markerSupply(seed: number, r: Room, other = !!supply(seed, r)): Supply | undefined {
+  const b = r.boxes.find((o) => o.profile === 'dryBoard')
+  const tool = { kind: 3, id: 'marker', page: 0 }
+  if (b)
+    return {
+      ...tool,
+      x: b.x + Math.sin(b.a) * 0.096,
+      y: b.y - 0.61,
+      z: b.z + Math.cos(b.a) * 0.096,
+      yaw: b.a,
+    }
+  const { x, z, level = 0, storey = 0 } = r
+  const n = hash(seed ^ 0xad71 ^ level ^ Math.imul(storey, 301), x, z)
+  if (other || (!x && !z) || r.cuts.length || n % 14) return
+  const spot = floorDrop(seed, r, n)
+  return spot && { ...spot, ...tool }
+}
+function floorDrop(seed: number, r: Room, n: number): Supply | undefined {
+  const { x: i, z: j, level = 0, storey = 0 } = r
   for (let k = 0; k < 12; k++) {
     const x = 12 * i + (level === 1 ? 9.35 : 1.28 + (hash(n, k, 1) % 930) * 0.01)
     const z = 12 * j + 1.35 + (hash(n, k, 2) % 920) * 0.01
@@ -48,12 +78,16 @@ export function supply(seed: number, r: Room): Supply | undefined {
 export class Pack {
   taken = new Set<string>()
   pages = new Set<number>()
+  marks: Stroke[] = []
+  get marker() {
+    return this.taken.has('marker')
+  }
   count = [0, 0]
   take(item: Supply) {
     if (this.taken.has(item.id)) return false
     this.taken.add(item.id)
     if (item.kind === 2) this.pages.add(item.page)
-    else this.count[item.kind]++
+    else if (item.kind < 2) this.count[item.kind]++
     return true
   }
   blocked(kind: number, p: { stamina: number; battery: number; hasTorch: boolean }) {
@@ -78,18 +112,24 @@ export class Pack {
     return true
   }
   save() {
-    return JSON.stringify([[...this.taken], [...this.pages], this.count])
+    return JSON.stringify([
+      [...this.taken],
+      [...this.pages],
+      this.count,
+      ...(this.marks.length ? [this.marks] : []),
+    ])
   }
   static load(raw: string) {
     const pack = new Pack()
     try {
-      const [ids, pages, count] = JSON.parse(raw)
+      const [ids, pages, count, marks] = JSON.parse(raw)
       if (count.length === 2 && count.every((n: number) => Number.isSafeInteger(n) && n >= 0)) {
         pack.taken = new Set(ids)
         pack.pages = new Set(
           [...pages].filter((n) => Number.isInteger(n) && n >= 0 && n < notes.length),
         )
         pack.count = count
+        if (pack.marker && validMarks(marks)) pack.marks = marks
       }
     } catch {}
     return pack

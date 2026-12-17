@@ -21,6 +21,8 @@ interface Data {
   scene?: string
   phone?: { x: number; z: number }
   supply?: import('../player/supplies').Supply
+  marker?: import('../player/supplies').Supply
+  boards: Box[]
   surfaces: Patch[]
   overhead: Overhang[]
   cuts: Cut[]
@@ -162,6 +164,8 @@ export class World {
           leak: data.leak,
           phone: data.phone,
           supply: data.supply,
+          marker: data.marker,
+          boards: data.boards,
           lamps,
           cuts,
           h,

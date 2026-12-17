@@ -263,3 +263,14 @@ it('remounts a lost or displaced objective at its exact reachable transform', ()
   view.update(plan, 4, 2417, p, 'Subtle', true)
   expect(view.group.children).toHaveLength(0)
 })
+
+it('accepts a marked save and rejects malformed or unowned strokes even after resealing', () => {
+  const m = { level: 0, storey: 0, x: 5, y: 1, z: 2, yaw: 0, radius: 0, points: [0, 0, 45, 12] }
+  const restore = (ids: string[], marks: unknown) => {
+    const pack = JSON.stringify([ids, [], [0, 0], marks])
+    return Pack.load(read(seal({ ...run(), pack }, '', 12)).run.pack)
+  }
+  expect(restore(['marker'], [m]).marks).toEqual([m])
+  expect(() => restore([], [m])).toThrow()
+  expect(() => restore(['marker'], [{ ...m, points: [0] }])).toThrow()
+})

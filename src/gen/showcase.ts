@@ -1,7 +1,7 @@
 import { cleaningSet } from './custodial'
 import { findHall } from './halls/layout'
 import { well } from '../water/layout'
-import { supply } from '../player/supplies'
+import { markerSupply, supply } from '../player/supplies'
 import { passageAt, wing } from './routes'
 import { stationAt } from './emergency'
 import { room } from './room'
@@ -56,6 +56,8 @@ export const exhibits = {
   cubicle: ['Cubicle desk', 2],
   typing: ['Typing desk', 7],
   telephone: ['Desk phone', 0],
+  marker: ['Permanent marker', 0],
+  dryBoard: ['Writing board', 7],
   battery: ['9V battery', 0],
   almond: ['Almond water', 0],
   chair: ['Little chair', 0],
@@ -291,6 +293,16 @@ function view(
       // Keep small reflective items outside the centre of the flashlight beam.
       if (key === 'poolKeys') return dive(0.08, 0.47, 0.33, 0.157)
       return dive(0.14, 0.56, 0.34, 0.095)
+    }
+    case 'dryBoard': {
+      const b = r.boxes.find((o) => o.profile === 'dryBoard')
+      return b && face(b.x, b.z, b.a, 1.42, b.y)
+    }
+    case 'marker': {
+      const item = markerSupply(seed, r)
+      if (item)
+        return face(item.x, item.z, ((item.z * 17) % (2 * Math.PI)) + 0.22, 0.56, item.y + 0.05)
+      return
     }
     case 'battery':
     case 'almond': {
@@ -556,6 +568,7 @@ export function locateExhibit(
   skip?: string,
   taken?: ReadonlySet<string>,
 ) {
+  if (key === 'marker' && taken?.has('marker')) return
   const [, level, scene] = exhibits[key] as readonly [string, Level, Room['scene']?]
   const storey =
     key === 'tiledArch'

@@ -1,5 +1,5 @@
 ﻿import { leakSite } from '../water/leak'
-import { supply } from '../player/supplies'
+import { markerSupply, supply } from '../player/supplies'
 import { footSurfaces } from '../audio/foley'
 import { overhangs } from '../ai/headroom'
 import { room } from '../gen/room'
@@ -22,6 +22,7 @@ self.onmessage = ({ data }: MessageEvent<Job>) => {
   const telephone =
     center.oddity === 'telephone' ? center.loose?.find((p) => p.kind === 'telephone') : undefined
   const fixed = center.boxes.filter((b) => b.mobile === undefined)
+  const loot = supply(seed, center)
   const batch = meshRoom(center, world)
   const { vertices, indices, details } = batch
   self.postMessage(
@@ -33,7 +34,9 @@ self.onmessage = ({ data }: MessageEvent<Job>) => {
       leaves: fixed.filter((b) => b.profile === 'woodLeaf' && b.timber),
       solids: center.solids.filter((b) => b.mobile === undefined),
       scene: center.scene,
-      supply: supply(seed, center),
+      supply: loot,
+      marker: markerSupply(seed, center, !!loot),
+      boards: fixed.filter((b) => b.profile === 'dryBoard'),
       phone: telephone && { x: telephone.x, z: telephone.z },
       overhead: overhangs(fixed),
       surfaces: footSurfaces(fixed),

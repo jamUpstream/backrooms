@@ -9,6 +9,7 @@ import { Apparitions } from './render/glitch/cast'
 import { PropEvents } from './sequences/props'
 import { Hiding } from './player/hiding'
 import { hallAt } from './gen/halls/layout'
+import { WallInk } from './render/ink'
 import { Supplies } from './render/supplies'
 import { Scare } from './render/scare'
 import { detectBackend } from './render/compat'
@@ -1182,6 +1183,7 @@ async function init() {
     intro.hint = 0
     clicked = true
   }
+  const wallInk = new WallInk()
   const items = new Supplies(player, resume, () => audio?.pickup(), torchUsed)
   menu.collectedSupplies = () => items.pack.taken
   let seconds = 0,
@@ -1608,6 +1610,7 @@ async function init() {
     if (document.hidden) autosave()
   })
   items.onChange = (raw, kind) => {
+    if (kind === 3) once(book.goods, 'Permanent marker')
     if (kind === 0 || kind === 1) once(book.goods, kind === 0 ? 'Battery' : 'Almond water')
     due = true
     void archive({ op: 'pack', slot: world.seed, raw }).catch(files.error)
@@ -1698,6 +1701,7 @@ async function init() {
       entry(book.places, room, () => picture(canvas)).count++
     specialId = room
     if (player.hasTorch) once(book.goods, 'Flashlight')
+    if (items.pack.marker) once(book.goods, 'Permanent marker')
     if (items.pack.count[0]) once(book.goods, 'Battery')
     if (items.pack.count[1]) once(book.goods, 'Almond water')
     if (audio?.phone.active) once(book.events, events[0])
@@ -3337,6 +3341,7 @@ async function init() {
       )
     audio?.simplify(view.quality === 5)
     cam.updateMatrixWorld()
+    wallInk.update(world, player, cam, items, !inMotion && !glimpse && !intro.active)
     silver.update(
       view.renderer,
       cam,

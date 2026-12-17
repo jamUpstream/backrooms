@@ -125,7 +125,8 @@ export class Inventory {
     const note = slot >= 3
     const art = get('packArt') as HTMLImageElement
     art.src = itemArt(slot, this.p.torch)
-    get('packStatus').textContent = status
+    get('packStatus').textContent =
+      status || (pack.marker ? 'Permanent marker  /  Tap to mark, hold to draw' : '')
     get('packName').textContent = title(slot)
     this.use.hidden = note
     if (note) {

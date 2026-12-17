@@ -69,9 +69,12 @@ Answering the prompt unlocks browser audio. A standard mapped gamepad uses the s
 | Default key | Action |
 | --- | --- |
 | Space | Pick up a nearby item or answer a ringing phone. Pickups take priority. |
+| M or left click | Tap for an X, hold and aim to draw with the permanent marker |
 | I | Open or close the inventory and read slips |
 | 1 | Add up to 65 percentage points of battery charge |
 | 2 | Restore stamina with almond water |
+
+Look for a blue-capped marker on the floor or on an office board tray. After pickup, face a nearby wall until the small blue diamond appears. Try drawing a tally at junctions or crossing out a dead end. Drag the blue pencil on touch screens or hold X and aim with the right stick on a controller. Up to 512 marks stay with your save.
 
 Supplies appear on clear ground in the Backrooms. The opening tile is excluded. Drops are sparser in halls and stay on dry ledges in Pool Rooms. Inventory, collected locations and six maintenance slips persist in this browser per world seed. A new seed has its own bag. Replaying the same seed retains collected items. Opening the inventory pauses play.
 

@@ -20,7 +20,7 @@ Version 1 is the pre-journal format of this expansion. Migration 1 to 2 initiali
 | seconds, clock, mercy | Play time, world clock and remaining grace in seconds. Load grants at least 30 seconds. |
 | battery, stamina, hasTorch, torch, exhausted | Two fractions and three equipment or exertion flags |
 | deaths, catches, discoveries | Fatal falls (also the lens damage source), catches and exterior discoveries |
-| pack | Existing serialized array of collected level/storey/chunk IDs, slip indices 0 through 5 and remaining battery and drink counts. Use decrements a stack while its pickup stays collected. |
+| pack | Existing serialized array of collected level/storey/chunk IDs, slip indices 0 through 5 and remaining battery and drink counts. Use decrements a stack while its pickup stays collected. The reserved ID `marker` unlocks ink. An optional fourth array holds up to 512 strokes when this ID is present. Earlier three-element packs load with no marks. |
 | directory, seen, intro, rareUsed | Pairs of fast-travel labels and floor positions (optional swimRoute equal to swim), arrival IDs, opening completion and whether the rare shortcut was used |
 | motion | Null or time, mounted, elapsed, travelled, reveal and return floor position (back) |
 | water | Optional. Contains y (eye elevation in metres or null), vx, vy, vz in m/s, air fraction, passage flag, elapsed and due seconds for this floor, and floods. |
@@ -33,3 +33,7 @@ Version 1 is the pre-journal format of this expansion. Migration 1 to 2 initiali
 Wooden doors use `wood:<x>:<z>` with hinge coordinates rounded to millimetres. A passage uses the chunk on the positive side for both floors. For phase p from 0 (closed) to 1 (open), store 0 or 1 when stationary, 2 + p when opening, 4 + p when pushed open slowly by the Heavy, and -1 - p when closing. Missing entries use the generated starting position. This uses the existing one-number delta format.
 
 A chunk holds at most 64 changes. The global limit is 2,048. The oldest entry of a distant chunk is removed first when the global budget fills. Pickup records and objective progress live outside this budget. Loose-body velocities, held inputs, active enemies and transient sound playback are deliberately excluded.
+
+### Wall marks
+
+Each stroke stores level, storey, x, y, z, yaw, radius and points. Position is a surface anchor in metres. Yaw is the outward normal angle in radians. A positive radius up to 0.108 m describes an X with empty points. Zero radius describes a freehand line of 2 to 192 integer pairs in local millimetres, starting at [0, 0]. The horizontal axis is (cos yaw, 0, -sin yaw) and vertical is world up. Each coordinate has magnitude below 30000 and changes by at most 450 per sample. The optional field uses the existing pack checksum coverage and the same per-seed archive as other supplies.

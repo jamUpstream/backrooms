@@ -173,6 +173,6 @@ export function completion(b: Book, finished: boolean, slips: number) {
     Number(finished)
   return Math.min(
     100,
-    Math.floor((100 * n) / (floors + Object.keys(roster).length + events.length + 6 + 3 + 1)),
+    Math.floor((100 * n) / (floors + Object.keys(roster).length + events.length + 6 + 4 + 1)),
   )
 }

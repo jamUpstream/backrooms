@@ -20,28 +20,34 @@ export const actions: Record<string, string> = {
   ArrowUp: 'Look up',
   ArrowDown: 'Look down',
   KeyJ: 'Journal',
+  KeyM: 'Mark wall / hold to draw',
 }
 export const label = (key: string) => key.replace(/^(Key|Digit)/, '').replace('ShiftLeft', 'Shift')
 export class Bindings {
   keys: string[]
   slots: string[]
   constructor(journal = false) {
-    this.keys = Object.keys(actions).filter((k) => journal || k !== 'KeyJ')
+    this.keys = Object.keys(actions).filter((k) => journal || (k !== 'KeyJ' && k !== 'KeyM'))
     this.slots = [...this.keys]
   }
   restore(saved: unknown) {
     if (!Array.isArray(saved)) return
     // Older saves kept a separate pickup slot just before Inventory.
     const slots = [...saved]
-    if (this.keys.includes('KeyJ') && slots.length === this.keys.length - 1) slots.push('KeyJ')
+    const marker = this.keys.includes('KeyM')
+    const prior = this.keys.length - Number(marker)
+    if (this.keys.includes('KeyJ') && slots.length === prior - 1) slots.push('KeyJ')
     if (
-      slots.length === this.keys.length &&
+      slots.length === prior &&
       slots[this.keys.indexOf('KeyI')] === 'Space' &&
       slots.at(-1) === 'ArrowDown'
     )
       slots.push('KeyJ')
-    if (slots.length === this.keys.length + 1) slots.splice(this.keys.indexOf('KeyI'), 1)
-    if (slots.length === this.keys.length) slots.forEach((code, i) => this.assign(i, code))
+    if (slots.length === prior + 1 && (!marker || new Set(slots).size !== slots.length))
+      slots.splice(this.keys.indexOf('KeyI'), 1)
+    // Assign old shortcuts first so an existing M binding swaps with the pen.
+    if (slots.length === prior || slots.length === this.keys.length)
+      slots.forEach((code, i) => this.assign(i, code))
   }
   physical(code: string) {
     return this.slots[this.keys.indexOf(code)] ?? code

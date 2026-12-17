@@ -202,6 +202,7 @@ export function touchControls(
     if (f.key === 'move') steer(dx, dy)
     else if (
       f.key === 'look' ||
+      f.key === 'KeyM' ||
       f.key === 'KeyC' ||
       f.key === 'Space' ||
       f.node.dataset.touch === 'KeyQ' ||

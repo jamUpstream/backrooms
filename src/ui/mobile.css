@@ -520,3 +520,25 @@
 .mobile.usingPad #touchHud > button:not([data-touch='skip']) {
   visibility: hidden;
 }
+
+#inkPoint {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%) rotate(45deg);
+  width: 5px;
+  height: 5px;
+  border: 1px solid #fff3ca;
+  background: #1e3d90;
+  box-shadow: 0 0 2px #000;
+  pointer-events: none;
+  z-index: 2;
+}
+#touchHud [data-touch='KeyM'] {
+  right: calc(var(--edge-r) + var(--key) * 2.65);
+  bottom: calc(var(--edge-b) + var(--key) * 0.6);
+  background: #16305bba;
+}
+#touchHud [data-touch='KeyM'][hidden], #inkPoint[hidden] {
+  display: none;
+}

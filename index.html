@@ -95,6 +95,7 @@
       <p>Backrooms plays in landscape.<br>Enable auto-rotate and turn sideways.</p>
       <button id="turnFull">Enter fullscreen</button>
     </dialog>
+    <span id="inkPoint" aria-hidden="true" hidden></span>
     <aside id="touchHud" aria-label="Touch controls" hidden>
       <div id="touchField"></div>
       <div id="stick"><svg viewBox="0 0 24 24"><path d="m6 15 6-5 6 5M6 9l6-5 6 5"/></svg><span></span></div>
@@ -110,6 +111,7 @@
       <button data-touch="KeyQ" aria-label="Lean left"><svg viewBox="0 0 24 24"><circle cx="8" cy="6" r="3"/><path d="M5 21v-5q0-5 5-5h2q3 0 5 5l2 5M20 4h-6m3-3-3 3 3 3"/></svg></button>
       <button data-touch="KeyE" aria-label="Lean right"><svg viewBox="0 0 24 24"><g transform="translate(24 0) scale(-1 1)"><circle cx="8" cy="6" r="3"/><path d="M5 21v-5q0-5 5-5h2q3 0 5 5l2 5M20 4h-6m3-3-3 3 3 3"/></g></svg></button>
       <button data-touch="KeyR" aria-label="Hold to look back, slide sideways to lean"><svg viewBox="0 0 24 24"><path d="M2 13q10-14 20 0-10 14-20 0ZM6 2 2 6h5"/><circle cx="12" cy="13" r="3"/></svg></button>
+      <button data-touch="KeyM" aria-label="Mark wall or drag to draw" hidden><svg viewBox="0 0 24 24"><path d="m4 15 12-12 5 5-12 12-7 2zM13 6l5 5M4 15l5 5M6 13l5 5"/></svg></button>
       <button data-touch="KeyF" aria-label="Flashlight"><svg viewBox="0 0 24 24"><g transform="rotate(35 12 12)"><path d="M6 5h12v4l-3 4v9H9v-9L6 9zM6 9h12M12 2V0M7 2 6 0m11 2 1-2M12 15v2"/></g></svg></button>
       <button data-touch="KeyC" aria-label="Crouch or dive"><svg viewBox="0 0 24 24"><g class="land"><circle cx="15" cy="4" r="2"/><path d="m12 8-5 6 8 1-3 6m0-13 4 4h5M7 14l-4 5h5"/></g><path class="vertical" d="M12 3v15m-6-6 6 6 6-6M5 22h14"/></svg></button>
       <button data-touch="Space" aria-label="Interact or swim up"><svg viewBox="0 0 24 24"><path class="land" d="M6.5 13V6a1.5 1.5 0 0 1 3 0v5-7.5a1.5 1.5 0 0 1 3 0V11 4.5a1.5 1.5 0 0 1 3 0V12 7a1.5 1.5 0 0 1 3 0v8a7 7 0 0 1-12 5l-4-6q-1-3 2-2l2 2"/><path class="vertical" d="M12 21V6m-6 6 6-6 6 6M5 2h14"/></svg></button>

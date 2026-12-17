@@ -15,6 +15,7 @@ import {
   normalLocal,
 } from 'three/tsl'
 import { tint, torch } from './incident'
+import marker from './models/MK-18.bin?url&inline'
 import batteryModel from './models/BT-09.bin?url&inline'
 import waterModel from './models/AW-01.bin?url&inline'
 import fuseModel from './models/CF-32.bin?url&inline'
@@ -22,6 +23,7 @@ import light from './models/FL-03.bin?url&inline'
 import phone from './models/TL-12.bin?url&inline'
 
 import { decode } from './decode'
+export const markerPen = decode(marker, 10000)
 export const batteryCell = decode(batteryModel)
 export const almondTin = decode(waterModel)
 export const ceramicFuse = decode(fuseModel)
@@ -42,7 +44,11 @@ export function instrument(geometry: T.BufferGeometry, ambient = 1) {
   const mat = new T.MeshBasicNodeMaterial()
   const lift = uniform(0)
   const fill = uniform(ambient)
-  const pickup = geometry === ceramicFuse || geometry === almondTin || geometry === batteryCell
+  const pickup =
+    geometry === markerPen ||
+    geometry === ceramicFuse ||
+    geometry === almondTin ||
+    geometry === batteryCell
   const finish = attribute('finish', 'vec2')
   let normal = normalWorld.normalize()
   if (geometry === servicePhone) {
@@ -82,7 +88,10 @@ export function instrument(geometry: T.BufferGeometry, ambient = 1) {
     const shade = new T.Mesh(footprint, shadow)
     shade.rotation.x = -Math.PI / 2
     shade.position.y = geometry === ceramicFuse ? 0.001 : 0
-    if (geometry === batteryCell) shade.scale.set(0.185, 0.14, 1)
+    if (geometry === markerPen) {
+      shade.scale.set(0.28, 0.078, 1)
+      shade.position.y = 0.001
+    } else if (geometry === batteryCell) shade.scale.set(0.185, 0.14, 1)
     else shade.scale.setScalar(geometry === ceramicFuse ? 0.25 : 0.21)
     mesh.add(shade)
   }

@@ -201,6 +201,16 @@ node qa/vigil-sheet.mjs --gait
 
 The studio commands write `Vigil.blend`, `Anatomy.blend` and matching PNGs in `output/models`. These include archived pieces. Use the in-game galleries to see which parts are active. The Chrome scripts capture flashlight previews, four stride phases from an oblique angle, and four levels for the distant walkers. The sheet script assembles the galleries. To rebuild only the six new Vigil meshes, use `-- game recast` on the Vigil bake. This skips Bacteria and the archived meshes. Use `node qa/vigil.mjs --live watcher heavy` for a production check.
 
+## Marking a route
+
+Look for the blue-capped permanent marker on the ground or on an office writing board tray. Collect it once with **Space**, the hand button or gamepad **X**. A separate seeded roll gives eligible empty rooms a one-in-fourteen chance of a floor drop before clearance checks. Existing supply rolls stay the same.
+
+Aim at a flat wall, office partition or writing board within 1.85 m. A small blue diamond shows where the ink will land. Tap **M** or left-click with the pointer locked to leave an X. Hold and move your view to draw your own trail. On touch screens use the blue pencil button and drag. On gamepad hold **X** and aim with the right stick. Pickups take priority. Rebind M in Access.
+
+The pen uses no inventory slot. Ink stays on its original level and storey and travels with the saved pack. Each run holds up to 512 permanent strokes of 192 points each. Releasing the control, crossing a corner or losing reach ends the line. Marking is available on the regular Backrooms floors. Motion and Outside use separate scenery.
+
+In developer tools, select **Permanent marker** before collecting one, then **Writing board**. Rebuild both Blender models with `blender --background --factory-startup --python-exit-code 1 --python scripts/models/wayfinding.py -- game`. Omit `-- game` to save the studio scene and render in `output/models`. Run `node qa/collectibles.mjs ink --ink` after building to test the pickup, drawing and Continue in Chrome.
+
 ## Controls
 
 | Action | Default input |
@@ -210,6 +220,7 @@ The studio commands write `Vigil.blend`, `Anatomy.blend` and matching PNGs in `o
 | Sprint / crouch | Hold Shift / C |
 | Lean / look back | Q or E / hold right mouse or R |
 | Pick up, answer a phone, hide, call or ride an elevator | Space |
+| Mark a wall / hold to draw | M or left mouse button |
 | Skip a sequence | Hold Space |
 | Flashlight / inventory | F / I |
 | Discovery journal | J |

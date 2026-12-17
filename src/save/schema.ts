@@ -1,3 +1,4 @@
+import { validMarks } from '../player/ink'
 import type { Level } from '../gen/types'
 import { floorName } from '../gen/routes'
 
@@ -106,7 +107,7 @@ const entries = (xs: Entry[]) =>
   )
 export function validateRun(r: Run) {
   try {
-    const [ids, pages, counts] = JSON.parse(r.pack)
+    const [ids, pages, counts, marks] = JSON.parse(r.pack)
     const b = r.book,
       m = r.motion,
       c = r.cover,
@@ -157,6 +158,7 @@ export function validateRun(r: Run) {
           point(m.back))) &&
       (c === null || [c.x, c.z, c.y, c.yaw, c.pitch, c.roll].every(finite)) &&
       strings(ids) &&
+      (marks === undefined || (ids.includes('marker') && validMarks(marks))) &&
       Array.isArray(pages) &&
       pages.every((n) => natural(n) && n < 6) &&
       Array.isArray(counts) &&
