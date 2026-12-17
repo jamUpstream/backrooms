@@ -66,6 +66,8 @@ export const exhibits = {
   parcels: ['Stacked boxes', 0, 'lounge'],
   play: ['Play towers', 0, 'play'],
   bridge: ['Tunnel bridge', 0, 'play'],
+  crawlTube: ['Crawl tube', 0, 'play'],
+  playSlide: ['Play slide', 0, 'play'],
   party: ['Party room', 0, 'party'],
   cake: ['Birthday cake', 0, 'party'],
   market: ['Empty market', 0, 'market'],
@@ -324,6 +326,13 @@ function view(
     }
     case 'parcels':
       return at(8.35, 8.56, -0.15, -0.46)
+    case 'crawlTube':
+      return r.h >= 3.34 ? at(6.23, 5.65, 0.12, 0.41) : undefined
+    case 'playSlide': {
+      const slide = r.boxes.find((b) => b.profile === 'slide')
+      if (!slide) return
+      return face(slide.x, slide.z, Math.sign(baseX + 6 - slide.x) * 0.71, 2.64, slide.h * 0.58)
+    }
     case 'play':
     case 'bridge':
       return (key === 'bridge') === r.h >= 3.34 ? at(6, 10.9) : undefined

@@ -186,11 +186,16 @@ export const furnishingNames = [
   'diveFrame',
   'airBell',
   'guideLamp',
+  'slide',
+  'barrel',
+  'tubeFlange',
+  'playPost',
+  'playMat',
+  'pitWall',
 ] as const
 export const propNames = [
-  'slide',
   'net',
-  'barrel',
+  'sideNet',
   'rod',
   'cake',
   'cloth',

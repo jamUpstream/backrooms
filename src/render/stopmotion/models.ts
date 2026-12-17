@@ -178,9 +178,34 @@ export function village(plan: Pick<Plan, 'core'>, castle = false) {
       pane(k, 0, h - 1.21, d * 0.48, 0.56, 0.97)
     }
     if (kind === 'pit') {
+      // Seat the short runs between the long ones at the original inner
+      // wall planes used by fillPit. Keep the seam inside each joint.
+      const span = 0.98 * d - 0.29
       for (const s of [-1, 1]) {
-        k.soft(sea, 0, 0.26, s * d * 0.49, w, 0.52, 0.29)
-        k.soft(brick, s * w * 0.48, 0.26, 0, 0.26, 0.52, d)
+        for (let i = 0; i < 4; i++)
+          k.model(
+            'pitWall',
+            sea,
+            ((i - 1.5) * w) / 4,
+            0.26,
+            s * d * 0.49,
+            w / 4 + 0.012,
+            0.52,
+            0.29,
+            s < 0 ? Math.PI : 0,
+          )
+        for (let i = -1; i <= 1; i++)
+          k.model(
+            'pitWall',
+            brick,
+            s * w * 0.48,
+            0.26,
+            (i * span) / 3,
+            span / 3 + 0.014,
+            0.52,
+            0.26,
+            (s * Math.PI) / 2,
+          )
       }
       k.soft(iron, 0, 0.073, 0, w - 0.32, 0.146, d - 0.29)
       for (const ball of fillPit(seed, w, d)) {
@@ -230,7 +255,7 @@ export function village(plan: Pick<Plan, 'core'>, castle = false) {
       const deck = 1.58
       k.chute(gold, 0, deck / 2, 0.226, 1.456, deck, 3.02)
       k.soft(brick, 0, deck - 0.073, -1.48, 1.48, 0.148, 0.49)
-      k.soft(brick, 0, 0.032, 1.465, 1.54, 0.066, 0.56)
+      k.model('playMat', brick, 0, 0.034, 1.465, 1.54, 0.068, 0.56)
       for (const s of [-1, 1]) {
         k.post(sea, s * 0.66, 1.037, -1.55, 0.15, 2.074, 0.15)
         k.ball(iron, s * 0.66, 2.074, -1.55, 0.18, 0.18, 0.18)

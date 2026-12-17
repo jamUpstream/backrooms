@@ -5,7 +5,7 @@ import { mkdir } from 'node:fs/promises'
 
 const dir = 'output/playwright/' + (process.argv[2] || 'furniture')
 await mkdir(dir, { recursive: true })
-const server = await preview({ preview: { host: '127.0.0.1', port: 0 } })
+const server = process.env.LIVE ? null : await preview({ preview: { host: '127.0.0.1', port: 0 } })
 const browser = await chromium.launch({ channel: 'chrome' })
 try {
   const p = await browser.newPage({ viewport: { width: 1072, height: 670 } })
@@ -21,7 +21,7 @@ try {
     }
   })
   await p.addInitScript(() => localStorage.setItem('backrooms.intro', 'off'))
-  const url = server.resolvedUrls.local[0]
+  const url = process.env.LIVE || server.resolvedUrls.local[0]
   await p.goto(url)
   await p.click('#begin', { timeout: 60000 })
   await p.waitForFunction(() => document.fullscreenElement === document.documentElement)
@@ -53,6 +53,7 @@ try {
     await p.waitForFunction(() => !document.querySelector('canvas[aria-busy=true]'), undefined, {
       timeout: 60000,
     })
+    await p.waitForSelector('#runNotice', { state: 'hidden' })
     await p.waitForTimeout(castle ? 1670 : 940)
     console.log(key, await p.locator('canvas').first().getAttribute('aria-label'))
     await snap(key)
@@ -72,5 +73,5 @@ try {
   console.log('Denied fullscreen fallback OK')
 } finally {
   await browser.close()
-  await server.close()
+  await server?.close()
 }

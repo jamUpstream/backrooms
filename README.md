@@ -439,6 +439,22 @@ npm run build
 node qa/collectibles.mjs oddities --oddities
 ```
 
+### Indoor playground and Motion ball pit
+
+Open **Dev > Rooms & props**. **Play towers** shows the low room with a crawl tube on the stair platform. **Tunnel bridge** shows the taller version spanning the aisle. **Crawl tube** and **Play slide** give close views. Motion has separate **Slide** and **Ball pit** previews.
+
+Six shared Blender meshes fit the seeded equipment. The oval windows stop above the crawling surface. Narrow openings use a smaller woven net panel. Motion keeps its painted finish and uses a simpler slide at reduced detail. Fourteen padded sections surround its ball pit at the original inner wall positions. The towers remain scenery with their original collision footprints.
+
+The first command writes `output/models/Playground.blend` and `output/models/Playground.png`. The second rebuilds the game meshes.
+
+```sh
+blender --background --factory-startup --python-exit-code 1 --python scripts/models/playground.py
+blender --background --factory-startup --python-exit-code 1 --python scripts/models/playground.py -- game
+npm run build
+node qa/collectibles.mjs playground --playground
+node qa/props.mjs playground play bridge Slide "Ball pit"
+```
+
 ### Pool Rooms fittings
 
 Open **Dev > Rooms & props** and choose **Pool ladder** to stand on the shallow ledge. **Submerged steps**, **Underwater light**, **Drain grate**, **Lost bottle**, **Soap case** and **Dropped keys** start underwater in a basin without a current. Normal swimming and oxygen settings apply.

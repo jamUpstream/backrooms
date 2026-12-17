@@ -100,6 +100,10 @@ export const stride = 21
 // Keep the authored primitives for layout, navigation and shelter tests. Emit
 // one render instance per rigid body or leaf, plus the seeded door accessories.
 function furniturePart(b: Box, room: Room, emitted: Set<number>): Box | undefined {
+  if (room.scene === 'play') {
+    if (b.profile === 'padded') return { ...b, profile: 'playMat' }
+    if (b.profile === 'net' && b.w < 0.6) return { ...b, profile: 'sideNet' }
+  }
   // Through-level doors have world-axis collision slabs extending along Z.
   // Turn only the render instance so the hinge end faces the frame.
   if (b.profile === 'woodLeaf' && b.d > b.w) return { ...b, w: b.d, d: b.w, a: -Math.PI / 2 }

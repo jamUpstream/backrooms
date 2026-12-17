@@ -66,6 +66,7 @@ try {
   await p.waitForFunction(() => !document.querySelector('canvas[aria-busy=true]'))
   await p.waitForTimeout(2600)
   const galleries = {
+    playground: ['bridge', 'crawlTube', 'playSlide', 'play'],
     fitout: [
       'archiveDesk',
       'conferenceTable',

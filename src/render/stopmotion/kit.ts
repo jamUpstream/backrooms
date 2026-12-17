@@ -29,6 +29,8 @@ const models = {
   spot: miniature(spot),
   lamp: miniature(lamp),
   fountain: miniature(fountain),
+  pitWall: furnishings.pitWall,
+  playMat: furnishings.playMat,
   crate: furnishings.shippingCrate,
   sofa: furnishings.sofaFrame,
   cushion: furnishings.sofaCushion,
@@ -42,7 +44,7 @@ const tools: Array<() => T.BufferGeometry> = [
   () => new T.CylinderGeometry(0.5, 0.5, 1, 36),
   () => new T.ConeGeometry(0.5, 1, 32),
   () => new T.SphereGeometry(0.5, 6, 4),
-  () => chute(),
+  furnishings.slide,
   () => new T.TorusGeometry(0.413, 0.087, 10, 28).scale(1, 1, 1 / 0.174),
 ]
 const coarse = [

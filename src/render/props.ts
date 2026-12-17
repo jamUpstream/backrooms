@@ -64,13 +64,11 @@ export function chute(steps = 60) {
 
 // Each panel is instanced as one mesh. The warp and weft meet at each
 // crossing and the boundary strands end inside the padded supports.
-export function netting() {
+export function netting(cols = 15, rows = 11) {
   const v: number[] = [],
     indices: number[] = [],
     uv: number[] = []
-  const cols = 15,
-    rows = 10,
-    sides = 6
+  const sides = 5
   for (const vertical of [false, true]) {
     const count = vertical ? cols : rows
     const steps = vertical ? rows : cols
@@ -82,13 +80,15 @@ export function netting() {
         const sag = Math.sin(Math.PI * b) * Math.sin(Math.PI * a)
         for (let j = 0; j < sides; j++) {
           const t = (j * Math.PI * 2) / sides
-          const d = 0.0041 * Math.cos(t)
+          const d = (0.05 / cols) * Math.cos(t)
           const x = vertical ? a + d : b,
-            y = vertical ? b : a + d * 1.42
+            y = vertical ? b : a + (d * cols) / rows
           v.push(
             x - 0.5,
             y - 0.5 - 0.016 * sag,
-            (vertical ? 0.071 : -0.071) + 0.26 * Math.sin(t) + 0.14 * sag,
+            (vertical ? 1 : -1) * 0.16 * Math.cos((line + i) * Math.PI) +
+              0.23 * Math.sin(t) +
+              0.65 * sag,
           )
           uv.push(x, y)
           if (i) {
@@ -107,27 +107,6 @@ export function netting() {
   g.setIndex(indices)
   g.computeVertexNormals()
   return g
-}
-function revolve(profile: number[][]) {
-  return new T.LatheGeometry(
-    profile.map(([r, y]) => new T.Vector2(r, y)),
-    56,
-  )
-}
-export function barrel() {
-  return revolve([
-    [0.452, -0.496],
-    [0.466, -0.5],
-    [0.491, -0.5],
-    [0.5, -0.485],
-    [0.5, 0.485],
-    [0.491, 0.5],
-    [0.466, 0.5],
-    [0.452, 0.496],
-    [0.447, 0.478],
-    [0.447, -0.478],
-    [0.452, -0.496],
-  ]).rotateX(Math.PI / 2)
 }
 export function slicedCake() {
   const s = new T.Shape()
@@ -174,9 +153,8 @@ export function tableCover() {
 export const forms = {
   ...furniture,
   ...furnishings,
-  slide: chute,
   net: netting,
-  barrel,
+  sideNet: () => netting(4, 14),
   rod: () => new T.CylinderGeometry(0.5, 0.5, 1, 12).rotateX(Math.PI / 2),
   cake: slicedCake,
   cloth: tableCover,

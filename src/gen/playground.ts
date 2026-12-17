@@ -40,12 +40,7 @@ export function playground(r: Room, code: number) {
     return b
   }
   function post(x: number, z: number, y: number) {
-    tube(x, y / 2, z, 0.133, y, yellow, 'y', M.Plastic)
-    part(x, 0.019, z, 0.198, 0.038, 0.198, iron)
-    for (const dx of [-0.079, 0.079])
-      for (const dz of [-0.079, 0.079]) part(x + dx, 0.04, z + dz, 0.019, 0.01, 0.019, 0x948978)
-    tube(x, 0.104, z, 0.148, 0.161, iron, 'y')
-    tube(x, y - 0.058, z, 0.147, 0.115, red, 'y', M.Plastic)
+    part(x, y / 2, z, 0.198, y, 0.198, yellow, M.Plastic).profile = 'playPost'
   }
   function net(x: number, y: number, z: number, width: number, height: number, turned = false) {
     const b = part(
@@ -225,12 +220,17 @@ export function playground(r: Room, code: number) {
   const cx = high ? 6 : sideX(-slideSide)
   const width = high ? 2 * (spread - span) : mid - rear
   const rings = 3
-  function section(t: number, diameter: number, len: number, col: number) {
+  function section(
+    t: number,
+    diameter: number,
+    len: number,
+    col: number,
+    profile: 'barrel' | 'tubeFlange',
+  ) {
     const along = (t - 0.5) * width
     const x = cx + (high ? along : 0),
       z = tubeZ + (high ? 0 : along)
-    tube(x, tubeY, z, diameter, len, col, high ? 'x' : 'z', M.Plastic).profile = 'barrel'
-    return { x, z }
+    tube(x, tubeY, z, diameter, len, col, high ? 'x' : 'z', M.Plastic).profile = profile
   }
   if (!high) {
     // Face the stair landing, backed by the rear net. Seat the sleeve on
@@ -238,27 +238,9 @@ export function playground(r: Room, code: number) {
     for (const s of [-1, 1]) vinyl(cx + s * 0.234, deck + 0.061, tubeZ, 0.173, 0.122, width, yellow)
   }
   for (let i = 0; i < rings; i++)
-    section((i + 0.5) / rings, dia, width / rings, i === 1 ? yellow : red)
+    section((i + 0.5) / rings, dia, width / rings, i === 1 ? yellow : red, 'barrel')
   for (let i = 0; i <= rings; i++) {
-    const { x, z } = section(
-      i / rings,
-      dia + 0.079,
-      0.084,
-      i === 0 || i === rings ? iron : 0x7a3726,
-    )
-    for (let j = 0; j < 12; j++) {
-      const a = (j * Math.PI) / 6,
-        rad = 0.494 * Math.cos(a)
-      part(
-        x + (high ? 0 : rad),
-        tubeY + 0.494 * Math.sin(a),
-        z + (high ? rad : 0),
-        0.039,
-        0.033,
-        0.033,
-        0x9f9379,
-      ).profile = 'bead'
-    }
+    section(i / rings, dia + 0.079, 0.084, i === 0 || i === rings ? iron : 0x7a3726, 'tubeFlange')
   }
 
   // Loose play balls where the slide opens onto the clear aisle.

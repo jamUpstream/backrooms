@@ -1,4 +1,10 @@
-﻿import { BufferAttribute } from 'three/webgpu'
+﻿import chute from './models/PL-29.bin?url&inline'
+import crawl from './models/PL-91.bin?url&inline'
+import flange from './models/PL-99.bin?url&inline'
+import upright from './models/PL-18.bin?url&inline'
+import pad from './models/PL-13.bin?url&inline'
+import bolster from './models/PL-52.bin?url&inline'
+import { BufferAttribute } from 'three/webgpu'
 import { M } from '../gen/types'
 import { decode } from './decode'
 import chair from './models/CH-01.bin?url&inline'
@@ -220,6 +226,12 @@ function onWall(url: string, w: number, h: number, d: number) {
 }
 
 export const furnishings = {
+  slide: template(chute, 1.217, 1.34, 2.9),
+  barrel: template(crawl, 0.91, 0.91, 0.8, 0),
+  tubeFlange: template(flange, 0.989, 0.989, 0.084, 0),
+  playPost: template(upright, 0.198, 2, 0.198),
+  playMat: template(pad, 1.31, 0.063, 0.79),
+  pitWall: template(bolster, 1.25, 0.52, 0.29),
   counterTray: template(counterTray, 0.7, 0.11, 0.89),
   pressureTank: template(pressureTank, 1.337, 1.91, 1.337),
   bathSteps: template(bathSteps, 0.575, 1.447, 0.449),
