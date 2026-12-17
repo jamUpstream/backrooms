@@ -159,13 +159,13 @@ async function init() {
   }
   let quietStart = new QuietStart()
   let phonePreview = false
-  const doorSound: DoorSound = (cue, at) => {
+  const doorSound: DoorSound = (cue, at, pivot) => {
     if (cue === 'knock' && !quietStart.ready) return
     const dx = at.x - player.x,
       dz = at.z - player.z,
       c = Math.cos(player.yaw),
       s = Math.sin(player.yaw)
-    audio?.woodDoor(cue, dx * c - dz * s, dx * s + dz * c)
+    audio?.woodDoor(cue, dx * c - dz * s, dx * s + dz * c, pivot)
   }
   const cover = new Hiding()
   let propEvents = new PropEvents()
@@ -1162,6 +1162,7 @@ async function init() {
     }
   }
   const torchUsed = () => {
+    audio?.torch(player.torch)
     intro.hint = 0
     clicked = true
   }
@@ -2672,6 +2673,8 @@ async function init() {
           surface,
           world,
           quietStart.ready,
+          chasing(),
+          cover.active || air.air < 0.31 || !!window.speechSynthesis?.speaking,
         )
         if (next !== undefined) arrive(next, pending)
         pose = travel.pose(player, world.seed, level, pending, world.storey)

@@ -1,7 +1,7 @@
 ﻿// Mixkit Sound Effects Free License. See README for titles and download instructions.
 // Input recordings and intermediate edits stay local. Vite embeds the edits in game.
 import { execFileSync } from 'node:child_process'
-import { mkdirSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, writeFileSync } from 'node:fs'
 
 const layers = {}
 const dir = 'src/audio/local'
@@ -106,5 +106,26 @@ render(
   0.18,
   (i, t) => radio[i] * (0.61 + 0.39 * Math.cos(t * 13 + Math.sin(19 * t))),
 )
+
+// Individual contacts only. Discard the next footfall, original tempo and room tail.
+// Keep the earlier four-recording workflow usable on its own.
+const shoes = [
+  ['hard', '543.wav', [1.464, 2.432, 3.386], 0.193, 0.339, 'highpass=f=130,lowpass=f=6700'],
+  ['soft', '534.wav', [0.817, 2.027, 3.209], 0.244, 0.18, 'highpass=f=155,lowpass=f=4400'],
+  ['wet', '536.wav', [0.104, 1.124, 2.19], 0.289, 0.29, 'highpass=f=285,lowpass=f=6900'],
+]
+if (shoes.every(([, file]) => existsSync('output/mixkit/' + file))) {
+  for (const [name, file, starts, length, peak, filters] of shoes) {
+    starts.forEach((start, i) => {
+      const step = cut(file, start, length + 0.02, 16000, filters)
+      // Round very narrow transients so the quieter texture behind them survives.
+      const max = step.reduce((a, v) => Math.max(a, Math.abs(v)), 0)
+      render(name + i, 16000, length, peak, 0.006, length * 0.52, (j) =>
+        Math.tanh((step[j] * (name === 'soft' ? 1.15 : 2)) / max),
+      )
+    })
+  }
+} else
+  console.log('Using synthesized shoe textures. See README for the optional footstep recordings.')
 
 writeFileSync(dir + '/horror.json', JSON.stringify(layers))

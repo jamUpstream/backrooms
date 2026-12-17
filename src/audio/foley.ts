@@ -42,9 +42,9 @@ export function contact(
 }
 // Centre frequency, decay, gain, resonance, delay from heel strike.
 type Layer = [number, number, number, number, number]
-export function footfall(m: M, rng: () => number, force: number): Layer[] {
+export function footfall(m: M, rng: () => number, force: number, pace = 1): Layer[] {
   const pitch = 0.895 + 0.2 * rng()
-  const roll = 0.065 + 0.055 * rng()
+  const roll = (0.065 + 0.055 * rng()) / pace
   const out: Layer[] = []
   const add = (f: number, d: number, g: number, q: number, t = 0) =>
     out.push([f * pitch * (0.97 + 0.06 * rng()), d * (0.93 + 0.14 * rng()), g * force, q, t])
@@ -55,7 +55,7 @@ export function footfall(m: M, rng: () => number, force: number): Layer[] {
     add(3750, 0.28, 0.057, 0.7, 0.131)
     return out
   }
-  add(106, 0.205, 0.47, 0.96)
+  add(106, 0.205, 0.47 * Math.min(1, pace), 0.96)
   add(184, 0.139, 0.29, 1.45, roll)
   switch (m) {
     case M.Carpet:
@@ -73,6 +73,7 @@ export function footfall(m: M, rng: () => number, force: number): Layer[] {
       break
     case M.Tile:
     case M.Glazing:
+    case M.Ice:
       add(1420, 0.104, 0.161, 1.26)
       add(3327, 0.12, 0.106, 2.6, roll)
       if (rng() < 0.31) add(1950, 0.179, 0.064, 14, roll + 0.041)

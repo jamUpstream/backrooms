@@ -1,3 +1,5 @@
+import { Shoes } from './shoes'
+import { impact } from './impacts'
 import { ambientCue, lampCue } from './ambience'
 import { caption, clearCaption, prefs } from '../ui/accessibility'
 import { whisper } from './entities/whispers'
@@ -159,7 +161,9 @@ export class Sound {
   private wakeIndex = 0
   private waking = false
   private steps = random(0)
-  private foot = 1
+  private shoes = new Shoes(0)
+  private speechUntil = 0
+  private effects = random(0)
   private noise = this.ctx.createBuffer(1, this.ctx.sampleRate * 3, this.ctx.sampleRate)
   private hum: OscillatorNode[] = []
   private pan = this.ctx.createPanner()
@@ -267,6 +271,9 @@ export class Sound {
     const ctx = this.ctx
     this.rng = random(seed ^ 981)
     this.steps = random(hash(seed, level, storey))
+    this.shoes = new Shoes(hash(seed ^ 0x541, level, storey))
+    this.effects = random(hash(seed ^ 0x289, level, storey))
+    this.speechUntil = 0
     const impulse = ctx.createBuffer(
       2,
       Math.floor(
@@ -424,8 +431,7 @@ export class Sound {
     src.start(now, this.rng() * 0.8, duration)
   }
 
-  private strike(surface: M, force: number, pan: number) {
-    const pcm = synthStep(surface, this.steps, force)
+  private strike(pcm: Float32Array, pan: number) {
     const buffer = this.ctx.createBuffer(1, pcm.length, stepRate)
     buffer.getChannelData(0).set(pcm)
     const source = this.ctx.createBufferSource(),
@@ -439,7 +445,7 @@ export class Sound {
     source.start()
   }
   slosh(force: number) {
-    this.strike(M.Water, force, 0)
+    this.strike(synthStep(M.Water, this.steps, force), 0)
   }
   private playBreath(p: Puff) {
     const pcm = synthBreath(p)
@@ -505,7 +511,13 @@ export class Sound {
     const { puff } = this.breath.tick(dt, p.stamina, moving && p.running)
     if (puff) this.playBreath(puff)
   }
+  torch(on: boolean) {
+    const f = (on ? 1760 : 1030) * (0.95 + this.effects() * 0.1)
+    this.burst(f, 0.066, 0.14, 0.16, -0.23, 2.6)
+    this.burst(f * 0.28, 0.102, 0.17, 0.16, -0.23, 1.45, on ? 0.038 : 0.023)
+  }
   lineRing(pan: number) {
+    this.speechUntil = this.ctx.currentTime + 1.4
     caption('Telephone ringing')
     for (const offset of [0, 0.32])
       for (const f of [443, 578, 903]) this.burst(f, 0.27, 0.25, 0, pan, 17, offset)
@@ -535,21 +547,22 @@ export class Sound {
       dz = at.z - p.z
     const x = dx * Math.cos(a) - dz * Math.sin(a),
       z = dx * Math.sin(a) + dz * Math.cos(a)
-    const metal = kind === 'bucket' || kind === 'clock'
-    const rubber = kind === 'ball' || kind === 'boot' || kind === 'cone'
-    const f = metal ? 348 : rubber ? 127 : 92
-    this.burst(f, metal ? 0.29 : 0.18, 0.55 * force, x, z, rubber ? 3 : 1.4, 0, false, -1.22)
-    this.burst(
-      metal ? 1970 : rubber ? 634 : 1230,
-      metal ? 0.41 : 0.095,
-      (metal ? 0.18 : 0.09) * force,
-      x,
-      z,
-      metal ? 5 : 0.8,
-      0.008,
-      false,
-      -1.22,
-    )
+    const hit = impact(kind, force, this.effects())
+    this.burst(hit.body, hit.decay, 0.55 * force, x, z, Math.min(4, hit.resonance), 0, false, -1.22)
+    this.burst(hit.edge, hit.decay * 0.77, hit.weight, x, z, hit.resonance, 0.008, false, -1.22)
+    if (force > 0.54 && hit.resonance > 4) {
+      this.burst(
+        hit.edge * 0.59,
+        hit.decay * 0.52,
+        hit.weight * 0.48,
+        x,
+        z,
+        hit.resonance,
+        0.048 + 0.04 * this.effects(),
+        false,
+        -1.22,
+      )
+    }
   }
   pitImpact() {
     this.resetBreathing(this.seed)
@@ -573,16 +586,24 @@ export class Sound {
     this.burst(open ? 492 : 174, open ? 0.28 : 0.23, 0.23, -0.23, -0.25, open ? 19 : 4, 0.04)
     this.burst(open ? 820 : 302, 0.14, 0.15, -0.24, -0.23, 10, 0.12)
   }
-  woodDoor(cue: import('../player/doors').DoorCue, side: number, front: number) {
+  woodDoor(
+    cue: import('../player/doors').DoorCue,
+    side: number,
+    front: number,
+    pivot: { x: number; z: number },
+  ) {
+    const tone =
+      0.78 +
+      (0.46 * hash(this.seed, Math.round(100 * pivot.x), Math.round(100 * pivot.z))) / 4294967296
     if (cue === 'knock') {
       caption('Knocking on wood')
       for (const delay of [0, 0.21, 0.55]) {
-        this.burst(137, 0.19, 0.34, side, front, 3, delay)
+        this.burst(137 * tone, 0.19, 0.34, side, front, 3, delay)
         this.burst(654, 0.058, 0.15, side, front, 1.7, delay)
       }
     } else if (cue === 'latch') {
       caption('Door latches')
-      this.burst(104, 0.25, 0.29, side, front, 1.4)
+      this.burst(104 * tone, 0.25, 0.29, side, front, 1.4)
       this.burst(1330, 0.084, 0.2, side, front, 3, 0.039)
     } else {
       caption(
@@ -595,7 +616,8 @@ export class Sound {
       this.burst(876, 0.078, 0.13, side, front, 4)
       const duration = cue === 'push' ? 1.65 : 0.62
       for (let i = 0; i < 6; i++) {
-        const pitch = cue === 'close' ? 540 - 48 * i : 250 + 51 * i
+        const pitch =
+          (cue === 'close' ? 540 - 48 * i : 250 + 51 * i) * tone * (0.97 + 0.06 * this.effects())
         this.burst(pitch, duration * 0.31, 0.079, side, front, 24, 0.06 + i * duration * 0.14)
         this.burst(
           pitch * 2.05,
@@ -650,18 +672,27 @@ export class Sound {
     surface: M = M.Concrete,
     world?: World,
     allowEvents = false,
+    pursuit = false,
+    duck = false,
   ) {
     const now = this.ctx.currentTime
+    if (p.submerged || p.immersion > 0.04) this.shoes.soak(t)
     if (step) {
-      this.foot *= -1
-      const gain = p.quietStep ? 0.31 : p.running ? 1.33 : 1
-      const weight = surface === M.Water ? 0.56 + 0.56 * p.wakeStrength : 1
-      this.strike(surface, gain * weight, this.foot * 0.143)
+      const { pcm, pan } = this.shoes.step(surface, t, p.quietStep, p.running, p.wakeStrength)
+      this.strike(pcm, pan)
+      this.rooms.step()
     }
     this.tick -= dt
     if (this.tick > 0) return
     this.tick = 0.043
-    if (world) this.rooms.update(world, p, allowEvents)
+    if (world)
+      this.rooms.update(
+        world,
+        p,
+        allowEvents,
+        pursuit,
+        duck || this.phone.active || now < this.speechUntil,
+      )
     this.response(p.x, p.z, solids)
     let nearest: Lamp | undefined,
       best = 100

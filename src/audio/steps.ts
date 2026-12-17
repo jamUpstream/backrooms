@@ -28,10 +28,10 @@ function mode(
   }
 }
 
-export function synthStep(m: M, rng: () => number, force: number) {
+export function synthStep(m: M, rng: () => number, force: number, pace = 1) {
   const wet = m === M.Water
   const data = new Float32Array(stepRate * (wet ? 0.78 : 0.56))
-  const layers = footfall(m, rng, force)
+  const layers = footfall(m, rng, force, pace)
   if (wet) {
     // Two overlapping sprays with different drop sizes and a trailing trickle.
     for (let j = 0; j < 88; j++) {
@@ -53,7 +53,7 @@ export function synthStep(m: M, rng: () => number, force: number) {
     const pitch = layers[0][0] / 106
     const roll = layers[1][4]
     const hit = force * (0.94 + 0.1 * rng())
-    mode(data, 0, 72 * pitch, 79 * pitch, soft ? 0.033 : 0.042, 0.245 * hit)
+    mode(data, 0, 72 * pitch, 79 * pitch, soft ? 0.033 : 0.042, 0.245 * hit * Math.min(1, pace))
     mode(data, 0.002, 131 * pitch, 54 * pitch, 0.024, 0.101 * hit)
     mode(data, roll, 91 * pitch, 44 * pitch, 0.029, 0.114 * hit)
     if (!soft) mode(data, roll + 0.004, 296 * pitch, 94 * pitch, 0.011, 0.054 * hit)

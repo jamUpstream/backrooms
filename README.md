@@ -238,6 +238,12 @@ Press **Esc > Camera** while exploring. Motion blur starts on at 35%. Depth of f
 | **Parking Garage** | **Endless City** |
 | ![Concrete columns and empty parking bays](docs/screenshots/garage.jpg) | ![A deserted street in the fog](docs/screenshots/city.jpg) |
 
+## Adaptive sound
+
+Footsteps follow actual foot plants. Crouching softens the heel and lengthens the roll to the toes. Sprinting shortens it. Left and right contacts alternate with small changes in pitch and pressure. Walking out of water leaves a diminishing splash, which wears off faster on carpet. The flashlight clicks differently on and off. Each timber door keeps a hinge pitch tied to its position, and loose props change timbre with material and collision speed.
+
+**Room music** controls the original procedural score. After the quiet minute, short phrases alternate with silence. Pool Rooms, service spaces and large halls have different harmonies and decay times. Movement changes the pace. An active chase brings in a low pulse that fades after escape. The music dips during calls, spoken clues, hiding and low air. Level 9 keeps its navigation signal without music. Motion and Outside keep their dedicated scores.
+
 ## Sound samples
 
 The game synthesizes its base sounds at runtime. These WAV files demonstrate isolated channels from seed `2417`.
@@ -247,9 +253,9 @@ The game synthesizes its base sounds at runtime. These WAV files demonstrate iso
 
 Run `node qa/steps.mjs` and `node qa/breath.mjs` to regenerate them in `output/audio/`.
 
-### Horror sound effects
+### Recorded sound layers
 
-The published game mixes edited excerpts from [Mixkit's horror collection](https://mixkit.co/free-sound-effects/horror/) into six existing cues. Each one uses the same playback, volume and caption controls as its procedural version. Signal objective calls are unchanged.
+The published game mixes edited excerpts from [Mixkit's horror collection](https://mixkit.co/free-sound-effects/horror/) into six existing cues. Each one uses the same playback, volume and caption controls as its procedural version. Three [Mixkit footstep recordings](https://mixkit.co/free-sound-effects/footsteps/) supply nine individual contacts mixed with the synthesized steps. Each step picks a different take from the preceding one.
 
 | Mixkit recording | Local filename | Use |
 | --- | --- | --- |
@@ -257,8 +263,11 @@ The published game mixes edited excerpts from [Mixkit's horror collection](https
 | Zombie monster growl | `1973.wav` | Bacteria's chase howl |
 | Terror radio frequency | `2566.wav` | Skipper bursts, broken signals and telephone buzz |
 | Troll warrior laugh | `409.wav` | Laughter in the receiver |
+| Footsteps in a tunnel loop | `543.wav` | Hard floor contacts |
+| Footsteps on mattress loop | `534.wav` | Soft surfaces |
+| Footsteps in a muddy puddle | `536.wav` | Wading and wet soles |
 
-The [Mixkit Sound Effects Free License](https://mixkit.co/license/) permits game use and restricts redistribution with source files. Keep recordings and intermediate edits out of Git. A fresh checkout plays the procedural cues automatically. To reproduce the release mix, download the four original effects from Mixkit into `output/mixkit/` using the filenames above. With FFmpeg on PATH, run `npm run audio:prepare` before starting Vite or building. The script writes `src/audio/local/horror.json` locally. Vite embeds the edits in the playable build without any runtime requests to Mixkit.
+The [Mixkit Sound Effects Free License](https://mixkit.co/license/) permits game use and restricts redistribution with source files. Keep recordings and intermediate edits out of Git. A fresh checkout plays the procedural cues automatically. To reproduce the release mix, download all seven original effects from Mixkit into `output/mixkit/` using the filenames above. With FFmpeg on PATH, run `npm run audio:prepare` before starting Vite or building. The script writes `src/audio/local/horror.json` locally. The four horror recordings alone still work, with procedural footsteps if the shoe recordings are missing. Vite embeds the edits in the playable build without any runtime requests to Mixkit.
 
 ## Run locally
 

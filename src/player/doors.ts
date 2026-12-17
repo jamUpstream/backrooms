@@ -4,7 +4,7 @@ import type { Deltas } from '../save/deltas'
 import { RADIUS, type Point } from './player'
 
 export type DoorCue = 'open' | 'close' | 'knock' | 'latch' | 'push'
-export type DoorSound = (cue: DoorCue, at: Point) => void
+export type DoorSound = (cue: DoorCue, at: Point, pivot: Point) => void
 type Actor = Point & {
   kind: string
   species?: string
@@ -168,7 +168,7 @@ export class TimberDoor {
     this.pushIn = this.knockIn = 0
     this.cooldown = 3.2
     this.save()
-    play(this.target ? 'open' : 'close', this.slab)
+    play(this.target ? 'open' : 'close', this.slab, this.pivot)
   }
 
   // Listener knocks, Heavy warns then pushes slowly. Never open a travel
@@ -195,7 +195,7 @@ export class TimberDoor {
     }
     if (visitor.kind === 'listener') this.pushIn = 0
     if (this.pushIn === 0) {
-      play('knock', this.slab)
+      play('knock', this.slab, this.pivot)
       if (visitor.kind === 'listener') {
         this.cooldown = 10
         return
@@ -208,7 +208,7 @@ export class TimberDoor {
       this.speed = 0.43
       this.save()
       this.cooldown = 12
-      play('push', this.slab)
+      play('push', this.slab, this.pivot)
     }
   }
 
@@ -222,7 +222,7 @@ export class TimberDoor {
   ) {
     if (allowVisitors) this.investigate(dt, actors, play, walls)
     else this.pushIn = 0
-    if (this.knockIn > 0 && (this.knockIn -= dt) <= 0) play('knock', this.closed)
+    if (this.knockIn > 0 && (this.knockIn -= dt) <= 0) play('knock', this.closed, this.pivot)
     if (!this.moving) return
     // Subdivide the swing so even a slow frame cannot sweep through a
     // player. Permit reversing away from an existing contact.
@@ -262,7 +262,7 @@ export class TimberDoor {
     this.apply(this.pivot, this.angle(this.phase))
     this.save()
     if (!this.moving) {
-      if (!this.open) play('latch', this.slab)
+      if (!this.open) play('latch', this.slab, this.pivot)
       else if (this.kind === 'false' && this.haunted) this.knockIn = 1.38
     }
   }
