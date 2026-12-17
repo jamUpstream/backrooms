@@ -58,6 +58,14 @@ window.seen={
    Object.assign(player,{x:spot.x,z:spot.z+3.5})
    motion.play(0,player,encounters)
  },
+ stride(k,phase){
+   const exhibit=family.list.find(e=>e.species===k)||encounters.list.find(e=>e.test==='hold')
+   if(!exhibit)throw Error('No exhibit for '+k)
+   player.torch=player.hasTorch=true
+   exhibit.stride=phase*(k==='listener'?.73:k==='watcher'?1.08:1.18)
+   exhibit.yaw=heading(exhibit,player)+.9
+   exhibit.age+=.25
+ },
  scene(k, light=true, extra=false){
    const f=field(),nav=f.nav
    nav.sync()
@@ -245,7 +253,9 @@ try {
   await p.click('#begin')
   await p.click('#flickerNo')
   await p.waitForFunction(() => window.seen)
-  await p.addStyleTag({ content: '#hud,#arrival,#subtitle,#find,#runNotice{visibility:hidden!important}' })
+  await p.addStyleTag({
+    content: '#hud,#arrival,#subtitle,#find,#runNotice{visibility:hidden!important}',
+  })
   const shoot = async (name) => p.screenshot({ path: dir + '/' + name + '.jpg', quality: 91 })
   const frame = () => p.evaluate(() => window.seen.frame())
   const contact = async (k) => {
@@ -267,7 +277,27 @@ try {
       n.dispatchEvent(new Event('input', { bubbles: true }))
       n.dispatchEvent(new Event('change', { bubbles: true }))
     }, state)
-  if (ten) await review(p, shoot, toggle, contact, report)
+  if (process.argv.includes('--gait')) {
+    await p.waitForFunction(() => window.seen.ready() && window.seen.streamed())
+    for (const k of ['heavy', 'spindle', 'watcher', 'listener']) {
+      await p.keyboard.press('Backquote')
+      if (await p.isVisible('#phrase')) {
+        await p.fill('#phrase', 'i am here')
+        await p.keyboard.press('Enter')
+      }
+      await p.selectOption('#testKind', k)
+      await p.setChecked('#testHold', true)
+      await p.selectOption('#testRange', '3')
+      await p.click('#spawnTest')
+      assert.match(await p.innerText('#testStatus'), /placed/)
+      for (let i = 0; i < 4; i++) {
+        await p.evaluate(([k, f]) => window.seen.stride(k, f), [k, i / 4])
+        await p.waitForTimeout(310)
+        await shoot(k + '-' + i)
+      }
+      console.log(k, 'stride')
+    }
+  } else if (ten) await review(p, shoot, toggle, contact, report)
   else
     for (const level of portraits ? [7, 0, 3, 12] : bench || smoke ? [0] : [0, 7, 3, 9, 12]) {
       if (portraits || level !== 0) await p.evaluate((l) => window.seen.go(l), level)
@@ -277,13 +307,15 @@ try {
         await contact('stretch')
         continue
       }
-      for (const k of vigil ? ['leaning','stretch','static','skipper'] : portraits
-        ? ['peeker', 'gripper', 'under']
-        : bench
-          ? []
-          : smoke
-            ? ['skipper']
-            : kinds) {
+      for (const k of vigil
+        ? ['leaning', 'stretch', 'static', 'skipper']
+        : portraits
+          ? ['peeker', 'gripper', 'under']
+          : bench
+            ? []
+            : smoke
+              ? ['skipper']
+              : kinds) {
         try {
           await p.evaluate((k) => window.seen.setup(k), k)
           await p.waitForFunction(() => window.seen.streamed(), null, { timeout: 15000 })

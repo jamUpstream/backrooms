@@ -1,6 +1,6 @@
 ﻿import { expect, it } from 'vitest'
 import { BufferAttribute, Group, Mesh, MeshBasicNodeMaterial } from 'three/webgpu'
-import { apparition, vigil } from '../src/render/glitch/faces'
+import { apparition, trunks, vigil } from '../src/render/glitch/faces'
 import { Fauna } from '../src/render/water/fauna'
 import { Aquatic, species } from '../src/entities/water/tide'
 import { site } from '../src/water/volumes'
@@ -9,6 +9,9 @@ import { room } from '../src/gen/room'
 import { Entity, Encounters } from '../src/entities/encounters'
 import { spawnTest } from '../src/entities/testing'
 import { Body } from '../src/render/bodies'
+import { Appearance } from '../src/entities/peekers/family'
+import { heavy, spindle } from '../src/entities/creatures/rig'
+import { skeleton } from '../src/entities/water/rig'
 import { SPAWN } from '../src/gen/types'
 
 const space = { seed: 2417, level: 0 as const, storey: 0, tiles: new Map([['0,0', room(2417)]]) }
@@ -110,4 +113,61 @@ it('reuses the aquatic head buffers across five colonies, culls and disposes the
   fauna.mesh.geometry.dispose()
   expect(disposed).toBe(true)
   fauna.mesh.material.dispose()
+})
+
+it('keeps all three anatomical surfaces indexed, distinct and correctly wound', () => {
+  for (const cast of Object.values(trunks)) {
+    const { p, n, indices } = cast
+    expect(p.count).toBeGreaterThan(3000)
+    expect(indices.every((i) => i < p.count)).toBe(true)
+    expect(p.array.every(Number.isFinite)).toBe(true)
+    // Front, rear and side faces should all have outward normals.
+    let outward = 0
+    for (let i = 0; i < p.count; i++) {
+      const dot = p.getX(i) * n.getX(i) + p.getZ(i) * n.getZ(i)
+      if (dot > 0) outward++
+    }
+    expect(outward / p.count).toBeGreaterThan(0.76)
+  }
+})
+it('uploads complete anatomical rigs with valid normals through a full walking cycle', () => {
+  const nav = new Navigation(space)
+  nav.sync()
+  const material = new MeshBasicNodeMaterial()
+  for (const species of ['heavy', 'spindle'] as const) {
+    const group = new Group()
+    const e = new Appearance(species, { x: 6, y: 0, z: 6, yaw: 0 }, 513, 1)
+    const body = new Body(e, group, material)
+    const g = (group.children[0] as Mesh).geometry
+    for (let f = 0; f < 24; f++) {
+      const phase = f / 24
+      const rig =
+        species === 'heavy'
+          ? heavy(phase * 1.18, phase * 3)
+          : spindle(phase * 1.18, phase * 3, 0, undefined, phase < 0.5)
+      body.sighting(e, rig, nav, false, phase * 3, 0, 0)
+      const normal = g.getAttribute('normal') as BufferAttribute
+      const count = normal.updateRanges[0].count
+      expect(count).toBeLessThanOrEqual(normal.array.length)
+      expect(normal.array.subarray(0, count).every(Number.isFinite)).toBe(true)
+      expect(g.index!.array.subarray(0, g.drawRange.count).every((i) => i < count / 3)).toBe(true)
+      if (species === 'heavy')
+        expect(count / 3).toBeGreaterThan(trunks.heavy.p.count + vigil.heavy.p.count)
+    }
+    body.dispose()
+  }
+  material.dispose()
+})
+it('retains both grasping tips and all free branches on the same colony', () => {
+  const e = new Aquatic('undertow', site(47, 1, -1))
+  const rest = skeleton(e)
+  e.grip = { x: 1, y: 1, z: 1 }
+  const reach = skeleton(e)
+  expect(reach.length).toBe(rest.length)
+  expect(reach.length).toBeGreaterThan(250)
+  for (const i of [16, 32]) {
+    const tip = reach[i]
+    expect(Math.hypot(tip.x - 1, tip.y - 1, tip.z - 1)).toBeLessThan(1e-6)
+  }
+  expect(reach.slice(33)).toEqual(rest.slice(33))
 })

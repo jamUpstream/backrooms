@@ -7,6 +7,9 @@ import under from '../models/UN-01.bin?url&inline'
 import digit from '../models/GR-02.bin?url&inline'
 import palm from '../models/GR-03.bin?url&inline'
 
+import mass from '../models/AN-01.bin?url&inline'
+import ribs from '../models/AN-02.bin?url&inline'
+import arch from '../models/AN-03.bin?url&inline'
 import watcher from '../models/EV-watcher.bin?url&inline'
 import listener from '../models/EV-listener.bin?url&inline'
 import dark from '../models/EV-dark.bin?url&inline'
@@ -44,6 +47,7 @@ function bind(url: string) {
     indices: geo.index!.array,
   }
 }
+export const trunks = { heavy: bind(mass), watcher: bind(ribs), listener: bind(arch) }
 export const vigil = {
   watcher: bind(watcher),
   listener: bind(listener),

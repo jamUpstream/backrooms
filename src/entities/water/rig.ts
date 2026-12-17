@@ -73,6 +73,23 @@ export function skeleton(e: Aquatic) {
               skin,
             )
       }
+      // Branches fork only from the free feelers. Their opposing curls stay
+      // local to each tip even when the two central arms are gripping.
+      if (!grab)
+        for (const dir of [-1, 1]) {
+          let stem = k - 3
+          for (let j = 0; j < 3; j++) {
+            const fan = i * 2.398 + dir * (1.18 + 0.58 * j + 0.22 * Math.cos(t + i))
+            stem = bone(
+              stem,
+              0.128 - j * 0.02,
+              fan,
+              0.41 + 0.42 * j + 0.17 * Math.sin(t * 0.72 - i + j),
+              0.019 - 0.006 * j,
+              j === 2 ? 0xb9bfa3 : 0x65766a,
+            )
+          }
+        }
       // Paired recurved barbs on the nine free tips.
       if (!grab)
         for (const side of [-1, 1]) {
@@ -128,8 +145,17 @@ export function skeleton(e: Aquatic) {
         )
       }
       for (let i = 0; i < 5; i++) {
-        const fold = bone(keel, 0.226, side * (1.24 + 0.29 * i), 0.22, 0.058, 0x759794)
-        bone(fold, 0.146, side * 2.47, 0.19 * Math.sin(i * 0.75 + t), 0.024, 0xa4bbb0)
+        const fan = side * (1.24 + 0.29 * i)
+        const fold = bone(keel, 0.257, fan, 0.22, 0.081, 0x759794)
+        const outer = bone(
+          fold,
+          0.235,
+          fan + 0.37 * side,
+          0.34 * Math.sin(i * 0.75 + t),
+          0.061,
+          0x759794,
+        )
+        bone(outer, 0.208, fan + 0.65 * side, 0.47 * Math.sin(i * 0.75 + t - 0.7), 0.021, 0xa4bbb0)
       }
     }
     for (let i = 0; i < 7; i++) {
@@ -170,6 +196,13 @@ export function skeleton(e: Aquatic) {
             0.159 - 0.047 * n,
             0x0c1819,
           )
+      }
+      // Fringed trailing edge on the shadow of each ray-like fin.
+      for (let i = 0; i < 6; i++) {
+        const yaw = side * (1.81 + 0.159 * i)
+        const ray = bone(k, 0.87, yaw, -0.046, 0.093, 0x0a1618)
+        const fin = bone(ray, 0.57, side * 2.28, 0.23 * Math.sin(t - i * 0.57), 0.074, 0x0c1819)
+        bone(fin, 0.39, side * 2.96, 0.27 * Math.sin(t - i * 0.57 - 0.77), 0.029, 0x214240)
       }
       orbit(k, side, 0.562, 0.46, 0.24)
       for (let m = 0; m < 3; m++) {
@@ -278,7 +311,27 @@ export function skeleton(e: Aquatic) {
       k = bone(0, 0.14, side * 1.81, 0, 0.105)
       k = bone(k, 0.421, Math.PI + side * 0.16, 0.34 * Math.sin(beat), 0.089)
       k = bone(k, 0.46, Math.PI + side * 0.08, 0.32 * Math.sin(beat - 0.64), 0.054)
-      bone(k, 0.217, Math.PI, 0.15, 0.046)
+      const heel = bone(k, 0.217, Math.PI, 0.15, 0.046)
+      // Long, spreading vanes close over the kick and flare on recovery.
+      for (let i = 0; i < 5; i++) {
+        const rake = (i - 2) * (0.081 + 0.046 * Math.cos(beat))
+        const blade = bone(
+          heel,
+          0.165,
+          Math.PI + rake,
+          0.13 + 0.28 * Math.sin(beat - 0.6),
+          0.024,
+          0x496458,
+        )
+        bone(
+          blade,
+          0.123 + 0.025 * Math.cos(i - 2),
+          Math.PI + rake * 1.89,
+          0.31 * Math.sin(beat - 1.27),
+          0.014,
+          0x738679,
+        )
+      }
     }
   }
   return j

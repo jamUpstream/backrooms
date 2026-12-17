@@ -95,7 +95,19 @@ class Figure {
           e.age * 0.36,
           0.18 * Math.sin(e.age + (e.seed % 19)),
         )
-        m.scale.set(1.85, 2.28, 1.85)
+        m.scale.set(2.17, 2.46, 2.17)
+        const rest = vigil.drifter.p,
+          pos = m.geometry.getAttribute('position')
+        for (let j = 0; j < rest.count; j++) {
+          const h = rest.getY(j)
+          const drift = Math.max(0, -h - 0.076)
+          pos.setX(
+            j,
+            rest.getX(j) + drift * 0.37 * Math.sin(e.age * 2.1 + h * 19 + rest.getZ(j) * 11),
+          )
+          pos.setZ(j, rest.getZ(j) + drift * 0.17 * Math.cos(e.age * 1.7 + h * 20))
+        }
+        pos.needsUpdate = true
       }
     }
     for (const [i, g] of this.planes.entries()) {

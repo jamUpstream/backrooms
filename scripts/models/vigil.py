@@ -62,12 +62,12 @@ def strand(name, path, color, n=6):
     surface(name, skin, len(path), n, point)
 
 
-def lens(x, y, z, r, blind=False):
+def lens(x, y, z, r, blind=False, lid=1):
     oval("Orbit", (x, y, z + 4), (r * 1.39, r * 1.28, r * 0.97), ink, wet, 12, 8)
     oval(
         "Milk glass",
         (x, y, z),
-        (r, r * 0.91, r * 0.81),
+        (r, r * 0.91 * lid, r * 0.81),
         (0.79, 0.713, 0.521),
         wet,
         14,
@@ -77,7 +77,7 @@ def lens(x, y, z, r, blind=False):
         oval(
             "Pupil",
             (x, y, z - r * 0.75),
-            (r * 0.42, r * 0.53, r * 0.17),
+            (r * 0.42, r * 0.53 * lid, r * 0.17),
             ink,
             wet,
             10,
@@ -85,7 +85,7 @@ def lens(x, y, z, r, blind=False):
         )
         oval(
             "Pinprick",
-            (x - r * 0.19, y + r * 0.29, z - r * 0.92),
+            (x - r * 0.19, y + r * 0.29 * lid, z - r * 0.92),
             (r * 0.15, r * 0.14, r * 0.067),
             (0.99, 0.94, 0.74),
             glint,
@@ -112,8 +112,8 @@ def grin(floating):
             ) * a
 
             if not floating:
-                length *= 1.05 + 0.66 * bell((q + 0.48 * side) / 0.17)
-                if k == 9 + 3 * side:
+                length *= 1.18 + 0.76 * bell((q + 0.48 * side) / 0.17)
+                if k == 9 + 3 * side or k == 7 + side:
                     length *= 0.26
 
             def enamel(j, i):
@@ -300,8 +300,11 @@ def anatomy(k, color):
                 37 * s,
                 21 + 3 * s,
                 -68 if k == "heavy" else -76,
-                13 if k == "watcher" else (6 if k == "heavy" and s < 0 else 8),
+                (11 if s > 0 else 8)
+                if k == "watcher"
+                else (5 if k == "heavy" and s < 0 else 8),
                 k in ("witness", "sitter"),
+                0.52 + 0.1 * s if k == "heavy" else 0.77 if k == "watcher" else 1,
             )
     if k in ("heavy", "smiler"):
         grin(k == "smiler")
@@ -320,7 +323,7 @@ def anatomy(k, color):
                 )
     if k == "smiler":
         for s in (-1, 1):
-            lens(43 * s, 23 + 4 * s, -96, 14)
+            lens(43 * s, 23 + 6 * s, -96, 14 + s * 1.5, False, 0.64 - 0.14 * s)
     if k in ("listener", "wick", "drift", "lurker"):
         # Ribbed acoustic fans; in water the same folds extend into fins.
         for s in (-1, 1):
@@ -448,12 +451,43 @@ def anatomy(k, color):
                 13,
             )
         if k == "crawler":
-            oval("Carapace", (0, 0, 0), (41, 8, 72), color, skin, 20, 12)
+            for j in range(9):
+                oval(
+                    "Segmented carapace",
+                    (0, 0, (j - 4) * 17),
+                    (15 + 22 * bell((j - 5) / 2), 7, 17),
+                    color,
+                    skin,
+                    14,
+                    7,
+                )
+            for s in (-1, 1):
+                strand(
+                    "Hooked antenna",
+                    [
+                        (s * 7, 0, -61, 5),
+                        (s * 18, 0, -85, 3),
+                        (s * 46, 0, -115, 2),
+                        (s * 79, 0, -116, 1),
+                        (s * 82, 0, -96, 0.2),
+                    ],
+                    color,
+                )
         for j in range(14):
             s = 1 if j % 2 else -1
             a = j * tau / 14
             q = cos(17 * j)
             if k == "drifter":
+                strand(
+                    "Crown",
+                    [
+                        (0, 65, 0, 4),
+                        (37 * sin(a), 96 + q * 19, 39 * cos(a), 3.6),
+                        (73 * sin(a), 64 + q * 37, 72 * cos(a), 2.2),
+                        (68 * sin(a), 22 + q * 39, 67 * cos(a), 0.4),
+                    ],
+                    color,
+                )
                 strand(
                     "Lantern cage",
                     [
@@ -461,7 +495,9 @@ def anatomy(k, color):
                         (42 * sin(a), 42, 42 * cos(a), 4),
                         (48 * sin(a), -26, 48 * cos(a), 3),
                         (0, -81, 0, 3),
-                        (27 * q, -126 + 32 * q, 28 * sin(a), 0.6),
+                        (38 * q, -126 + 32 * q, 32 * sin(a), 2.8),
+                        (41 * q + 18 * sin(a), -163 + 32 * q, 52 * sin(a), 1.9),
+                        (27 * q + 13 * sin(a), -217 + 54 * q, 46 * sin(a), 0.3),
                     ],
                     color,
                 )

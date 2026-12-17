@@ -7,7 +7,7 @@ import type { Aquatic } from '../../entities/water/tide'
 // Adjacent sections share the bisector of the two joint axes.
 const sides = 18,
   rings = 9,
-  capacity = 5 * 208
+  capacity = 5 * 264
 const turns = Array.from({ length: sides }, (_, m) => {
   const h = (m * 2 * Math.PI) / sides
   return { c: Math.cos(h), s: Math.sin(h), ridge: Math.cos(6 * h) }
@@ -177,19 +177,26 @@ export class Fauna {
           const profile = b.color === 0xcabe96 ? 1.22 - t : 1
           const mottling = 0.09 * Math.sin(41 * v + 27 * w) + 0.072 * Math.cos(63 * v + 21 * u)
           const flatten = e.kind === 'lurker' ? 0.58 : 1
+          const vane = b.color === 0x496458 || b.color === 0x738679
+          const thorax = e.kind === 'swimmer' && i === 1
+          const sail = e.kind === 'drift' && b.color === 0x759794
+          const scallop = e.kind === 'undertow' && b.radius < 0.08
+          const spread = thorax ? 1 + 0.45 * Math.sin(2.5 * t) : sail ? 1.3 : vane ? 1.24 : 1
+          const thin = vane ? 0.36 : sail ? 0.47 : thorax ? 0.81 : 1
           for (let m = 0; m < sides; m++) {
             const h = turns[m]
-            const radius = core * profile * (1 + 0.043 * h.ridge * Math.sin(Math.PI * t))
+            const radius =
+              core * profile * (1 + (scallop ? 0.139 : 0.043) * h.ridge * Math.sin(Math.PI * t))
             const normal = this.radial
               .copy(axis)
               .multiplyScalar(h.c)
               .addScaledVector(this.ortho, h.s)
-            const px = u + normal.x * radius,
+            const px = u + normal.x * radius * spread,
               pz = w + normal.z * radius
             this.positions.setXYZ(
               count,
               e.x + c * px + s * pz,
-              e.y + (v + normal.y * radius) * flatten,
+              e.y + (v + normal.y * radius * thin) * flatten,
               e.z + c * pz - s * px,
             )
             const lum = eye

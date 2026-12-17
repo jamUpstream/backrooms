@@ -115,7 +115,7 @@ function grin(g: CanvasRenderingContext2D, seed: number, t: number, glow: number
     g.translate(side * (32 + r() * 4), -20 + r() * 6)
     g.rotate(side * 0.22)
     g.rotate(0.22 * side)
-    g.scale(1, 0.7 + 0.12 * Math.sin(t * 0.97))
+    g.scale(1, 0.56 - 0.12 * side + 0.1 * Math.sin(t * 0.97))
     const iris = g.createRadialGradient(0, 0, 0, 0, 0, 13)
     iris.addColorStop(0, '#fffad8')
     iris.addColorStop(0.59, '#fdf5d9')
@@ -180,15 +180,22 @@ export class Cloud {
     this.group.position.set(e.x, e.site.y + 1.4 + 0.056 * Math.sin(a * 1.8), e.z)
     this.group.quaternion.copy(camera.quaternion)
     this.group.scale.setScalar(s)
+    const hunter = e.species === 'hunter',
+      follower = e.species === 'follower'
     this.mist.forEach((p, i) => {
       const f = a * (0.24 + i * 0.046) + i * 4.3
       p.position.set(0.092 * Math.sin(f), 0.067 * Math.cos(f * 1.28), i * 0.044 - 0.17)
       p.material.rotation = f * (i % 2 ? -1 : 1)
-      p.scale.setScalar(1.72 + 0.226 * Math.sin(f))
+      const size = 1.72 + 0.226 * Math.sin(f)
+      const reach = hunter ? 1.25 : follower ? 0.77 : 1
+      p.scale.set(size * reach, size * (follower ? 1.23 : 1), 1)
+      if (!this.low && i < 3) {
+        p.position.y -= (follower ? 0.39 : hunter ? 0.18 : 0.12) * (1.1 + Math.sin(f) * 0.3)
+        p.position.x += 0.2 * Math.sin(1.7 * f)
+        p.scale.x *= 0.49
+      }
       p.material.opacity = e.reveal * (this.low ? 1 : 0.69)
     })
-    const hunter = e.species === 'hunter',
-      follower = e.species === 'follower'
     const width = hunter ? 1.17 : follower ? 0.89 : 1
     const tilt = (follower ? -0.26 : hunter ? 0.09 : 0) + 0.076 * Math.sin(a * 0.71)
     const frame = this.teeth ? 0 : Math.floor(t * 12)

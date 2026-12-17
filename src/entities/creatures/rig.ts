@@ -29,12 +29,12 @@ export function heavy(stride: number, t: number, reach = 0) {
     const hand = bend(
       shoulder,
       j(
-        shoulder.x + side * (0.11 - 0.34 * reach),
-        shoulder.y - 0.796 + 0.53 * reach,
-        shoulder.z + 0.18 * side * Math.sin(a) - 0.65 * reach,
+        shoulder.x + side * (0.051 - 0.281 * reach),
+        shoulder.y - 0.744 + 0.478 * reach,
+        shoulder.z + 0.126 * side * Math.sin(a) - 0.149 - 0.501 * reach,
       ),
       0.467,
-      j(side * 0.4, -0.23, 1),
+      j(side * 0.69, -0.23, 1),
       0.153,
       0.094,
     )
@@ -44,22 +44,39 @@ export function heavy(stride: number, t: number, reach = 0) {
       0.086,
       0.076,
     )
-    for (let i = -2; i <= 2; i++) {
-      const joint = link(
+    // Oppose the thumb to four unevenly curled fingers. In the rest pose
+    // each palm turns toward the leg. Rotate the whole hand for a reach.
+    const yaw = 0.64 * side
+    function digit(start: Joint, x: number, y: number, z: number, r: number, end: number) {
+      const across = x * Math.cos(yaw) - z * Math.sin(yaw)
+      const depth = x * Math.sin(yaw) + z * Math.cos(yaw)
+      return link(
+        start,
+        j(
+          start.x + across,
+          start.y + y * Math.cos(reach) - depth * Math.sin(reach),
+          start.z + depth * Math.cos(reach) + y * Math.sin(reach),
+        ),
+        r,
+        end,
+        'finger',
+      )
+    }
+    const thumb = digit(palm, -side * 0.09, -0.012, -0.039, 0.035, 0.026)
+    digit(thumb, -side * 0.033, -0.066, 0.009, 0.024, 0.017)
+    for (let i = 0; i < 4; i++) {
+      const spread = (i - 1.5) * side
+      const length = [0.093, 0.11, 0.098, 0.079][i]
+      const knob = digit(
         palm,
-        j(palm.x + i * 0.023, palm.y - 0.061, palm.z - 0.012),
-        0.022,
-        0.016,
-        'finger',
+        spread * 0.042,
+        -0.069 + 0.008 * Math.abs(spread),
+        -0.006,
+        0.03,
+        0.024,
       )
-      const curl = 0.47 + i * 0.112 + 0.076 * Math.cos(t + i) + reach
-      link(
-        joint,
-        j(joint.x, joint.y - 0.093 * Math.cos(curl), joint.z - 0.093 * Math.sin(curl)),
-        0.016,
-        0.011,
-        'finger',
-      )
+      const curl = 0.16 + i * 0.172 + 0.14 * Math.cos(t + i + side)
+      digit(knob, spread * 0.014, -length * Math.cos(curl), length * Math.sin(curl), 0.023, 0.014)
     }
     const f = (phase + (side > 0 ? 0.5 : 0)) % 1
     const u = Math.max(0, (f - 0.63) / 0.37)

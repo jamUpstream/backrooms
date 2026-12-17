@@ -54,6 +54,7 @@ try {
   await p.addStyleTag({
     content: '#hud,#arrival,#subtitle,#find,#runNotice{visibility:hidden!important}',
   })
+  if (process.argv.includes('--torch')) await p.keyboard.press('f')
   let placed = 0
   for (const k of roster) {
     if (!(await p.isVisible('#developer'))) {

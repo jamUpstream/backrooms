@@ -36,28 +36,50 @@ const labels = [
   'The Undertow',
   'Bacteria / ceiling',
 ]
+const gait = process.argv.includes('--gait')
 const levels = { leaning: 7, stretch: 7, static: 12, skipper: 3 }
-const cards = groups.flat().map((k, i) => {
-  const src = levels[k]
-    ? 'playwright/seen-vigil/' + levels[k] + '-' + k + '-detail.jpg'
-    : 'study-' + k + '.jpg'
-  return '<figure><img src="' + src + '"><figcaption>' + labels[i] + '</figcaption></figure>'
-})
-const file = 'output/vigil-gallery.html'
+const cards = gait
+  ? ['heavy', 'spindle', 'watcher', 'listener'].flatMap((k) =>
+      [0, 1, 2, 3].map((i) => {
+        const name = labels[groups.flat().indexOf(k)]
+        return (
+          '<figure><img src="playwright/seen-anatomy/' +
+          k +
+          '-' +
+          i +
+          '.jpg"><figcaption>' +
+          name +
+          ' &nbsp; / &nbsp; ' +
+          (i + 1) +
+          '</figcaption></figure>'
+        )
+      }),
+    )
+  : groups.flat().map((k, i) => {
+      const src = levels[k]
+        ? 'playwright/seen-vigil/' + levels[k] + '-' + k + '-detail.jpg'
+        : 'study-' + k + '.jpg'
+      return '<figure><img src="' + src + '"><figcaption>' + labels[i] + '</figcaption></figure>'
+    })
+const file = gait ? 'output/gait-gallery.html' : 'output/vigil-gallery.html'
 await writeFile(
   file,
   `<!doctype html><meta charset="utf-8"><style>
-body{margin:22px;display:grid;grid-template-columns:repeat(5,396px);gap:10px;background:#11120f;color:#efe9db}
-figure{margin:0}img{display:block;object-fit:cover;width:396px;height:364px}
+body{margin:22px;display:grid;grid-template-columns:repeat(${gait ? 4 : 5},396px);gap:10px;background:#11120f;color:#efe9db}
+figure{margin:0}img{display:block;object-fit:cover;width:396px;height:${gait ? 412 : 364}px}
 figcaption{font:19px Arial,sans-serif;padding:10px 0 14px}
 </style>` + cards.join(''),
 )
 const browser = await chromium.launch({ channel: 'chrome' })
 try {
-  const page = await browser.newPage({ viewport: { width: 2064, height: 960 } })
+  const page = await browser.newPage({ viewport: { width: gait ? 1658 : 2064, height: 960 } })
   await page.goto(pathToFileURL(file).href)
   await page.evaluate(() => Promise.all([...document.images].map((i) => i.decode())))
-  await page.screenshot({ path: 'docs/screenshots/vigil.jpg', quality: 94, fullPage: true })
+  await page.screenshot({
+    path: gait ? 'docs/screenshots/gait.jpg' : 'docs/screenshots/vigil.jpg',
+    quality: 94,
+    fullPage: true,
+  })
 } finally {
   await browser.close()
 }
