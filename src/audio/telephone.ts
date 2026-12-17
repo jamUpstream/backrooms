@@ -1,3 +1,4 @@
+import { mixHorror } from './horror'
 import { distance, intersects, type Point } from '../ai/navigation'
 import { hash, random, type Rect } from '../gen/types'
 import type { World } from '../render/world'
@@ -156,7 +157,7 @@ export class Telephone {
     call.source.stop()
     call.pan.disconnect()
     call.reply = (call.key + this.answered++) % 2 ? 'laugh' : 'buzz'
-    call.source = this.play(lineAudio(call.reply), this.bus)
+    call.source = this.play(mixHorror(call.reply, lineAudio(call.reply)), this.bus)
     call.start = this.c.currentTime
     caption(
       call.reply === 'laugh' ? 'Sinister laughter on the line' : 'Electrical buzzing on the line',

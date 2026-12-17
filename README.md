@@ -115,7 +115,7 @@ The new encounters have their own seed sequence and begin checking after 12 seco
 
 For a quick look, use the developer encounter picker described below. Select Bacteria and choose **Ground** (default) or **Ceiling**. Try the dark floor for live Smilers and ceiling Bacteria. [Browser captures](docs/screenshots/entities-10.jpg) and [lower tiers](docs/screenshots/entities-10-tiers.jpg) include stills of the camera scare. See [the review log](ENTITY_LOG_3.md) for what was staged, performance measurements and limitations.
 
-The wire creature formerly called the Spindle appears as **Bacteria**. The underlying species key stays the same for seed compatibility. The broken call and chase draw on descriptions of the [Lifeform](https://kanepixelsbackrooms.fandom.com/wiki/The_Lifeform) in [Pitfalls](https://www.youtube.com/watch?v=0XwlWXtpaCM). The ceiling grips, freeze response and flashlight retreat are specific to this game. The voice is synthesized from a seeded pulse, harmonics and filtered noise.
+The wire creature formerly called the Spindle appears as **Bacteria**. The underlying species key stays the same for seed compatibility. The broken call and chase draw on descriptions of the [Lifeform](https://kanepixelsbackrooms.fandom.com/wiki/The_Lifeform) in [Pitfalls](https://www.youtube.com/watch?v=0XwlWXtpaCM). The ceiling grips, freeze response and flashlight retreat are specific to this game. The voice starts with a seeded pulse, harmonics and filtered noise. The release adds a pitched growl during pursuit.
 
 ## Being watched in expansion 9
 
@@ -238,12 +238,25 @@ Press **Esc > Camera** while exploring. Motion blur starts on at 35%. Depth of f
 
 ## Sound samples
 
-The game synthesizes audio at runtime. These WAV files demonstrate isolated channels from seed `2417`.
+The game synthesizes its base sounds at runtime. These WAV files demonstrate isolated channels from seed `2417`.
 
 - [Footsteps on carpet, concrete, tile and water](docs/samples/steps.wav) · 14 seconds
 - [Breathing and exertion](docs/samples/breath.wav) · 24 seconds, with a quiet lead-in
 
 Run `node qa/steps.mjs` and `node qa/breath.mjs` to regenerate them in `output/audio/`.
+
+### Horror sound effects
+
+The published game mixes edited excerpts from [Mixkit's horror collection](https://mixkit.co/free-sound-effects/horror/) into six existing cues. Each one uses the same playback, volume and caption controls as its procedural version. Signal objective calls are unchanged.
+
+| Mixkit recording | Local filename | Use |
+| --- | --- | --- |
+| Golem stomp c | `3046.mp3` | Heavy footfalls |
+| Zombie monster growl | `1973.wav` | Bacteria's chase howl |
+| Terror radio frequency | `2566.wav` | Skipper bursts, broken signals and telephone buzz |
+| Troll warrior laugh | `409.wav` | Laughter in the receiver |
+
+The [Mixkit Sound Effects Free License](https://mixkit.co/license/) permits game use and restricts redistribution with source files. Keep recordings and intermediate edits out of Git. A fresh checkout plays the procedural cues automatically. To reproduce the release mix, download the four original effects from Mixkit into `output/mixkit/` using the filenames above. With FFmpeg on PATH, run `npm run audio:prepare` before starting Vite or building. The script writes `src/audio/local/horror.json` locally. Vite embeds the edits in the playable build without any runtime requests to Mixkit.
 
 ## Run locally
 
@@ -589,7 +602,7 @@ Built with strict TypeScript, Three.js, TSL, cannon-es, Web Audio and Vite. Geom
 | `src/gen`, `src/levels` | Seeded layouts, hall placement and Motion |
 | `src/render`, `src/materials` | Lighting, surfaces, camera effects and quality tiers |
 | `src/player`, `src/ai`, `src/entities` | Movement, navigation and encounters |
-| `src/audio`, `src/sequences` | Synthesized sound and first-person sequences |
+| `src/audio`, `src/sequences` | Sound synthesis, edited effects and first-person sequences |
 | `tests`, `qa` | Vitest checks and browser capture scripts |
 
 Read the [field guide](GUIDE.md) for generation rules, debugging shortcuts and implementation decisions. Development logs cover [realism](REALISM_LOG.md), [entities](ENTITY_LOG.md), [Motion](MOTION_LOG.md) and [vast halls](HALL_LOG.md).

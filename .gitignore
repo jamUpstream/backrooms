@@ -8,3 +8,5 @@ output
 .DS_Store
 Thumbs.db
 __pycache__/
+# Local licensed sound layers, embedded only in the playable build
+/src/audio/local/

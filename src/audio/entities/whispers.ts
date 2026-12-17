@@ -1,3 +1,4 @@
+import { mixHorror } from '../horror'
 import type { Appearance, Cue } from '../../entities/peekers/family'
 import type { Player } from '../../player/player'
 import { hash, random } from '../../gen/types'
@@ -109,7 +110,7 @@ export function whisper(
   cue: Cue,
   p: Player,
 ) {
-  const data = samples(e.seed, cue),
+  const data = mixHorror(cue, samples(e.seed, cue)),
     src = c.createBufferSource(),
     pan = c.createPanner(),
     gain = c.createGain()
