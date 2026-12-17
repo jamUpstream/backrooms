@@ -474,6 +474,8 @@ In **Dev > Rooms & props**, try **Wall mirror** in the Yellow Rooms lounge and *
 
 The reflection wears a charcoal suit inspired by the Witness. Its blank head, collar, tie, coat, hands and shoes follow a 29-bone armature. The game reads the bind pivots from `SG-18.json` and two skinning influences per vertex from `SG-18.bin`. Each step follows the player's distance counter, including when camera bob is disabled. The leg solver bends the knees and keeps the supporting foot at floor height. The mirror figure never participates in collision or encounter scheduling.
 
+Switch the flashlight on with **F** while facing either mirror. The reflection raises the same FL-03 inspection light that you picked up. The gloved fingers curl around the grip, the elbow draws back near the glass and the lens follows your aim. Switching off or exhausting the battery hides the light and relaxes the arm. The glow exists only in the mirror pass and leaves the gameplay beam and first-person camera unchanged.
+
 Open `output/models/Silver.blend` and play frames 1 through 120 to preview the walk and crouch. Select **Silver | Pose** in the Outliner for the armature. The studio build checks closed surfaces, winding, triangle areas, weight sums and UV islands. The game uses vertex colors, so the UVs stay in the Blender file. Run `node qa/collectibles.mjs reflection --silver` after building to capture both mirrors plus the desktop lean, crouch, approach and downward views.
 
 **Tiled arcade** shows the glazed arch surrounds and pier caps. **Pool skylight** shows the recessed lightwell in Sunlit Pools. **Pool ladder** also shows the rounded tile edging. These fittings follow the existing dimensions of the seeded architecture.

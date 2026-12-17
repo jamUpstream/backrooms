@@ -214,7 +214,6 @@ try {
       if (scenery || (office && name !== 'typing' && name !== 'cubicle')) {
         await key('KeyF')
         await shot(name + '-lit')
-        await key('KeyF')
         if (gallery === 'silver' && name === 'mirror' && !mobile) {
           await p.keyboard.down('e')
           await shot('lean')
@@ -225,7 +224,19 @@ try {
           await p.keyboard.down('w')
           await shot('approach')
           await p.keyboard.up('w')
+          await shot('torch-close')
+          await p.keyboard.down('ArrowRight')
+          await p.waitForTimeout(215)
+          await p.keyboard.up('ArrowRight')
+          await shot('torch-angle')
         }
+        if (gallery === 'silver' && name === 'silver' && !mobile) {
+          await p.keyboard.down('c')
+          await shot('panels-crouch')
+          await p.keyboard.up('c')
+        }
+        await key('KeyF')
+        if (gallery === 'silver') await shot(name + '-off')
         if ((gallery === 'gallery' || gallery === 'silver') && name === 'mirror' && !mobile) {
           await p.keyboard.down('ArrowDown')
           await p.waitForTimeout(1750)

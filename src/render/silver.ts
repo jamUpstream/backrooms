@@ -1,4 +1,6 @@
 ﻿import * as T from 'three/webgpu'
+import { cameraPosition, normalWorld, positionLocal, positionWorld, vec3 } from 'three/tsl'
+import { inspectionLight, instrument } from './inspection'
 import bind from './models/SG-18.json'
 import { decode } from './decode'
 import model from './models/SG-18.bin?url&inline'
@@ -82,6 +84,38 @@ export function silhouette() {
   return body
 }
 
+// FL-03 is modelled down +X. Put the centre of its rubber sleeve between
+// the thumb and curled fingers, with the bezel pointing along the knuckles.
+function heldLight() {
+  const { mesh } = instrument(inspectionLight, 0.46)
+  mesh.name = 'FL-03'
+  mesh.rotation.y = -Math.PI / 2
+  mesh.position.set(-0.049, -0.066, 0.032)
+  mesh.layers.set(layer)
+  mesh.visible = false
+
+  // An illuminated reflector and a soft halo seen head-on, confined to
+  // the glass pass. The real beam is already lighting the world.
+  const mat = new T.MeshBasicNodeMaterial({
+    blending: T.AdditiveBlending,
+    transparent: true,
+    depthWrite: false,
+  })
+  const facing = cameraPosition.sub(positionWorld).normalize().dot(normalWorld)
+  const radius = positionLocal.xy.length()
+  const core = radius.smoothstep(0.032, 0.043).oneMinus()
+  const flare = radius.mul(-22).exp().mul(facing.smoothstep(0.91, 1))
+  const hot = radius.smoothstep(0.006, 0.038).oneMinus()
+  mat.colorNode = vec3(1, 0.93, 0.75).mul(hot.mul(3).add(core).add(0.87))
+  mat.opacityNode = core.mul(0.85).add(flare).mul(facing.smoothstep(0.25, 0.96))
+  const lens = new T.Mesh(new T.PlaneGeometry(0.42, 0.42), mat)
+  lens.position.x = 0.16
+  lens.rotation.y = Math.PI / 2
+  lens.layers.set(layer)
+  mesh.add(lens)
+  return mesh
+}
+
 // Drive the same rig as the studio scene. Angles are local to the Y-up
 // bind pose. One unit of the player's stride corresponds to one footfall.
 export class ReflectionRig {
@@ -93,7 +127,42 @@ export class ReflectionRig {
   private lateral = 0
   private turn = 0
 
-  animate(p: Player, t: number) {
+  private light = heldLight()
+  private raise = 0
+  private parentPose = new T.Quaternion()
+  private target = new T.Quaternion()
+  private angles = new T.Euler()
+
+  constructor() {
+    // The positive X side of this Blender rig is labelled L.
+    this.joint['hand.L'].add(this.light)
+  }
+
+  private holdLight(aim: number, tuck: number, sway: number) {
+    const b = this.joint
+    const amount = T.MathUtils.smoothstep(this.raise, 0, 1)
+    // Counter the moving chest in player space. Each target is relative to
+    // the preceding raised joint, so the wrist stays steady during a step.
+    const parent = this.parentPose.copy(b.spine.quaternion).multiply(b.chest.quaternion)
+    const pose = (bone: T.Bone, x: number, roll: number) => {
+      const q = this.target.setFromEuler(this.angles.set(x, 0, roll, 'XZY'))
+      bone.quaternion.slerp(parent.invert().multiply(q), amount)
+      parent.copy(q)
+    }
+    const tilt = T.MathUtils.clamp(aim, -0.95, 0.95)
+    // Close to the glass the elbow swings out so the forearm can fold
+    // alongside the upper arm without the bezel crossing the pane.
+    pose(b['arm.L'], 0.88 + 0.32 * tilt - 1.04 * tuck + sway, 0.29 + 0.5 * tuck)
+    pose(b['forearm.L'], 2.38 + 0.56 * tilt + 0.51 * tuck, -0.14 - 0.33 * tuck)
+    pose(b['hand.L'], Math.PI + tilt, -0.08)
+    for (const digit of ['Little', 'Ring', 'Middle', 'Index', 'Thumb']) {
+      const finger = b[digit + '.L']
+      const curl = digit === 'Thumb' ? -1.85 : digit === 'Little' ? -0.92 : -1.03
+      finger.rotation.z += (curl - finger.rotation.z) * amount
+    }
+  }
+
+  animate(p: Player, t: number, distance = Infinity, aim = p.pitch) {
     const dt = t - this.previous
     const dx = p.x - this.last.x,
       dz = p.z - this.last.z
@@ -157,10 +226,18 @@ export class ReflectionRig {
         0,
         sign * (0.025 + 0.14 * low) + lean * 0.7,
       )
-      b['forearm' + suffix].rotation.x = 0.067 + 0.52 * run + 1.23 * low + 0.018 * inhale
-      b['hand' + suffix].rotation.x = 0.08 * swing + 0.025 * inhale
+      b['forearm' + suffix].rotation.set(0.067 + 0.52 * run + 1.23 * low + 0.018 * inhale, 0, 0)
+      b['hand' + suffix].rotation.set(0.08 * swing + 0.025 * inhale, 0, 0)
       for (const finger of ['Little', 'Ring', 'Middle', 'Index', 'Thumb'])
         b[finger + suffix].rotation.z = -sign * (0.052 + 0.26 * run + 0.028 * inhale)
+    }
+    const lit = p.hasTorch && p.torch && p.battery > 0
+    this.light.visible = lit
+    const step = continuous ? dt / 0.24 : 1
+    this.raise = T.MathUtils.clamp(this.raise + (lit ? step : -step), 0, 1)
+    if (this.raise > 0) {
+      const tuck = 1 - T.MathUtils.smoothstep(distance, 0.32, 0.85)
+      this.holdLight(aim, tuck, 0.012 * inhale + 0.055 * reach)
     }
     this.body.position.set(p.x, 0, p.z)
     this.body.rotation.y = p.yaw
@@ -183,12 +260,12 @@ export class Silver {
     scene.add(this.planes)
     this.lens.layers.enable(layer)
   }
-  private pose(p: Player, t: number) {
+  private pose(p: Player, t: number, distance: number, aim: number) {
     if (!this.actor) {
       this.actor = new ReflectionRig()
       this.scene.add(this.actor.body)
     }
-    this.actor.animate(p, t)
+    this.actor.animate(p, t, distance, aim)
     this.actor.body.visible = true
     return this.actor.body
   }
@@ -249,7 +326,7 @@ export class Silver {
     this.planes.position.set(x, y, z)
     this.lens.coordinateSystem = renderer.coordinateSystem
     throughGlass(this.lens, eye, x, y, z, width, height)
-    const body = this.pose(p, t)
+    const body = this.pose(p, t, eye.z - z, cam.rotation.x)
     const previous = renderer.getRenderTarget()
     try {
       renderer.setRenderTarget(this.target)

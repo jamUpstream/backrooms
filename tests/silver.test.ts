@@ -121,3 +121,66 @@ it('preserves limb lengths and shoe contact through a walk, sprint, lean, turn a
   expect(lift).toBeGreaterThan(0.19)
   expect(high - low).toBeGreaterThan(0.49)
 })
+
+it('keeps the lit FL-03 on the glove and aimed with the camera through movement', () => {
+  const p = new Player(),
+    rig = new ReflectionRig()
+  const hand = rig.body.skeleton.getBoneByName('hand.L')!
+  const index = rig.body.skeleton.getBoneByName('Index.L')!
+  const lamp = hand.getObjectByName('FL-03') as T.Mesh
+  const mount = lamp.position.clone()
+  const lens = lamp.children[0]
+  expect(lamp.visible).toBe(false)
+  lamp.traverse((part) => {
+    expect(part.layers.mask).toBe(rig.body.layers.mask)
+    expect(part.layers.test(new T.Camera().layers)).toBe(false)
+  })
+  p.keys.add('KeyW')
+  p.toggleTorch()
+  for (let i = 0; i < 180; i++) {
+    if (i === 40) p.keys.add('KeyE')
+    if (i === 80) p.keys.add('KeyC')
+    if (i === 120) p.keys.clear()
+    p.yaw += 0.008
+    p.pitch = 0.52 * Math.sin(i * 0.045)
+    p.update(1 / 60, [], () => true, true)
+    rig.animate(p, i / 60)
+    rig.body.updateMatrixWorld(true)
+    expect(lamp.visible).toBe(true)
+    expect(lamp.position.equals(mount)).toBe(true)
+    expect(index.rotation.z).toBeLessThan(-0.8)
+    const axis = new T.Vector3(0, 0, -1).applyEuler(new T.Euler(p.pitch, p.yaw, 0, 'YXZ'))
+    expect(lens.getWorldDirection(new T.Vector3()).dot(axis)).toBeCloseTo(1, 5)
+  }
+  p.toggleTorch()
+  rig.animate(p, 3)
+  expect(lamp.visible).toBe(false)
+  rig.animate(p, 4)
+  expect(Math.abs(index.rotation.z)).toBeLessThan(0.1)
+  for (const joint of [hand, hand.parent!]) {
+    expect(joint.rotation.y).toBe(0)
+    expect(joint.rotation.z).toBe(0)
+  }
+  p.torch = true
+  p.hasTorch = false
+  rig.animate(p, 5)
+  expect(lamp.visible).toBe(false)
+  p.hasTorch = true
+  p.battery = 0
+  rig.animate(p, 6)
+  expect(lamp.visible).toBe(false)
+})
+
+it('draws the elbow back as the lit operator approaches a pane', () => {
+  const rig = new ReflectionRig(),
+    p = new Player()
+  p.torch = true
+  p.yaw = p.pitch = 0
+  const lens = rig.body.getObjectByName('FL-03')!.children[0]
+  for (let i = 0; i <= 100; i++) {
+    p.z = 1.16 - i * 0.01
+    rig.animate(p, i / 60, p.z)
+    rig.body.updateMatrixWorld(true)
+    expect(lens.getWorldPosition(new T.Vector3()).z).toBeGreaterThan(0)
+  }
+})
