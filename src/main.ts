@@ -949,6 +949,7 @@ async function init() {
           return
         }
         const { actor, center, range } = exhibit
+        actor.previewVariant = choices(k).find((name) => name === testVariant.value)
         family.list.push(actor)
         player.yaw = Math.atan2(pose.x - actor.x, pose.z - actor.z)
         player.pitch = Math.atan2(center - pose.y, range)

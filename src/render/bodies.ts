@@ -1,4 +1,4 @@
-import { appearanceOf, type Variant } from '../entities/variants'
+import { heavyBuild, appearanceOf, type Variant } from '../entities/variants'
 import type { Appearance } from '../entities/peekers/family'
 import { ventHeight } from '../props/lockers/placement'
 import { heavyTorso, vigil, casts, bendDigit, type Cast } from './glitch/faces'
@@ -347,7 +347,10 @@ export class Body {
     this.upload()
   }
   private monster(rig: Rig, heavy: boolean, motion: boolean, t: number) {
-    const color = heavy ? (motion ? 0xe07832 : 0x84482f) : 0x0c0a0c
+    const build = heavy ? heavyBuild(this.entity) : undefined
+    const hunched = build === 'Hunched',
+      grinning = build === 'Grinning'
+    const color = heavy ? (motion ? 0xe07832 : 0x784834) : 0x0c0a0c
     const shade = heavy ? 0x512a20 : 0x080709
     const c = rig.chest!,
       p = rig.root,
@@ -427,13 +430,19 @@ export class Body {
           const angle = (i * tau) / 18
           const relief =
             row <= 5
-              ? 0.019 * Math.sin(row * 0.56) * Math.cos(angle * 3 - 0.31 * row)
+              ? 0.012 * Math.sin(row * 0.56) * Math.cos(angle * 3 - 0.31 * row)
               : row >= 9 && row < 13
-                ? 0.012 * Math.cos(angle * 3 + 0.4 * row) * Math.sin((row - 8) * 0.63)
+                ? 0.008 * Math.cos(angle * 3 + 0.4 * row) * Math.sin((row - 8) * 0.63)
                 : 0.002
+          // Narrow the palm from back to front, retaining the knuckle spread.
+          const palm = arm ? T.MathUtils.smoothstep(row, 13, 15) : 0
+          const contourScale = arm && row < 6 && build === 'Brute' ? 1.052 : 1
+          const center = path[Math.round(row * 2)]
           this.pos.setXYZ(
             j,
-            this.pos.getX(j) + relief * this.normal.getX(j),
+            center[0] +
+              (this.pos.getX(j) - center[0]) * contourScale * (1 - 0.26 * palm) +
+              relief * this.normal.getX(j),
             this.pos.getY(j) + relief * this.normal.getY(j),
             this.pos.getZ(j) + relief * this.normal.getZ(j),
           )
@@ -467,9 +476,9 @@ export class Body {
         const side = Math.sign(dx)
         // Curl each claw around its own terminal phalanx.
         const length = Math.hypot(b.x - a.x, b.y - a.y, b.z - a.z)
-        const curl = 0.033 + 0.018 * Math.sin(dx * 57)
-        const tip = section(1 + 0.038 / length, 0.012)
-        const end = section(1 + 0.064 / length, 0.001)
+        const curl = 0.017 + 0.008 * Math.sin(dx * 57)
+        const tip = section(1 + 0.014 / length, 0.012)
+        const end = section(1 + 0.028 / length, 0.001)
         tip[0] -= side * 0.009
         tip[2] += 0.014
         end[0] -= side * curl
@@ -516,18 +525,24 @@ export class Body {
             0.066,
           )
       }
-      this.trunk(p, c, t)
+      this.trunk(p, c, t, hunched ? 0.88 : grinning ? 0.93 : 1.035)
       const start = this.cursor
       this.visage(
         'heavy',
-        joint(h.x - 0.044, h.y - 0.117, h.z - 0.096),
-        0.148,
-        0.203,
-        0.181,
+        joint(
+          h.x - (hunched ? 0.046 : 0.018),
+          h.y - (hunched ? 0.133 : grinning ? 0.046 : 0.083),
+          h.z - (hunched ? 0.023 : 0.097),
+        ),
+        grinning ? 0.144 : 0.132,
+        grinning ? 0.187 : 0.177,
+        0.168,
         t,
-        -0.305 + 0.085 * Math.sin(this.entity.seed * 3) + 0.05 * Math.sin(t * 1.38),
+        (grinning ? -0.259 : -0.031) +
+          0.06 * Math.sin(this.entity.seed * 3) +
+          0.032 * Math.sin(t * 1.38),
         0,
-        -0.1,
+        hunched ? -0.12 + 0.116 * Math.sin(t * 0.78) : -0.11,
         motion ? 1.24 : 0.88,
       )
       for (let i = 0; i < start; i++) {
@@ -535,7 +550,7 @@ export class Body {
           y = this.pos.getY(i),
           z = this.pos.getZ(i)
         const stain =
-          0.93 +
+          (hunched ? 0.761 : grinning ? 0.891 : 0.93) +
           0.061 * Math.sin(x * 71 + y * 18) * Math.sin(z * 87 + y * 23) +
           0.033 * Math.cos(i * 7.3 + this.entity.seed) +
           0.097 * Math.sin(y * 21 + x * 8) * Math.sin(z * 19 + x * 27)
@@ -543,7 +558,7 @@ export class Body {
           i,
           this.dye.getX(i) * stain,
           this.dye.getY(i) * stain,
-          this.dye.getZ(i) * stain,
+          this.dye.getZ(i) * stain * (hunched ? 1.23 : grinning ? 1.15 : 1),
         )
       }
     } else {
@@ -761,7 +776,7 @@ export class Body {
           tip = frames[j + 1]
         const width = this.u.lerpVectors(root.width, tip.width, f).normalize()
         const depth = this.v.lerpVectors(root.depth, tip.depth, f).normalize()
-        const scale = low ? 0.46 : k === 0 ? 1.13 : k === 4 ? 0.87 : 1
+        const scale = low ? 0.46 : k === 0 ? 1.16 : k === 4 ? 0.86 : 1.07
         const y = cast.p.getY(i) * scale
         const z =
           cast.p.getZ(i) *
@@ -820,7 +835,7 @@ export class Body {
     const open = T.MathUtils.smoothstep(e.reveal, 0.31, 0.95)
     const jawShift = 0.006 * Math.sin(phase)
     const pull = gripper ? 0.011 * (breath - 0.5) : 0
-    const gape = low ? 0.004 * open : 0.012 * breath + 0.016 * open - 0.009
+    const gape = low ? 0.004 * open : 0.006 * breath + 0.009 * open - 0.004
     const look = T.MathUtils.clamp(bearing - yaw + 0.091 * fixation, -0.53, 0.53),
       rise = T.MathUtils.clamp(incline - pitch, -0.38, 0.38)
     const c = Math.cos(tilt),
@@ -840,7 +855,7 @@ export class Body {
         const orbit = this.u.set(
           low ? Math.sign(bone.x) * 0.052 : -0.064,
           low ? 0.013 : 0.041,
-          low ? -0.076 : -0.11,
+          low ? -0.076 : -0.106,
         )
         bone.sub(orbit).applyQuaternion(lens).add(orbit)
         normal.applyQuaternion(lens)
@@ -859,7 +874,7 @@ export class Body {
       bone.z -= jaw * breath * 0.006
       const pigment = layer
         ? 1
-        : (low ? 0.74 : gripper ? 0.91 : 0.82) + 0.09 * Math.sin(phase + bone.y * 77 + bone.x * 31)
+        : (low ? 0.74 : gripper ? 1.06 : 0.96) + 0.09 * Math.sin(phase + bone.y * 77 + bone.x * 31)
       bone.applyQuaternion(pose).add(center)
       this.pos.setXYZ(this.cursor, bone.x, bone.y, bone.z)
       this.patina(cast, i, normal.applyQuaternion(pose), pigment)
@@ -1068,7 +1083,8 @@ export class Body {
     const pose = this.faceRotation.setFromEuler(this.faceAngles.set(pitch, yaw, roll, 'YZX'))
     const pulse = Math.sin(t * 2.18 + (this.entity.seed % 97))
     const shift = 0.035 * Math.sin(this.entity.seed % 317)
-    const flex = key === 'heavy' ? 0.16 : 0.044
+    const grin = key === 'heavy' && heavyBuild(this.entity) === 'Grinning'
+    const flex = key === 'heavy' ? (grin ? 0.094 : 0.037) : 0.044
     const opening = 1 + flex * pulse
     // Soft room bounce on the underside of brow ridges. Keep unlit faces
     // dark and do not lift the black wire silhouette.
@@ -1080,6 +1096,15 @@ export class Body {
       pos.fromBufferAttribute(cast.p, i).multiplyScalar(10)
       normal.fromBufferAttribute(cast.n, i)
       const jaw = Math.max(0, -pos.y)
+      if (key === 'heavy') {
+        // Apply the same continuous pull to skin and both enamel rows.
+        const weight = T.MathUtils.smoothstep(-pos.y, 0, 0.24)
+        const width = 1 + weight * (grin ? 0.087 : -0.053)
+        const lift = grin ? 0.156 : -0.073
+        pos.y += lift * pos.x * pos.x * weight
+        normal.x = (normal.x - 2 * lift * pos.x * weight * normal.y) / width
+        pos.x *= width
+      }
       pos.x += shift * jaw
       if (pos.y < 0) {
         pos.y *= opening
@@ -1096,7 +1121,12 @@ export class Body {
         .normalize()
         .applyQuaternion(pose)
       const enamel = cast.finish.getX(i) > 0
-      this.patina(cast, i, normal, enamel ? 1 : light)
+      this.patina(
+        cast,
+        i,
+        normal,
+        enamel ? (key === 'heavy' && !grin && pos.y < center.y ? 0.68 : 1) : light,
+      )
       const j = this.cursor - 1
       const floor = enamel ? (key === 'heavy' ? 0.38 : 0.27) : 0
       this.surface.setY(
@@ -1276,7 +1306,7 @@ export class Body {
   }
   // Deform the rest surface between the two spine anchors. Pose its normals
   // with the inverse transpose of the local shear instead of relighting a flat shell.
-  private trunk(base: Joint, chest: Joint, t: number) {
+  private trunk(base: Joint, chest: Joint, t: number, shoulderWidth: number) {
     const cast = heavyTorso
     this.castIndices(cast)
     const span = 0.59
@@ -1295,12 +1325,16 @@ export class Body {
       const rate = (6 * f * (1 - f)) / span
       const compress = chest.y - base.y - span
       const stretch = 1 + 0.043 * breathe * weight
-      const u = x + base.x + dx * weight
+      const breadth = 1 + (shoulderWidth - 1) * weight
+      const u = x * breadth + base.x + dx * weight
       const v = y + base.y + compress * weight
       const w = z * stretch + base.z + dz * weight
+      normal.x /= breadth
       normal.z /= stretch
       normal.y =
-        (normal.y - rate * (dx * normal.x + (dz + 0.043 * breathe * z) * normal.z)) /
+        (normal.y -
+          rate *
+            ((dx + (shoulderWidth - 1) * x) * normal.x + (dz + 0.043 * breathe * z) * normal.z)) /
         (1 + compress * rate)
       this.pos.setXYZ(this.cursor, u, v, w)
       this.patina(cast, i, normal.normalize(), gain)

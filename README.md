@@ -138,7 +138,7 @@ A falling tone, a breath or a dry scrape can give away a hiding place. Use **Esc
 
 For a closer look, press the backtick key, unlock Dev with `i am here`, and use **Test an encounter**. Choose the creature in **Entity**, enable **Hold in place** and click **Spawn ahead**. The preview needs a suitable hiding spot. On seed 2417 the first two work from the starting room. For the Underneath, choose **Rooms & props > Typing desk**, walk backwards for a second, then reopen Dev and spawn it.
 
-Blender generates five shared meshes. The Peeker's eye makes small corrections as the jaw opens. The Underneath has a flatter face and two irregular rows of teeth. The Gripper's face puckers around a vertical opening as it breathes. Its hand uses a palm and a straight finger that the game bends around each chain of joints. The Underneath uses the same finger with shorter links. The seed controls the pose, jaw asymmetry and skin variation. The game keeps the existing hiding spots and encounter timing.
+Blender generates five shared meshes. The Peeker has a recessed tracking eye, one sealed socket and a narrow toothless mouth. The Underneath has a flatter face and two irregular rows of teeth. The Gripper's face puckers around a vertical opening as it breathes. Its hand uses a sculpted palm and a straight finger with paired knuckle ridges and a short worn nail. The game bends the mesh around each chain of joints and keeps the pads against the wall. The Underneath uses the same finger with shorter links. The seed controls the pose, jaw asymmetry and skin variation. The game keeps the existing hiding spots and encounter timing.
 
 ```powershell
 blender --background --factory-startup --python-exit-code 1 --python scripts/models/haunts.py
@@ -167,7 +167,9 @@ The Watcher uses the procedural body and face from `1d765b8`. Hollow has a narro
 
 Blender still supplies the Heavy's moving torso, Bacteria's head, the four distant walkers' faces, apparitions, Smilers and water creatures. The studio scripts retain the earlier full collection. The game skips nine retired faces and two retired torsos, which still have geometry tests in the studio collection.
 
-The three Smilers share a mesh with different mouth widths and head angles. Very Low, Ultra Low and the screen-filling scare use a related canvas drawing. The four aquatic meshes follow their own joints in one extra draw call. The Undertow's outer arms branch at their tips. Only the original pair of arms can grip the player. The Echo stays sound-only. The Duplicate still uses its source prop, and the Missing Patch remains a surface defect. Natural spawn distances, encounter rules and saved runs are unchanged.
+[See the Heavy builds, corner creatures, Smilers and water creatures together](docs/screenshots/recast.jpg). In **Test an encounter**, choose **The Heavy** and enable **Hold in place** to switch between **Brute**, **Hunched**, **Grinning** and **Seeded**. The Heavy uses its own seeded distribution. Brute (50%) has a broad chest and a restrained bite. Hunched (30%) carries one shoulder higher and reaches lower. Grinning (20%) stands straighter and pulls the smile wider. The three share one Blender torso, one head, collision dimensions and gameplay rules.
+
+The three Smilers share a mesh with tapered eyes, irregular enamel, different mouth widths and head angles. Very Low, Ultra Low and the screen-filling scare use a related canvas drawing. The four aquatic meshes follow their own joints in one extra draw call. The Drift and the Lurker use continuous undulating mantles, the Long Swimmer has a narrow head with gill slits and the Undertow has a contracting opening above its grate. Its free tendrils curl low independently of the two grasping arms. The Undertow's outer arms branch at their tips. Only the original pair of arms can grip the player. The Echo stays sound-only. The Duplicate still uses its source prop, and the Missing Patch remains a surface defect. Natural spawn distances, encounter rules and saved runs are unchanged.
 
 ```powershell
 blender --background --factory-startup --python-exit-code 1 --python scripts/models/vigil.py
@@ -177,13 +179,16 @@ blender --background --factory-startup --python-exit-code 1 --python scripts/mod
 npm run build
 node qa/vigil.mjs --torch
 node qa/vigil.mjs --torch --variants
+node qa/vigil.mjs --torch --variants heavy
+node qa/seen.mjs recast2 --portraits
+node qa/vigil-sheet.mjs --recast
 node qa/seen.mjs anatomy --gait
 node qa/seen.mjs vigil --vigil
 node qa/vigil-sheet.mjs
 node qa/vigil-sheet.mjs --gait
 ```
 
-The studio commands write `Vigil.blend`, `Anatomy.blend` and matching PNGs in `output/models`. These include archived pieces. Use the in-game galleries to see which parts are active. The Chrome scripts capture flashlight previews, four stride phases from an oblique angle, and four levels for the distant walkers. The last script assembles both galleries. Use `node qa/vigil.mjs --live watcher heavy` for a production check.
+The studio commands write `Vigil.blend`, `Anatomy.blend` and matching PNGs in `output/models`. These include archived pieces. Use the in-game galleries to see which parts are active. The Chrome scripts capture flashlight previews, four stride phases from an oblique angle, and four levels for the distant walkers. The sheet script assembles the galleries. To rebuild only the six new Vigil meshes, use `-- game recast` on the Vigil bake. This skips Bacteria and the archived meshes. Use `node qa/vigil.mjs --live watcher heavy` for a production check.
 
 ## Controls
 

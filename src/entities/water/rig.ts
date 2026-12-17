@@ -61,15 +61,19 @@ export function skeleton(e: Aquatic) {
         continue
       }
       for (let m = 0; m < (grab ? 16 : 11); m++) {
-        const curl = i * 2.398 + 0.33 * Math.sin(t * 0.74 - m * 0.38 + i)
+        // Keep the throat clear. Each free arm winds away from the grate,
+        // arches once and curls back at the tip as the wave passes it.
+        const wave = t * 0.74 - m * 0.38 + i
+        const curl = i * 2.398 + 0.33 * Math.sin(wave)
+        const coil = (i % 2 ? 1 : -1) * (0.037 * m * m + 0.37 * Math.sin(wave))
         k = grab
-          ? bone(k, 0.25, curl + m * 0.84, 0.47 + 0.24 * Math.sin(m * 0.9 + t), 0.06 - 0.0026 * m)
+          ? bone(k, 0.25, curl + m * 0.56, 0.28 + 0.26 * Math.sin(m * 0.9 + t), 0.06 - 0.0026 * m)
           : bone(
               k,
               0.187,
-              curl,
-              1.09 - 0.73 * Math.cos(0.44 * m + i + t * 0.4),
-              0.086 - 0.0065 * m,
+              curl + coil,
+              0.39 + 0.51 * Math.sin(m * 0.51) + 0.21 * Math.sin(wave) + 0.09 * Math.cos(i),
+              0.079 - 0.0061 * m,
               skin,
             )
       }

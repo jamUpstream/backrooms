@@ -1,5 +1,6 @@
+import { heavyBuild } from '../../entities/variants'
 import { servicePhone } from '../inspection'
-import { heavy, spindle, wallGrip } from '../../entities/creatures/rig'
+import { heavyPose, spindle, wallGrip } from '../../entities/creatures/rig'
 import { smile } from '../../entities/peekers/sites'
 import { Cloud } from '../smoke/cloud'
 import { glimmers } from '../shade'
@@ -140,7 +141,7 @@ class Shape {
         : k === 'gripper'
           ? grip(t, e.seed % 2 === 0)
           : k === 'heavy'
-            ? heavy(e.stride / s, t, e.reach)
+            ? heavyPose(heavyBuild(e), e.stride / s, t, e.reach)
             : k === 'spindle'
               ? spindle(
                   e.stride / s,

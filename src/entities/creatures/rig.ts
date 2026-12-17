@@ -1,3 +1,4 @@
+import type { HeavyBuild } from '../variants'
 import { joint as j, type Joint } from '../../anim/skeleton'
 import { skeleton } from '../peekers/rig'
 import { local } from '../peekers/sites'
@@ -5,11 +6,19 @@ import type { Appearance } from '../peekers/family'
 import type { Navigation } from '../../ai/navigation'
 
 export function heavy(stride: number, t: number, reach = 0) {
+  return heavyPose('Brute', stride, t, reach)
+}
+
+export function heavyPose(build: HeavyBuild, stride: number, t: number, reach = 0) {
   const phase = stride / 1.18,
     a = phase * Math.PI * 2
   const hip = j(0.062 * Math.sin(a), 1.012 + 0.029 * Math.cos(2 * a), 0.011)
   const { rig, link, bend } = skeleton(hip)
-  const tilt = 0.306 + 0.042 * Math.sin(t * 2.3) + 0.24 * reach
+  const hunched = build === 'Hunched'
+  const tilt =
+    (hunched ? 0.503 : build === 'Grinning' ? 0.218 : 0.306) +
+    0.042 * Math.sin(t * 2.3) +
+    0.24 * reach
   const chest = (rig.chest = link(
     hip,
     j(hip.x, hip.y + 0.617 * Math.cos(tilt), hip.z - 0.617 * Math.sin(tilt)),
@@ -19,19 +28,20 @@ export function heavy(stride: number, t: number, reach = 0) {
   const neck = link(chest, j(chest.x, chest.y + 0.143, chest.z - 0.093), 0.231, 0.149)
   rig.face = link(neck, j(neck.x, neck.y + 0.109, neck.z - 0.111), 0.156, 0.139)
   for (const side of [-1, 1]) {
-    const roll = 0.123 * Math.sin(a)
+    const roll = 0.123 * Math.sin(a) + (hunched ? 0.178 : 0)
+    const span = hunched ? 0.318 : build === 'Grinning' ? 0.337 : 0.374
     const shoulder = link(
       chest,
-      j(chest.x + side * 0.357 * Math.cos(roll), chest.y - side * 0.357 * Math.sin(roll), chest.z),
+      j(chest.x + side * span * Math.cos(roll), chest.y - side * span * Math.sin(roll), chest.z),
       0.213,
       0.164,
     )
     const hand = bend(
       shoulder,
       j(
-        shoulder.x + side * (0.051 - 0.281 * reach),
-        shoulder.y - 0.744 + 0.478 * reach,
-        shoulder.z + 0.126 * side * Math.sin(a) - 0.149 - 0.501 * reach,
+        shoulder.x + side * ((hunched ? 0.148 : 0.051) - 0.281 * reach),
+        shoulder.y - (hunched ? 0.861 : 0.744) + 0.478 * reach,
+        shoulder.z + 0.126 * side * Math.sin(a) - (hunched ? 0.081 : 0.149) - 0.501 * reach,
       ),
       0.467,
       j(side * 0.69, -0.23, 1),

@@ -33,11 +33,11 @@ export function veil(seed: number, low = false) {
       let s = 0
       for (let k = 1; k <= 32; k *= 2) s += field(23 + x * k * 7, 37 + y * k * 7) / k ** 0.78
       const a = Math.min(1, Math.max(0, (0.383 - Math.hypot(x, y) + s * 0.175) * 5.6))
-      const l = 2 + 6 * s
+      const l = 2 + 8 * s
       const id = (i + j * n) * 4
       pixels.data[id] = pixels.data[id + 1] = l
       pixels.data[id + 2] = l + 1
-      pixels.data[id + 3] = 255 * (low ? Math.round(4 * a + r() - 0.5) / 4 : a)
+      pixels.data[id + 3] = 255 * (low ? Math.round(4 * a + r() - 0.5) / 4 : a * a * (3 - 2 * a))
     }
   ctx.putImageData(pixels, 0, 0)
   return tile
@@ -113,9 +113,8 @@ function grin(g: CanvasRenderingContext2D, seed: number, t: number, glow: number
   for (const side of [-1, 1]) {
     g.save()
     g.translate(side * (32 + r() * 4), -20 + r() * 6)
-    g.rotate(side * 0.22)
-    g.rotate(0.22 * side)
-    g.scale(1, 0.56 - 0.12 * side + 0.1 * Math.sin(t * 0.97))
+    g.rotate(-side * 0.18)
+    g.scale(1, 0.47 - 0.09 * side + 0.055 * Math.sin(t * 0.97))
     const iris = g.createRadialGradient(0, 0, 0, 0, 0, 13)
     iris.addColorStop(0, '#fffad8')
     iris.addColorStop(0.59, '#fdf5d9')
@@ -126,13 +125,14 @@ function grin(g: CanvasRenderingContext2D, seed: number, t: number, glow: number
     g.beginPath()
     for (let i = 0; i <= 40; i++) {
       const a = (i * Math.PI) / 20
-      g.lineTo((9 + r() * 1.3) * Math.cos(a), (9 + r() * 2.4) * Math.sin(a))
+      const x = Math.cos(a)
+      g.lineTo((10 + r() * 0.7) * x, (10 + r() * 1.1) * Math.sin(a) * (1 - 0.55 * x * x))
     }
     g.fill()
     g.shadowBlur = 0
     g.fillStyle = '#16150f'
     g.beginPath()
-    g.ellipse(-side, 1, 3.4, 6.8, side * 0.18, 0, Math.PI * 2)
+    g.ellipse(-side, 1, 2.95, 6.1, side * 0.18, 0, Math.PI * 2)
     g.fill()
     g.fillStyle = '#fffef2'
     g.beginPath()
@@ -220,14 +220,22 @@ export class Cloud {
       m.scale.set((3.05 + 0.14 * Math.sin(a)) * width, follower ? 3.6 : 3.15, -2.38)
       m.material.opacity = this.face.material.opacity
       m.material.color.setScalar(1.35 + 0.66 * e.glow)
-      this.face.material.opacity *= 0.37
+      this.face.material.opacity *= 0.21
       const pos = m.geometry.getAttribute('position'),
         bind = vigil.smiler.p
-      const open = 0.14 * Math.sin(a * 1.68) + (hunter ? 0.43 * e.glow : 0)
+      const open = 0.12 * Math.sin(a * 1.68) + (hunter ? 0.43 * e.glow : 0)
       for (let i = 0; i < bind.count; i++) {
         const y = bind.getY(i),
           x = bind.getX(i)
-        pos.setY(i, y + open * Math.min(0, y + 0.019) + x * 0.08 * Math.sin(a))
+        const lid = T.MathUtils.smoothstep(y, 0.009, 0.015)
+        const narrow = 0.19 * Math.sin(a * 0.71) + (hunter ? 0.28 * e.glow : 0)
+        pos.setY(
+          i,
+          y +
+            open * Math.min(0, y + 0.019) +
+            x * 0.08 * Math.sin(a) -
+            lid * narrow * (y - 0.025 - 0.003 * Math.sign(x)),
+        )
       }
       pos.needsUpdate = true
     }

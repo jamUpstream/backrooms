@@ -78,11 +78,13 @@ export class Fauna {
         y = cast.p.getY(i) * 10,
         z = cast.p.getZ(i) * 10
       const fan = Math.max(0, Math.abs(x) - 0.81)
-      const breath = 1 + 0.09 * wave * Math.max(0, -y)
+      const pulse = Math.sin(phase - z * 1.7 - Math.abs(x) * 0.86)
+      const breath = 1 + 0.047 * wave * Math.max(0, -y)
+      const rim = sink ? 1 + 0.081 * Math.sin(phase + 1.9 * z) * Math.max(0, 0.7 - z) : 1
       // The colony opens vertically over the drain. Swimmers look along local +Z.
-      const u = origin.x - x * r * (sink ? breath : 1)
-      const v = origin.y + r * (sink ? 1.43 - z : y * breath + fan * wave * 0.21)
-      const w = origin.z + r * (sink ? -y * breath : 0.32 - z - fan * wave * 0.13)
+      const u = origin.x - x * r * rim
+      const v = origin.y + r * (sink ? 1.43 - z : y * breath + fan * pulse * 0.17)
+      const w = origin.z + r * (sink ? -y * rim : 0.32 - z - fan * pulse * 0.084)
       this.points.setXYZ(
         this.vertex,
         e.x + c * u + s * w,
@@ -95,7 +97,7 @@ export class Fauna {
           ? lurk
             ? 0.21
             : 0.49
-          : (lurk ? 0.13 : k === 'swimmer' ? 0.2 : 0.28) *
+          : (lurk ? 0.13 : k === 'swimmer' ? 0.18 : 0.26) *
             Math.max(0.17, 0.61 + 0.36 * normal - 0.15 * cast.n.getX(i))
       this.tint
         .setRGB(cast.paint.getX(i) ** 2, cast.paint.getY(i) ** 2, cast.paint.getZ(i) ** 2)
@@ -181,8 +183,8 @@ export class Fauna {
           const thorax = e.kind === 'swimmer' && i === 1
           const sail = e.kind === 'drift' && b.color === 0x759794
           const scallop = e.kind === 'undertow' && b.radius < 0.08
-          const spread = thorax ? 1 + 0.45 * Math.sin(2.5 * t) : sail ? 1.3 : vane ? 1.24 : 1
-          const thin = vane ? 0.36 : sail ? 0.47 : thorax ? 0.81 : 1
+          const spread = thorax ? 1 + 0.42 * Math.sin(Math.PI * t) : sail ? 1.51 : vane ? 1.37 : 1
+          const thin = vane ? 0.27 : sail ? 0.35 : thorax ? 0.78 : 1
           for (let m = 0; m < sides; m++) {
             const h = turns[m]
             const radius =

@@ -7,6 +7,7 @@ from math import cos, sin, exp, pi, tau, sqrt, atan2
 sys.path.insert(0, str(Path(__file__).parent))
 from mathutils import Vector
 from workshop import model, finish, render, game
+from abyss import pelagic
 from anatomy import surface, oval, bell, wet, skin, glint, pigment
 
 # Normalized half-extents are 100 mm. Extend whiskers beyond them only
@@ -94,44 +95,78 @@ def lens(x, y, z, r, blind=False, lid=1):
         )
 
 
+def smile_arc(q, floating):
+    # The smile and the cavity use a single asymmetric bite line.
+    if floating:
+        return -43 + 47 * q * q + 5 * q + 2 * sin(4 * q), 15 * (1 - q * q)
+    return -47 + 28 * q * q + 6 * q + 2 * sin(4 * q), 14 * (1 - q * q)
+
+
+def glower(side):
+    # Almond-shaped opening. Pinch both corners and leave a dark iris
+    # under the upper lid, with a small off-centre reflection.
+    def pupil(j, i):
+        a = tau * i / 32
+        r = max(0.001, j / 10)
+        u = r * cos(a)
+        v = r * sin(a)
+        x = side * 41 + 14 * u
+        y = 25 + 3 * side + (6 - side) * v * (1 - 0.55 * u * u) + 3 * u * side
+        z = -98 + r * r * 5
+        d = ((u + 0.08 * side) ** 2 + (v * 0.46 - 0.06) ** 2) ** 0.5
+        intensity = 0.012 if d < 0.29 else 0.36 if d < 0.39 else 1
+        intensity *= (1 - 0.87 * r**5) * (1 - 0.27 * max(0, v))
+        return (x, y, z), pigment((1, 0.93, 0.7), intensity)
+
+    surface("Aperture", wet, 11, 32, pupil)
+    oval(
+        "Reflection",
+        (side * 40 - 2, 26 + 3 * side, -99),
+        (1.2, 1, 0.8),
+        ivory,
+        glint,
+        8,
+        5,
+    )
+
+
 def grin(floating):
     # Crown roots follow a bowed jaw. Uneven depth keeps the two rows
     # readable in profile. Each tip bends inward independently.
     for side in (-1, 1):
-        for k in range(19):
-            q = (k - 9 + 0.19 * side) / 9.65
+        count = 19 if floating else 15
+        for k in range(count):
+            q = (2 * k + 1 - count + 0.29 * side + 0.13 * sin(k * 2.9)) / count
             a = 1 - q * q
-            x = (83 if floating else 82) * q
-            y = -41 + 42 * q * q + 6 * q + side * 15 * a
-            if not floating:
-                y = -42 + 46 * q * q + 12 * q + 4 * sin(5 * q) + side * 28 * a
-            z = -103 + 44 * q * q
-            thick = (4.28 + 0.37 * cos(k * 13)) * (1 if floating else 0.97)
+            x = (83 if floating else 74) * q
+            center, half = smile_arc(q, floating)
+            y = center + side * half
+            z = (-103 if floating else -109) + 38 * q * q
+            thick = (4.27 if floating else 4.95) * (1 + 0.11 * cos(k * 13))
             length = (
-                12 + 5 * sin(k * 2.43 + side) + 6 * bell((abs(q) - 0.55) / 0.12)
+                12 + 2.4 * sin(k * 2.43 + side) + 4 * bell((abs(q) - 0.55) / 0.12)
             ) * a
-
-            if not floating:
-                length *= 1.18 + 0.76 * bell((q + 0.48 * side) / 0.17)
-                if k == 9 + 3 * side or k == 7 + side:
-                    length *= 0.26
+            if k == 5 and side < 0:
+                length *= 0.28
 
             def enamel(j, i):
                 f, w, d, tone = [
-                    (-0.75, 0.73, 35, 0.09),
-                    (0, 1, 0, 0.53),
-                    (0.49, 0.97, -2, 1),
-                    (1, 0.39, 1, 0.86),
+                    (-0.4, 0.62, 22, 0.028),
+                    (0, 0.91, 0, 0.51),
+                    (0.38, 1, -1.5, 1),
+                    (0.86, 0.84, -0.5, 0.88),
+                    (1, 0.53 if k % 5 else 0.16, 1, 0.66),
                 ][j]
                 b = -side * tau * i / 6
                 point = (
-                    x + thick * w * cos(b) + f * (sin(k * 8) - 2 * q),
-                    y - side * f * length,
+                    x + thick * w * cos(b) + f * (1.36 * sin(k * 8) - 2 * q),
+                    y - side * f * length + 0.74 * cos(b) * f,
                     z + 3.4 * w * sin(b) + d,
                 )
-                return point, pigment(ivory, tone * (0.88 + 0.11 * cos(k)))
+                shade = ivory if floating else (0.317, 0.254, 0.167)
+                return point, pigment(shade, tone * (0.86 + 0.13 * cos(k)))
 
-            surface("Enamel", wet, 4, 6, enamel)
+            surface("Enamel", wet, 5, 6, enamel)
 
 
 def head(kind, base):
@@ -145,8 +180,6 @@ def head(kind, base):
         "listener",
         "leaning",
         "stretch",
-        "drift",
-        "lurker",
         "spindle",
     )
 
@@ -156,7 +189,7 @@ def head(kind, base):
         v = pi * (j / (rows - 1) - 0.5) * 0.998
         y = 100 * sin(v)
         lower = bell((y + 67) / 49)
-        w = 100 - (11 if kind in ("heavy", "swimmer", "listener") else 30) * lower
+        w = 100 - (11 if kind in ("heavy", "listener") else 30) * lower
         w += 6 * bell((y - 33) / 30) - 8 * bell((y + 21) / 16)
         if kind == "spindle":
             w *= 0.67 + 0.16 * sin(7 * v)
@@ -169,8 +202,8 @@ def head(kind, base):
         if kind == "watcher":
             w -= 17 * bell((y + 56) / 25)
         if kind == "heavy":
-            w += 13 * bell((y + 21) / 26) - 19 * bell((y - 74) / 38)
-            w -= 11 * bell((y + 75) / 17)
+            w += 4 * bell((y + 21) / 26) - 9 * bell((y - 74) / 38)
+            w -= 14 * bell((y + 67) / 25)
         if kind == "sitter":
             w -= 19 * lower
         x, z = w * cos(v) * sin(a), -94 * cos(v) * cos(a) - 34 * lower
@@ -210,13 +243,11 @@ def head(kind, base):
                 )
                 patina *= (1 - 0.997 * min(1, inner * 1.39)) * (1 - 0.53 * folds)
                 patina *= 1 - 0.63 * bell((u - 37 - 0.14 * y) / 5, (y + 12) / 35)
-            elif kind in ("dark", "listener", "undertow", "swimmer"):
+            elif kind in ("dark", "listener"):
                 cx = 5 * sin(y * 0.06)
                 rx, ry, cy = {
                     "dark": (53, 85, -4),
                     "listener": (42, 31, -27),
-                    "undertow": (64, 61, 0),
-                    "swimmer": (42, 43, -35),
                 }[kind]
                 r = sqrt(((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2)
                 furrow = sin(28 * atan2(y - cy, x - cx) + r * 3)
@@ -251,19 +282,30 @@ def head(kind, base):
                     z += 22 * seam + 4 * sin(0.28 * x) * bell(y / 55)
                     patina *= 1 - 0.998 * seam
             elif kind == "heavy":
-                z += 15 * orbit - 10 * brow - 12 * cheek
-                z += 9 * bell((x - 42) / 16, (y - 7) / 12)
-                patina *= (1 - 0.97 * min(1, orbit * 1.85)) * (1 - 0.65 * fold)
-                q = x / 82
-                r = abs(y + 42 - 46 * q * q - 12 * q - 4 * sin(5 * q)) - 29 * (
-                    1 - q * q
+                # Broaden the mandibular angle and compress the tissue below
+                # the eye. The smile pulls a crease up one cheek, not both.
+                jowl = bell((u - 61) / 24, (y + 41) / 29)
+                bag = bell((u - 36) / 26, (eye + 13 + 0.008 * (u - 39) ** 2) / 5)
+                q = x / 74
+                center, half = smile_arc(q, False)
+                r = abs(y - center) - half
+                gap = 1 / (1 + exp(min(48, r * 0.86)))
+                dimple = bell((u - 71) / 11, (y + 13 - 0.1 * x) / 13)
+                bridge = bell(x / 16, (y + 3) / 23)
+                wing = bell((u - 13) / 8, (y + 9) / 9)
+                philtrum = bell(x / 6, (y + 25) / 10)
+                z += 8 * orbit - 15 * brow - 9 * jowl + 14 * dimple - 5 * bag
+                z += 5 * philtrum - 13 * bridge - 14 * wing + 6 * nostril
+                patina *= (
+                    (1 - 0.79 * nostril) * (1 - 0.45 * philtrum) * (1 + 0.22 * bridge)
                 )
-                gap = 1 / (1 + exp(min(48, r * 0.78)))
-                z += 49 * gap - 11 * bell(r / 5) - 13 * cheek
-                patina *= (1 - 0.999 * min(1, gap * 1.32)) * (1 - 0.6 * bell(r / 6))
-                furrow = sin(0.63 * y + u * 0.14) * bell((y - 61) / 15)
-                z += 2.4 * furrow
-                patina *= 1 + 0.27 * furrow
+                z += 37 * gap - 7 * bell(r / 5) - 6 * cheek
+                patina *= (1 - 0.985 * min(1, orbit * 1.94)) * (1 - 0.53 * fold)
+                patina *= (1 - 0.999 * min(1, gap * 1.32)) * (1 - 0.59 * bell(r / 6))
+                patina *= (1 - 0.63 * dimple) * (1 - 0.39 * bag)
+                furrow = sin(0.46 * y + u * 0.061) * bell((y - 62) / 16)
+                z += 1.8 * furrow
+                patina *= 1 + 0.16 * furrow
             elif kind == "stretch":
                 ch = bell((x - 3 * sin(0.1 * y)) / 6, y / 87)
                 z += 16 * ch + 5 * sin(0.28 * x + sin(0.1 * y))
@@ -274,7 +316,7 @@ def head(kind, base):
                 x += shift * (8 if kind == "skipper" else 17) * cos(v)
                 z += 9 * shift
                 patina *= 0.45 + 0.39 * shift
-            elif kind in ("spindle", "drift", "lurker", "wick", "bell"):
+            elif kind in ("spindle", "wick", "bell"):
                 ripple = cos(15 * a + sin(0.095 * y)) * bell(y / 65)
                 z += 10 * ripple
                 patina *= 0.82 + 0.32 * ripple
@@ -290,49 +332,41 @@ def head(kind, base):
 
 
 def anatomy(k, color):
+    if k in ("undertow", "swimmer", "drift", "lurker"):
+        pelagic(k)
+        return
     if k not in ("smiler", "drifter", "crawler"):
         head(k, color)
-    if k in ("watcher", "sitter", "heavy", "witness", "swimmer"):
+    if k in ("watcher", "sitter", "heavy", "witness"):
         for s in (-1, 1):
             if k == "sitter" and s < 0:
                 continue
             lens(
                 37 * s,
                 21 + 3 * s,
-                -68 if k == "heavy" else -76,
-                (11 if s > 0 else 8)
-                if k == "watcher"
-                else (5 if k == "heavy" and s < 0 else 8),
+                -71 if k == "heavy" else -76,
+                (
+                    (11 if s > 0 else 8)
+                    if k == "watcher"
+                    else (5.5 if k == "heavy" else 8)
+                ),
                 k in ("witness", "sitter"),
                 0.52 + 0.1 * s if k == "heavy" else 0.77 if k == "watcher" else 1,
             )
     if k in ("heavy", "smiler"):
         grin(k == "smiler")
-    if k == "heavy":
-        for s in (-1, 1):
-            for j in range(5):
-                strand(
-                    "Tension fold",
-                    [
-                        (s * (51 + j * 4), 33 - j * 4, -66, 4),
-                        (s * (72 + j * 4), 14 - j * 7, -83 + 6 * j, 3.2),
-                        (s * (83 + j * 3), -18 - j * 8, -69 + 5 * j, 2),
-                        (s * 49, -79, -43, 0.8),
-                    ],
-                    pigment(color, 0.33 + 0.15 * j),
-                )
     if k == "smiler":
         for s in (-1, 1):
-            lens(43 * s, 23 + 6 * s, -96, 14 + s * 1.5, False, 0.64 - 0.14 * s)
-    if k in ("listener", "wick", "drift", "lurker"):
-        # Ribbed acoustic fans; in water the same folds extend into fins.
+            glower(s)
+    if k in ("listener", "wick"):
+        # Ribbed acoustic fans.
         for s in (-1, 1):
-            size = {"listener": 65, "wick": 42, "drift": 97, "lurker": 131}[k]
+            size = 65 if k == "listener" else 42
 
             def fan(j, i):
                 f = j / 10
                 a = tau * i / 28
-                root = 56 if k != "lurker" else 51
+                root = 56
                 r = 1 + 0.1 * cos(11 * a) * f
                 x = s * (root + size * f * (0.66 + 0.56 * r * cos(a)))
                 y = 18 + f * (0.32 * size + 51 * sin(a) * r)
@@ -342,12 +376,10 @@ def anatomy(k, color):
                 )
 
             surface("Folded tympanum", skin, 11, 28, fan)
-    if k in ("listener", "swimmer", "undertow", "dark"):
+    if k in ("listener", "dark"):
         rx, ry, cy = {
             "dark": (51, 77, -4),
             "listener": (42, 30, -27),
-            "undertow": (63, 59, 0),
-            "swimmer": (40, 38, -35),
         }[k]
         for j in range(23):
             a = j * tau / 23
@@ -420,9 +452,11 @@ def anatomy(k, color):
                             0.7,
                         ),
                     ],
-                    pigment(color, 0.39 + 0.21 * q)
-                    if k in ("stretch", "watcher", "dark")
-                    else (0.022, 0.015, 0.01),
+                    (
+                        pigment(color, 0.39 + 0.21 * q)
+                        if k in ("stretch", "watcher", "dark")
+                        else (0.022, 0.015, 0.01)
+                    ),
                 )
     if k == "watcher":
         for s in (-1, 1):
@@ -570,21 +604,18 @@ def anatomy(k, color):
                 ],
                 (0.034, 0.023, 0.016) if k == "skipper" else (0.104, 0.142, 0.171),
             )
-    if k == "lurker":
-        for s in (-1, 1):
-            for j in range(6):
-                oval(
-                    "Photophore",
-                    (s * (32 + j * 10), 10 + 6 * sin(j), -86 + j * 7),
-                    (4, 3, 5),
-                    (0.13, 0.295, 0.257),
-                    glint,
-                    6,
-                    4,
-                )
 
 
 for i, (k, rgb) in enumerate(palette.items()):
+    if "recast" in sys.argv and k not in (
+        "heavy",
+        "smiler",
+        "drift",
+        "lurker",
+        "swimmer",
+        "undertow",
+    ):
+        continue
     model("EV-" + k, k.title())
     anatomy(k, rgb)
     finish((i % 6 - 2.5) * 361, 0, pi + 0.12 * ((i % 3) - 1), 1155 - i // 6 * 315)

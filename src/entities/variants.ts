@@ -14,8 +14,17 @@ export const variants = {
   bell: ['Original', 'Narrow', 'Flared'],
 } as const satisfies Partial<Record<Kind, readonly [string, string, string]>>
 
-export type Variant = (typeof variants)[keyof typeof variants][number]
+const builds = ['Brute', 'Hunched', 'Grinning'] as const
+export type HeavyBuild = (typeof builds)[number]
+export function heavyBuild(e: Pick<Entity, 'test' | 'seed' | 'previewVariant'>): HeavyBuild {
+  if (e.test === 'hold') for (const name of builds) if (name === e.previewVariant) return name
+  const roll = hash(e.seed, 0x4b, 0x91) % 10
+  return builds[roll < 5 ? 0 : roll < 8 ? 1 : 2]
+}
+
+export type Variant = HeavyBuild | (typeof variants)[keyof typeof variants][number]
 export function choices(kind: string): readonly Variant[] {
+  if (kind === 'heavy') return builds
   return Object.hasOwn(variants, kind) ? variants[kind as keyof typeof variants] : []
 }
 

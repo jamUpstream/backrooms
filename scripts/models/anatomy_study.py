@@ -75,12 +75,11 @@ def massive(x, y, z, b, a):
     tendon = bell((u - 81 + 0.48 * (v - 720)) / 18, (v - 701) / 85)
     pressure = bell((u - 277 + 0.22 * (v - 524)) / 64, (v - 320) / 181)
     serratus = sin(0.075 * (v - 0.58 * u) + 0.002 * u) * pressure
-    core = 0
-    cuts = 0
-    for k in range(4):
-        h = 403 - 87 * k + side * 6 - 0.002 * (u - 73) ** 2
-        core += bell((u - 74) / 72, (v - h) / 54)
-        cuts += bell((u - 68) / 74, (v - h + 42) / 10)
+    # A single abdominal wall hangs over the hip, with two compression
+    # folds that follow the pelvis. Avoid regularly stacked muscle bands.
+    core = bell(x / 212, (v - 254) / 149)
+    fold = v - 159 - 0.00094 * (x - 28) ** 2 - 0.052 * x
+    cuts = bell(fold / 14, x / 191) + 0.45 * bell((fold - 39) / 11, (x - 94) / 105)
     navel = bell((x + 7) / 16, (v - 183) / 12)
     hip = bell((v - 66 - 0.62 * u) / 18, (u - 182) / 84)
     lumbar = bell((u - 58) / 50, (v - 312) / 212)
@@ -90,40 +89,41 @@ def massive(x, y, z, b, a):
     flank = bell((u - 322) / 98, (v - 565) / 126)
     if f >= 0:
         relief = (
-            60 * chest
+            47 * chest
             + 22 * upper
             - 19 * groove
             + 20 * collar
             - 30 * notch
             + 24 * tendon
-            + 21 * core
-            - 9 * cuts
+            + 39 * core
+            - 17 * cuts
             - 19 * navel
             - 14 * hip
-            + 11 * serratus
-            - 27 * spine
+            + 6 * serratus
+            - 14 * spine
         )
         light = (
             1
             + 0.19 * chest
             - 0.47 * groove
             - 0.31 * notch
-            - 0.26 * cuts
+            - 0.42 * cuts
             - 0.66 * navel
             + 0.15 * serratus
-            - 0.31 * spine
+            - 0.17 * spine
             + 0.17 * collar
             - 0.31 * hip
         )
     else:
-        relief = 28 * lumbar + 47 * blade + 38 * rear + 64 * hump - 22 * spine
+        relief = 28 * lumbar + 47 * blade + 38 * rear + 98 * hump - 22 * spine
         light = 0.82 + 0.18 * blade + 0.16 * lumbar - 0.41 * spine + 0.16 * hump
     rib = bell((v - 362) / 117) * sin((v - 0.4 * z) * 0.064)
     z += (-1 if f >= 0 else 1) * relief * abs(f) ** 0.42
     x += sin(a) * (28 * flank + 7 * rib)
     y += side * 39 * flank + 52 * hump * max(0, -f)
-    old = bell((y - 262 + 0.36 * x) / 9, (x - 112) / 202)
-    tint = (0.253 + 0.07 * old, 0.084 + 0.036 * old, 0.041 + 0.019 * old)
+    shadow = bell((y - 726) / 88, (x + 26) / 183) * max(0, f)
+    light *= 1 - 0.48 * shadow
+    tint = (0.226, 0.086, 0.048)
     return (x, y, z + b), hide(x, y, z, tint, light + 0.14 * flank + 0.07 * rib)
 
 
@@ -195,14 +195,14 @@ trunk(
         (-186, 4, 6, 0),
         (-117, 225, 154, 0),
         (-34, 302, 216, 14),
-        (98, 274, 226, 25),
-        (241, 243, 195, 21),
-        (366, 312, 220, 28),
+        (98, 276, 216, 12),
+        (241, 298, 234, 9),
+        (366, 311, 223, 17),
         (487, 384, 236, 32),
         (568, 427, 254, 18),
         (645, 422, 213, 34),
-        (702, 351, 195, 21),
-        (777, 228, 152, 3),
+        (702, 368, 217, 25),
+        (777, 249, 185, 1),
         (823, 136, 119, -46),
         (859, 16, 21, -85),
     ],
