@@ -17,6 +17,9 @@ export const names = [
 export const kinds = ['vent', 'ladder', 'stairs', 'door', 'wall', 'drop', 'lift'] as const
 export type Passage = (typeof kinds)[number]
 export const STAIRS = { x: 9, z: 8.15, count: 14, run: 0.34, rise: 0.17, width: 2.35 }
+// The upper deck has an 18 cm edge above the clear opening at mid-flight.
+export const stairDrop = STAIRS.count * STAIRS.rise
+export const stairHeadroom = stairDrop - 0.18
 export const heights = [3.3, 3.65, 2.97, 2.65, 7.2, 2.54, 3.32, 3.37, 3.06, 2.83, 5.6]
 export const wings = [
   'arcade',

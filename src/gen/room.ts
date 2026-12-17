@@ -21,7 +21,7 @@ import { yellow } from './yellow'
 import { wing, sectionPattern } from './routes'
 import { dress, keys } from './dressing'
 import { M, type Room, type Box, type Rect, random, hash, type Level, SIZE } from './types'
-import { ceiling, passageAt, floorSeed, pit } from './routes'
+import { ceiling, passageAt, floorSeed, pit, STAIRS } from './routes'
 import { openPit } from './routes'
 import { utilityPit } from './utilityPit'
 import { stairPit } from './pit'
@@ -184,7 +184,7 @@ export function room(root: number, cx = 0, cz = 0, level: Level = 0, storey = 0)
         0x65636e,
       ][level],
     )
-  function wall(x: number, z: number, w: number, d: number, a = 0, high = h) {
+  function wall(x: number, z: number, w: number, d: number, a = 0, high = h, originalWidth = w) {
     r.solids.push(box(x, high / 2, z, w, high, d, wallMap, wallColor, a))
     if (level >= 4) return
     if (pool) {
@@ -198,7 +198,7 @@ export function room(root: number, cx = 0, cz = 0, level: Level = 0, storey = 0)
     part(x, 0.054, z, w + 0.032, 0.108, d + 0.032, office ? 0x363739 : 0x684d31, M.Plastic, a)
     part(x, 0.112, z, w + 0.035, 0.009, d + 0.035, office ? 0x55565a : 0x886f42, M.Plastic, a)
     part(x, high - 0.021, z, w + 0.024, 0.04, d + 0.024, 0xb5ad87, M.Metal, a)
-    if (w > 2.3 && !a && rng() < 0.54) {
+    if (originalWidth > 2.3 && !a && rng() < 0.54 && w > 2.3) {
       part(x + w * 0.24, 0.33, z + d / 2, 0.082, 0.127, 0.022, 0xffedc5).profile = 'outlet'
     }
   }
@@ -222,8 +222,8 @@ export function room(root: number, cx = 0, cz = 0, level: Level = 0, storey = 0)
       level < 4 &&
       !garage &&
       ((bay && !west) || hash(seed ^ (west ? 129 : 83), cx, cz) % 10 < (pool ? 6 : 2))
-    const framed = !wide && level < 4 && !curved && !pool && !garage && rng() < 0.24
-    const gap = wide
+    const rolledFrame = !wide && level < 4 && !curved && !pool && !garage && rng() < 0.24
+    const rolledGap = wide
       ? 5.08 + rng() * 2.91
       : level === 5
         ? 1.62
@@ -235,27 +235,45 @@ export function room(root: number, cx = 0, cz = 0, level: Level = 0, storey = 0)
               ? 2.1 + rng() * 1.8
               : garage
                 ? 6 + rng() * 3
-                : framed
+                : rolledFrame
                   ? 1.24
                   : 1.65 + rng() * 7.6
     // Keep the original random draw even when aligning an opening. This wall
     // can belong to the dry neighbour across the steps, in either load order.
     const offset =
-      (rng() - 0.5) * (west || cx !== 0 ? Math.min(5, 10 - gap) : Math.min(10 - gap, gap - 0.96))
+      (rng() - 0.5) *
+      (west || cx !== 0 ? Math.min(5, 10 - rolledGap) : Math.min(10 - rolledGap, rolledGap - 0.96))
     const facesBasin =
       sump ||
       (wetLevels.includes(level) &&
         well(root, level, storey, cx - Number(west), cz - Number(!west)))
-    const center = facesBasin ? 6 : 6 + offset
-    const left = center - gap / 2,
-      right = center + gap / 2
+    const original = facesBasin ? 6 : 6 + offset
+    const originalLeft = original - rolledGap / 2,
+      originalRight = original + rolledGap / 2
+    // A straight flight exits north downstairs and south upstairs. The
+    // neighbour owns the latter wall. Only widen the opening, keeping the
+    // original route clear and any basin entrance centred on its steps.
+    const north = !west && passageAt(root, cx, cz - 1, level, storey)
+    const landing =
+      !west &&
+      ((bay?.kind === 'stairs' && bay.side === -1 && !bay.returns) ||
+        (north && north.kind === 'stairs' && north.side === 1 && !north.returns))
+    const left = landing ? Math.min(originalLeft, 3 - STAIRS.width / 2 - 0.03) : originalLeft
+    const right = landing
+      ? facesBasin
+        ? SIZE - left
+        : Math.max(originalRight, 3 + STAIRS.width / 2 + 0.03)
+      : originalRight
+    const center = landing ? (left + right) / 2 : original
+    const gap = landing ? right - left : rolledGap
+    const framed = rolledFrame && !landing
     const start = west ? 0.1 : 0
     if (west) {
       wall(0, (left + start) / 2, 0.2, left - start, 0, high)
       wall(0, (right + 12 - start) / 2, 0.2, 12 - start - right, 0, high)
     } else {
-      wall(left / 2, 0, left, 0.2, 0, high)
-      wall((right + 12) / 2, 0, 12 - right, 0.2, 0, high)
+      wall(left / 2, 0, left, 0.2, 0, high, originalLeft)
+      wall((right + 12) / 2, 0, 12 - right, 0.2, 0, high, 12 - originalRight)
     }
     const top = curved
       ? 1.99
@@ -314,7 +332,15 @@ export function room(root: number, cx = 0, cz = 0, level: Level = 0, storey = 0)
         office ? 0x777779 : 0x967949,
       )
     }
-    if (level < 4 && !garage && !pool && !west && left > 2.1 && rng() < 0.105) {
+    if (
+      level < 4 &&
+      !garage &&
+      !pool &&
+      !west &&
+      originalLeft > 2.1 &&
+      rng() < 0.105 &&
+      left > 2.1
+    ) {
       blindDoor(r, left * 0.5, 0, 0, office ? 0x886b51 : 0x9d7247, true, seed)
     }
   }

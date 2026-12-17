@@ -3,7 +3,7 @@ import { threshold } from '../gen/elevator'
 import { sublevel } from '../gen/sublevels'
 import { poolDepth } from '../gen/pool'
 import { type Level, type Rect } from '../gen/types'
-import { type Link, terrain, duct, mouth } from '../gen/routes'
+import { type Link, terrain, duct, mouth, stairDrop, stairHeadroom } from '../gen/routes'
 import type { Player } from './player'
 export function eye(p: Player, seed: number, level: Level, storey = 0) {
   return {
@@ -27,8 +27,15 @@ export function opening(l: Link) {
       return { axis: s * 2, w: 0.78, h: 0.9, y: s === 1 ? 0 : offset }
     case 'vent':
       return { axis: s, w: 0.64, h: 0.615, y: 0.715 }
-    case 'stairs':
-      return { axis: s, w: l.returns ? 0.701 : 1.176, h: 1.315, y: 1.185 - 2.38 * s }
+    case 'stairs': {
+      const sill = -0.13 // below the last tread, including its overlap
+      return {
+        axis: s,
+        w: l.returns ? 0.701 : 1.176,
+        h: (stairHeadroom - sill) / 2,
+        y: (stairHeadroom + sill) / 2 - stairDrop * s,
+      }
+    }
     default:
       return { axis: s, w: 0.751, h: 1.091, y: 1.09 }
   }

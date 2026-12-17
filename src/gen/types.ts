@@ -213,6 +213,8 @@ export interface Box extends Rect {
   color: number
   print?: { layer: number; width: number; y: number; shift?: number }
   stairSide?: 1 | -1
+  // Vertical metres per metre along Z for the underside of a stairwell.
+  soffitSlope?: number
   arch?: number
   // The solid sheet and slats remain collision references for the hiding camera.
   panel?: 'proxy' | 'lockerRight' | 'lockerLeft'

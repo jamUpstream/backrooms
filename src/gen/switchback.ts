@@ -1,6 +1,6 @@
 import { builder } from './build'
 import { stairwork } from './stairwork'
-import { TURN, type Link } from './routes'
+import { TURN, stairDrop, stairHeadroom, type Link } from './routes'
 import { M, type Room } from './types'
 
 // Each half has a short outer flight, a level turn and a longer inner flight.
@@ -13,7 +13,7 @@ export function switchback(r: Room, l: Link, m: M, color: number) {
     b = x + spacing,
     z = (u: number) => 6 + s * u
   const floor = s === 1 ? -2.38 : 0,
-    ceiling = s === 1 ? r.h : r.h + 2.38
+    ceiling = s === 1 ? r.h : Math.max(r.h, stairDrop * 2)
   const first = r.boxes.length,
     brass = 0xc69343
   const stairs = stairwork(r)
@@ -94,21 +94,14 @@ export function switchback(r: Room, l: Link, m: M, color: number) {
       const u = outer ? entry + j * run : end - j * run
       stairs.marker(a + (sign * w) / 2, 0.32 - s * rise * (j + (outer ? 0 : 7)), z(u), sign)
     }
-    if (s === -1) {
-      part(
-        a,
-        ceiling,
-        z((back + (outer ? entry : 0)) / 2),
-        w,
-        0.11,
-        back - (outer ? entry : 0),
-        dye,
-        material,
-      )
-      if (outer) part(a, r.h + 1.19, z(entry), w, 2.38, 0.08, dye, material)
-    }
   }
-  if (s === -1) part(x + 0.8, ceiling, z((back + end) / 2), 0.21, 0.11, back - end, dye, material)
+  if (s === -1) {
+    // A single level ceiling spans the whole turn, meeting both slopes.
+    const turn = Math.max(landing + 2.45, r.h)
+    stairs.soffit(b, w, z(entry), r.h, z(end), turn)
+    stairs.soffit(x + spacing / 2, spacing + w, z(end), turn, z(back), turn)
+    stairs.soffit(x, w, z(end), turn, z(0), stairDrop + stairHeadroom)
+  }
   // Both flights meet the same height. Wrap one rail around the divider and
   // carry the other along the side walls and across the back of the landing.
   const mid = x + spacing / 2,

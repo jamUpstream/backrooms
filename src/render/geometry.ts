@@ -14,7 +14,7 @@ function slabs(room: Room) {
       result.push({ ...box, w: 2 * basinRadius, d: 2 * basinRadius })
       continue
     }
-    if (box.h || box.m === M.Diffuser || !room.cuts.length) {
+    if (box.h || box.soffitSlope !== undefined || box.m === M.Diffuser || !room.cuts.length) {
       result.push(box)
       continue
     }
@@ -368,6 +368,14 @@ export function meshRoom(room: Room, near: Room[]): Batch {
           }
           let tu = m === M.Diffuser ? i / nu : ny ? px : px * Z - pz * X
           let tv = m === M.Diffuser ? j / nv : ny ? pz : py + (b.stairSide === 1 ? 4.76 : 0)
+          if (b.soffitSlope) {
+            const slope = b.soffitSlope
+            const length = Math.hypot(1, slope)
+            py += rz * slope
+            normalY = -1 / length
+            normalZ = slope / length
+            tv = z + rz * length
+          }
           if (b.arch && ny < 0) {
             // Unwrap along the vault instead of flattening its ends onto XZ.
             if (w > d) tu = x + w * 0.5 * Math.asin(Math.max(-1, Math.min(1, (2 * rx) / w)))

@@ -10,6 +10,8 @@ import {
   ladderFoot,
   rungSpacing,
   rungDepth,
+  stairDrop,
+  stairHeadroom,
   type Link,
 } from './routes'
 import { M, type Room } from './types'
@@ -321,7 +323,7 @@ export function passage(r: Room, l: Link, material: M, color: number) {
     const lining = l.level === l.to ? material : M.Concrete
     const linerColor = l.level === l.to ? color : 0xabaa97
     const exposed = l.storey !== undefined && s === 1
-    const top = s === 1 ? (exposed ? 0.12 : h) : h + 2.38,
+    const top = s === 1 ? (exposed ? 0.12 : h) : Math.max(h, stairDrop * 2),
       base = s === 1 ? -2.38 : 0
     r.cuts.push({ x, z: z + s * 2.38, w: 2.35, d: 4.76, ceiling: s < 0 })
     for (const v of [-1, 1]) {
@@ -338,11 +340,15 @@ export function passage(r: Room, l: Link, material: M, color: number) {
       stairs.step(x, y, b, 2.35, -1, 0xbbbaab, j === 13 ? s : 0)
     }
     if (s < 0) {
-      part(x, top, z - 2.38, 2.35, 0.14, 4.76, steel)
-      part(x, h + 1.19, z - 4.7, 2.35, 2.38, 0.12, color, material)
+      // Meet the room flush at the last riser. Keep a short level mounting
+      // surface under the upper deck for the light above the flight.
+      const underside = stairDrop + stairHeadroom
+      stairs.soffit(x, 2.35, front, h, z - 0.56, underside)
+      stairs.soffit(x, 2.35, z - 0.56, underside, z, underside)
+      stairs.lamp(x, underside, z - 0.28, 0)
     }
     back(2.75, (top + base) / 2, top - base)
-    if (!exposed) stairs.lamp(x, s < 0 ? top - 0.07 : h, z + s * 2.4, 0)
+    if (s === 1 && !exposed) stairs.lamp(x, h, z + 2.4, 0)
     // Align both halves with the lower landing for texture mapping.
     for (let i = first; i < r.boxes.length; i++) r.boxes[i].stairSide = s === 1 ? 1 : -1
     return

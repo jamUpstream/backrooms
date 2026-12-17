@@ -149,7 +149,7 @@ fn illuminate(p:vec3f,n:vec3f,eye:vec3f,uvm:vec3f,dye:vec4f,bake:vec4f,dir:vec4f
  let along=fract(p.z/12.)*12.-6.;
  let weight=select(0.,1.-smoothstep(.32,4.65,abs(along)),steps);
  let own=select(light,other,remote);
- let blend=select(0.,weight,abs(gate.w)==1.&&span.y>1.25&&abs(p.z-gate.z)<5.&&abs(p.x-gate.x)<1.5);
+ let blend=select(0.,weight,abs(gate.w)==1.&&steps&&abs(p.z-gate.z)<5.&&abs(p.x-gate.x)<1.5);
  let lightColor=mix(own,(light+other)*.5,blend);
  let sky=mix(select(fog,haze,remote),vec3f(.003,.004,.006),hall);
  // Test the segment from the eye to each surface against the actual opening.

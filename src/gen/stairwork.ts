@@ -47,6 +47,24 @@ export function stairwork(r: Room) {
     part(x, 0.008, z - into * 0.036, w - 0.022, 0.004, 0.037, iron, M.Plastic)
   }
 
+  // Connect the actual ceiling heights at the two ends. Only the underside
+  // faces the stairwell. The surrounding liner and deck close the other sides.
+  function soffit(x: number, width: number, z0: number, y0: number, z1: number, y1: number) {
+    const sheet = part(
+      x,
+      (y0 + y1) / 2,
+      (z0 + z1) / 2,
+      width,
+      0,
+      Math.abs(z1 - z0),
+      0xaba99c,
+      M.Concrete,
+      false,
+      false,
+    )
+    sheet.soffitSlope = (y1 - y0) / (z1 - z0)
+  }
+
   function landing(x: number, y: number, z: number, w: number, d: number) {
     part(x, y, z, w, 0.204, d, 0xb6b4a9, M.Concrete).profile = 'stairLanding'
   }
@@ -148,5 +166,5 @@ export function stairwork(r: Room) {
         marker(x + (side * width) / 2, 0.33 - s * j * rise, front - s * j * run, side)
     }
   }
-  return { step, threshold, landing, support, marker, lamp, guard, straight }
+  return { step, threshold, soffit, landing, support, marker, lamp, guard, straight }
 }
