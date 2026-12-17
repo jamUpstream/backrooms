@@ -1,4 +1,5 @@
-﻿import { expect, it } from 'vitest'
+﻿import { Raycaster, Vector3 } from 'three/webgpu'
+import { expect, it } from 'vitest'
 import { room } from '../src/gen/room'
 import { locateExhibit } from '../src/gen/showcase'
 import { fixtures } from './fixtureMeshes'
@@ -111,6 +112,9 @@ it('puts the underwater developer views in open water outside tunnel and ladder 
       'poolTread',
       'poolGrate',
       'poolKeys',
+      'diveHood',
+      'diveFrame',
+      'airBell',
       'bathBottle',
       'soapCase',
     ] as const) {
@@ -122,6 +126,48 @@ it('puts the underwater developer views in open water outside tunnel and ladder 
       expect(p.diveY).toBeLessThan(c.top)
       expect(clearWater(c.w!, p.x, p.diveY, p.z)).toBe(true)
       expect(Math.hypot(c.dx, c.dz)).toBe(0)
+    }
+  }
+})
+
+it('fits the swim passage between the bed and canopy and keeps both swim paths clear', () => {
+  for (const floor of [-2, -1, 0, 1, 2]) {
+    const w = site(2417, 1, floor, true)
+    const r = room(2417, Math.floor(w.x / 12), Math.floor(w.z / 12), 1, floor)
+    const parts = fixtures(r)
+    const frames = parts('diveFrame'),
+      lamps = parts('guideLamp')
+    const [bell] = parts('airBell'),
+      [hood] = parts('diveHood')
+    const bed = -w.depth
+    expect(frames).toHaveLength(4)
+    expect(lamps).toHaveLength(10)
+    expect(hood.bounds.min.y).toBeCloseTo(bed + 2.12, 4)
+    expect(hood.bounds.max.y).toBeCloseTo(bed + 2.37, 4)
+    for (const frame of frames) {
+      expect(frame.bounds.min.y).toBeCloseTo(bed, 4)
+      expect(frame.bounds.max.y).toBeCloseTo(hood.bounds.min.y, 4)
+    }
+    expect(bell.bounds.max.y).toBeCloseTo(hood.bounds.min.y, 4)
+    expect(bell.bounds.min.y).toBeCloseTo(bed + 1.44, 4)
+    for (const lamp of lamps) {
+      expect(lamp.bounds.min.y).toBeCloseTo(bed, 4)
+      const { x, z } = lamp.mesh.position
+      expect(r.boxes.some((b) => b.power === 2.48 && Math.hypot(b.x - x, b.z - z) < 0.0001)).toBe(
+        true,
+      )
+    }
+    const meshes = [hood, bell, ...frames, ...lamps].map((p) => p.mesh)
+    for (const dx of [-0.5, 0, 0.5]) {
+      const swim = new Raycaster(
+        new Vector3(w.x + dx, bed + 1, w.z + 3.2),
+        new Vector3(0, 0, -1),
+        0,
+        6.4,
+      )
+      expect(swim.intersectObjects(meshes)).toHaveLength(0)
+      const rise = new Raycaster(new Vector3(w.x + dx, bed + 0.4, w.z), new Vector3(0, 1, 0))
+      expect(rise.intersectObjects(meshes)[0].point.y).toBeCloseTo(bed + 2.12, 4)
     }
   }
 })

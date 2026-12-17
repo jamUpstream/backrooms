@@ -54,6 +54,10 @@ import leftBoot from './models/WL-32.bin?url&inline'
 import rightBoot from './models/WR-32.bin?url&inline'
 import pail from './models/ZB-36.bin?url&inline'
 import poolSocket from './models/PF-15.bin?url&inline'
+import diveHood from './models/DT-58.bin?url&inline'
+import diveFrame from './models/DF-27.bin?url&inline'
+import airBell from './models/AB-20.bin?url&inline'
+import guideLamp from './models/DL-44.bin?url&inline'
 import poolTread from './models/PR-64.bin?url&inline'
 import poolLight from './models/PL-69.bin?url&inline'
 import poolGrate from './models/PG-10.bin?url&inline'
@@ -300,6 +304,10 @@ export const furnishings = {
   liftRail: template(liftRail, 1.93, 0.11, 0.131, 0),
   // Socket and tread origins sit on the tubing axes. Light depth starts at the wall.
   poolSocket: template(poolSocket, 0.154, 0.154, 0.026, 0),
+  diveHood: template(diveHood, 2.72, 0.25, 5.8),
+  diveFrame: template(diveFrame, 2.804, 2.12, 0.286),
+  airBell: template(airBell, 2, 0.68, 2),
+  guideLamp: template(guideLamp, 0.156, 0.082, 0.462),
   poolTread: template(poolTread, 0.708, 0.052, 0.078, 0),
   poolLight: template(poolLight, 0.69, 0.32, 0.153, 0),
   poolGrate: template(poolGrate, 1, 0.08, 1),

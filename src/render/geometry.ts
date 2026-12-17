@@ -431,7 +431,11 @@ export function meshRoom(room: Room, near: Room[]): Batch {
     for (const t of [-1, 1]) {
       face(t, 0, 0, 0, 1, 0, w, h, d)
       face(0, 0, -t, 0, 1, 0, d, h, w)
-      if ((t === -1 && y - h / 2 > 0.02) || (t === 1 && y + h / 2 < room.h - 0.02))
+      // A diver can see the underside of a lamp below the room's floor datum.
+      if (
+        (t === -1 && (y - h / 2 > 0.02 || (m === M.Diffuser && y < 0))) ||
+        (t === 1 && y + h / 2 < room.h - 0.02)
+      )
         face(1, 0, 0, 0, 0, -t, w, d, h)
     }
   }

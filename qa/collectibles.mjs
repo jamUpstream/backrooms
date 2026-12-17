@@ -91,6 +91,7 @@ try {
     doors: ['door', 'doorHandle', 'blindDoor', 'doorHinge', 'passageDoor'],
     stockroom: ['truck', 'truckWheel', 'market', 'shelving', 'priceRail'],
     elevator: ['elevator', 'callButton', 'cabin', 'destinationPanel'],
+    diveway: ['diveHood', 'diveFrame', 'airBell'],
     pools: [
       'deckRail',
       'poolTread',

@@ -48,6 +48,9 @@ export const exhibits = {
   bathBottle: ['Lost bottle', 1],
   soapCase: ['Soap case', 1],
   poolKeys: ['Dropped keys', 1],
+  diveHood: ['Swim passage', 1],
+  diveFrame: ['Tunnel entrance', 1],
+  airBell: ['Air pocket', 1],
   cubicle: ['Cubicle desk', 2],
   typing: ['Typing desk', 7],
   telephone: ['Desk phone', 0],
@@ -237,6 +240,17 @@ function view(
       if (panel)
         return face(panel.x, panel.z, outside ? -0.23 : -0.4, outside ? 0.87 : 1.03, panel.y)
       return
+    }
+    case 'diveHood':
+    case 'diveFrame':
+    case 'airBell': {
+      const hood = r.boxes.find((b) => b.profile === 'diveHood')
+      if (!hood) return
+      const bed = hood.y - hood.h / 2 - 2.12
+      if (key === 'airBell') return { ...at(6.19, 7.65, 0.11, 0.65), diveY: bed + 0.78 }
+      if (key === 'diveFrame')
+        return { ...at(5.68, 1.68, -Math.PI + 0.09, -0.04), diveY: bed + 1.04 }
+      return { ...at(9.45, 10.01, 0.67, -0.53), diveY: bed + 4.74 }
     }
     case 'deckRail': {
       // Stand on the shallow ledge beside the ladder.
@@ -560,6 +574,8 @@ export function locateExhibit(
           // Still water keeps the camera clear of the current during a close-up.
           const basin = well(seed, level, storey, i, j)
           if (!basin || basin.code & 2) continue
+          if ((key === 'diveHood' || key === 'diveFrame' || key === 'airBell') && !basin.tube)
+            continue
         }
         if (isOddity) {
           const n = oddityRoll(seed, level, i, j)

@@ -454,6 +454,19 @@ npm run build
 node qa/collectibles.mjs pools --pools
 ```
 
+### Submerged swim passage
+
+In **Dev > Rooms & props**, choose **Swim passage** to see the curved canopy from above, **Tunnel entrance** to swim between the rows of floor lights, or **Air pocket** to look up into the open bell. These previews use a still basin with normal oxygen rules. The new supports follow the original dive route. The lamp lenses are easier to see underwater and cast the same light as before.
+
+The first command writes `output/models/Diveway.blend` and `output/models/Diveway.png`. The second builds the four shared meshes. The browser check captures all three views with the flashlight off and on.
+
+```sh
+blender --background --factory-startup --python-exit-code 1 --python scripts/models/diveway.py
+blender --background --factory-startup --python-exit-code 1 --python scripts/models/diveway.py -- game
+npm run build
+node qa/collectibles.mjs diveway --diveway
+```
+
 ### Passenger elevator
 
 Open **Dev > Rooms & props** for **Elevator doors**, **Call button**, **Elevator cabin** and **Destination panel**. To ride, choose **Dev > Passages > Elevator**, face the closed doors and press **Space**. Wait for the doors to part, walk inside and press **Space** again. The outside readout shows the current level number and the inside one shows the destination. Each shaft still serves its seeded pair of landings.

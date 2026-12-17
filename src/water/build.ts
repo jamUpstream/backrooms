@@ -233,18 +233,23 @@ export function excavate(r: Room, w: Well) {
   }
   if (w.tube) {
     const y = bed + 2.12
-    tile(6, y + 0.125, 6, 2.72, 0.25, 5.8, 0x405659)
+    // Shared meshes use the same bed, support stations and pocket opening
+    // as the water controller. The luminous surfaces stay in the room pass.
+    part(6, y + 0.125, 6, 2.72, 0.25, 5.8, 0x405659).profile = 'diveHood'
+    for (const z of [3.26, 4.9, 7.1, 8.74])
+      part(6, bed + 1.06, z, 2.804, 2.12, 0.286, 0x34474a).profile = 'diveFrame'
+    part(6, y - 0.34, 6, 2, 0.68, 2, 0x34474a).profile = 'airBell'
+    // Raise only the visible lens luminance. Keep the same amount of
+    // light cast on the pool and the same darkness for creature detection.
     for (const sign of [-1, 1]) {
-      for (const z of [3.26, 4.9, 7.1, 8.74]) {
-        tile(6 + 1.3 * sign, bed + 1.06, z, 0.12, 2.12, 0.2, 0x34474a)
+      for (let k = 0; k < 5; k++) {
+        const z = 3.56 + k * 1.18
+        part(6 + sign, bed + 0.041, z, 0.156, 0.082, 0.462, 0x405659).profile = 'guideLamp'
+        glow(6 + sign, bed + 0.048, z, 0.102, 0.05, 0.4, 0.63, 0x4ef6d9).power = 2.48
       }
-      for (let k = 0; k < 5; k++)
-        glow(6 + sign, bed + 0.048, 3.56 + k * 1.18, 0.102, 0.05, 0.4, 0.63, 0x4ef6d9)
-      tile(6 + 0.935 * sign, y - 0.318, 6, 0.12, 0.636, 2, 0x34474a)
-      tile(6, y - 0.318, 6 + 0.94 * sign, 1.78, 0.636, 0.12, 0x34474a)
     }
     tile(6, y - 0.68, 6, 1.77, 0, 1.77, 0x95c7c4, M.Glazing)
-    glow(6, y - 0.042, 6, 0.63, 0.038, 0.19, 0.72, 0xffde8a)
+    glow(6, y - 0.042, 6, 0.63, 0.038, 0.19, 0.72, 0xffde8a).power = 1.92
     glow(6, bed + 0.95, 1.236, 1.96, 0.14, 0.042, 1.36, 0x73ffda)
   }
 }

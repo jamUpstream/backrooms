@@ -182,6 +182,10 @@ export const furnishingNames = [
   'wringer',
   'wetSign',
   'pedalBin',
+  'diveHood',
+  'diveFrame',
+  'airBell',
+  'guideLamp',
 ] as const
 export const propNames = [
   'slide',
