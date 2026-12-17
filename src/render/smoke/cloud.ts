@@ -1,4 +1,5 @@
 import * as T from 'three/webgpu'
+import { apparition, vigil } from '../glitch/faces'
 import { random } from '../../gen/types'
 import { envelope, type JumpscareManager } from '../../jumpscares/manager'
 import type { Appearance } from '../../entities/peekers/family'
@@ -92,6 +93,16 @@ function grin(g: CanvasRenderingContext2D, seed: number, t: number, glow: number
     g.fill()
     g.restore()
   }
+  // Offset the bites in the two rows, exposing a widening black crescent.
+  const gap = 1.8 + glow * 4 + 1.1 * Math.sin(2.3 * t)
+  g.fillStyle = '#080605'
+  g.beginPath()
+  for (const side of [-1, 1])
+    for (let i = -42; i <= 42; i++) {
+      const x = (side * i) / 42
+      g.lineTo(x * 62, arch(x) + side * (gap + (i % 2 ? -2 : 2 + r() * 3)) * (1 - x * x))
+    }
+  g.fill()
   g.lineWidth = 1.3
   g.strokeStyle = 'rgba(59,43,32,.73)'
   g.beginPath()
@@ -121,7 +132,7 @@ function grin(g: CanvasRenderingContext2D, seed: number, t: number, glow: number
     g.shadowBlur = 0
     g.fillStyle = '#16150f'
     g.beginPath()
-    g.ellipse(-side, 1, 2.3, 5, 0, 0, Math.PI * 2)
+    g.ellipse(-side, 1, 3.4, 6.8, side * 0.18, 0, Math.PI * 2)
     g.fill()
     g.fillStyle = '#fffef2'
     g.beginPath()
@@ -134,6 +145,7 @@ function grin(g: CanvasRenderingContext2D, seed: number, t: number, glow: number
 export class Cloud {
   readonly group = new T.Group()
   private mist: T.Sprite[] = []
+  private teeth?: ReturnType<typeof apparition>
   private face: T.Sprite
   private frame = -1
   private image = document.createElement('canvas')
@@ -154,6 +166,11 @@ export class Cloud {
     this.face = new T.Sprite(new T.SpriteMaterial({ map, depthWrite: false }))
     this.face.renderOrder = 4
     this.group.add(this.face)
+    if (!low) {
+      this.teeth = apparition(vigil.smiler)
+      this.teeth.renderOrder = 5
+      this.group.add(this.teeth)
+    }
   }
   draw(camera: T.Camera, motion: boolean) {
     const e = this.e,
@@ -170,21 +187,48 @@ export class Cloud {
       p.scale.setScalar(1.72 + 0.226 * Math.sin(f))
       p.material.opacity = e.reveal * (this.low ? 1 : 0.69)
     })
-    const frame = Math.floor(t * 12)
+    const hunter = e.species === 'hunter',
+      follower = e.species === 'follower'
+    const width = hunter ? 1.17 : follower ? 0.89 : 1
+    const tilt = (follower ? -0.26 : hunter ? 0.09 : 0) + 0.076 * Math.sin(a * 0.71)
+    const frame = this.teeth ? 0 : Math.floor(t * 12)
     if (this.frame !== frame) {
       const g = this.image.getContext('2d')!
       g.setTransform(1, 0, 0, 1, 96, 96)
       g.clearRect(-96, -96, 192, 192)
+      if (this.teeth) g.filter = 'blur(10px)'
       grin(g, e.seed, a, e.glow)
+      g.filter = 'none'
       this.face.material.map!.needsUpdate = true
       this.frame = frame
     }
-    this.face.scale.setScalar(0.754)
+    this.face.scale.set(0.754 * width, 0.754, 1)
+    this.face.material.rotation = tilt
     this.face.position.set(0.034 * Math.sin(a), 0, 0.116)
     this.face.material.opacity = e.reveal * (0.79 + 0.21 * e.glow)
+    if (this.teeth) {
+      const m = this.teeth
+      m.position.set(this.face.position.x, 0, -0.096)
+      m.rotation.set(0.033 * Math.cos(a), 0.086 * Math.sin(a * 1.37), tilt)
+      m.scale.set((3.05 + 0.14 * Math.sin(a)) * width, follower ? 3.6 : 3.15, -2.38)
+      m.material.opacity = this.face.material.opacity
+      m.material.color.setScalar(1.35 + 0.66 * e.glow)
+      this.face.material.opacity *= 0.37
+      const pos = m.geometry.getAttribute('position'),
+        bind = vigil.smiler.p
+      const open = 0.14 * Math.sin(a * 1.68) + (hunter ? 0.43 * e.glow : 0)
+      for (let i = 0; i < bind.count; i++) {
+        const y = bind.getY(i),
+          x = bind.getX(i)
+        pos.setY(i, y + open * Math.min(0, y + 0.019) + x * 0.08 * Math.sin(a))
+      }
+      pos.needsUpdate = true
+    }
   }
   dispose() {
     this.group.removeFromParent()
+    this.teeth?.geometry.dispose()
+    this.teeth?.material.dispose()
     this.mist[0].material.map!.dispose()
     this.face.material.map!.dispose()
     for (const p of [...this.mist, this.face]) p.material.dispose()

@@ -733,9 +733,9 @@ async function init() {
     jump = {
       level: l,
       x: e?.x ?? w.x,
-      z: e ? w.z + 4.18 : w.z + 3.31,
+      z: e ? w.z + (fish === 'undertow' ? 2.24 : 3.29) : w.z + 3.31,
       yaw: 0,
-      pitch: e ? -0.07 : -0.45,
+      pitch: fish === 'undertow' ? -0.28 : e ? -0.07 : -0.45,
     }
     if (e && fish === 'drift') {
       jump.x = w.x - 0.6
@@ -826,6 +826,12 @@ async function init() {
   const climbTest = el('climbTest') as HTMLInputElement
   const pairTest = el('pairTest') as HTMLInputElement
   const describeTest = () => {
+    const closeUp = testRange.querySelector<HTMLOptionElement>('option[value="3"]')!
+    closeUp.disabled =
+      !testHold.checked ||
+      testKind.value === 'crawler' ||
+      (testKind.value === 'listener' && (climbTest.checked || pairTest.checked))
+    if (closeUp.disabled && testRange.value === '3') testRange.value = '5'
     el('listenerOptions').hidden = testKind.value !== 'listener'
     const k = testKind.value
     el('spindleOptions').hidden = k !== 'spindle'
@@ -2283,7 +2289,7 @@ async function init() {
           const well = world.water.at(player.x, player.z)
           if (well) {
             tide.preview(previewFish, well)
-            swim.y = tide.list[0].y + (previewFish === 'undertow' ? 0.9 : 0.24)
+            swim.y = tide.list[0].y + (previewFish === 'undertow' ? 1.47 : 0.24)
             swim.active = swim.diving = true
           }
           previewFish = undefined

@@ -178,7 +178,7 @@ export class Tide {
         if (e.lock > 3.4) return e
       } else {
         if (e.preview) {
-          e.yaw = 0.72 + 0.32 * Math.sin(t * 0.4)
+          e.yaw = 0.48 * Math.sin(t * 0.65)
           continue
         }
         const beam = p.torch && toward(p, e) > 0.89

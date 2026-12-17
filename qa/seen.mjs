@@ -112,6 +112,11 @@ window.seen={
  detail(){
    const e=pinned, k=e.species
    const a=e.site
+   if(['leaning','stretch','static','skipper'].includes(k)){
+     const c=point(a,a.yaw,2.75)
+     Object.assign(player,c,{yaw:heading(c,a),pitch:Math.atan2(a.y+1.48-1.68-floor(field(),c),2.75)})
+     return
+   }
    if(k==='under'){
      const c=local(a,a.yaw,0,-1.56)
      Object.assign(player,c,{yaw:heading(c,a),pitch:-.55})
@@ -200,7 +205,8 @@ const server = await preview({ build: { outDir }, preview: { host: '127.0.0.1', 
 const browser = await chromium.launch({ channel: 'chrome' })
 const errors = [],
   report = []
-const portraits = process.argv.includes('--portraits')
+const vigil = process.argv.includes('--vigil')
+const portraits = vigil || process.argv.includes('--portraits')
 const bench = process.argv[2]?.startsWith('bench')
 const smoke = process.argv[2]?.startsWith('smoke')
 const kinds = [
@@ -271,7 +277,7 @@ try {
         await contact('stretch')
         continue
       }
-      for (const k of portraits
+      for (const k of vigil ? ['leaning','stretch','static','skipper'] : portraits
         ? ['peeker', 'gripper', 'under']
         : bench
           ? []

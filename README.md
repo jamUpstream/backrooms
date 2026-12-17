@@ -157,6 +157,25 @@ The first command writes the studio study to `output/models/Haunts.blend` and `H
 
 See [the encounter review](ENTITY_LOG_2.md) for reproducible browser runs, hardware and known limits.
 
+## Creature models and close-ups
+
+[See the in-game lineup](docs/screenshots/vigil.jpg). To inspect a model, start seed 2417, press the backtick key, enter `i am here` and open **Test an encounter**. Enable **Hold in place**, select **3 m (held close-up)** under **Distance** and click **Spawn ahead**. The game tries a more distant spot if the near one is obstructed. Standing Room turns toward the camera for this pose. The Ceiling Crawler needs a working lamp. Paired and climbing Listener tests use the usual distances. Water previews have their own viewpoints in the Deep End.
+
+The 22 meshes in `scripts/models/vigil.py` fit the existing animated bodies. The Watcher's jaw and raised ribs freeze with its stride. The Listener's ear folds follow it onto walls. The visitors have different facial seams and collapsed collars. The Heavy has an off-centre jaw and raised shoulder. Bacteria carries a nest of fine jointed wires on the floor and ceiling. The four distant walkers keep their individual profiles when glitches are disabled. The Drifter has a cage around its light and the Crawler casts a many-legged shadow.
+
+The three Smilers share a mesh with different mouth widths and head angles. Very Low, Ultra Low and the screen-filling scare use a related canvas drawing. The four aquatic meshes follow their own joints in one extra draw call. The Echo stays sound-only. The Duplicate still uses its source prop, and the Missing Patch remains a surface defect. Natural spawn distances, encounter rules and saved runs are unchanged.
+
+```powershell
+blender --background --factory-startup --python-exit-code 1 --python scripts/models/vigil.py
+blender --background --factory-startup --python-exit-code 1 --python scripts/models/vigil.py -- game
+npm run build
+node qa/vigil.mjs
+node qa/seen.mjs vigil --vigil
+node qa/vigil-sheet.mjs
+```
+
+The studio command writes `output/models/Vigil.blend` and `Vigil.png`. It shows the individual parts before the game attaches them to the bodies. The game command regenerates the 22 indexed meshes. The Chrome scripts capture held poses and assemble the lineup. Use `node qa/vigil.mjs --live watcher heavy` for a production check.
+
 ## Controls
 
 | Action | Default input |

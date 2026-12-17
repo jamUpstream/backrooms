@@ -46,6 +46,8 @@ export function spawnTest(
   )
   const form = kind === 'listener' && size !== 1 ? listenerForm(seed, size) : standard(kind, seed)
   const others = system.list.filter((o) => !o.test)
+  const closeUp = hold && range === 3 && !pair && !climb && kind !== 'crawler'
+  const minRange = closeUp ? 3 : 5
   const candidates: Point[] = []
   if (kind === 'crawler') {
     for (const tile of space.tiles.values())
@@ -59,7 +61,7 @@ export function spawnTest(
   } else {
     for (let i = 0; i <= 22; i++) {
       const d = range + (i % 2 ? 1 : -1) * Math.ceil(i / 2)
-      if (d < 5 || d > 16) continue
+      if (d < minRange || d > 16) continue
       for (const off of [0, 0.065, -0.065, 0.14, -0.14, 0.24, -0.24, 0.32, -0.32])
         candidates.push(point(from, from.yaw + off, d))
     }
@@ -68,7 +70,7 @@ export function spawnTest(
     const d = distance(from, q)
     const eye = kind === 'listener' ? 0.38 : kind === 'sitter' ? 0.95 : 1.35
     return !(
-      d < 4.99 ||
+      d < minRange - 0.01 ||
       d > 16.01 ||
       !nav.clear(q, q, form.radius, 0, form.height) ||
       Math.abs(nav.ground(q)) > 0.51 ||
@@ -110,7 +112,7 @@ export function spawnTest(
       if (hold) run.progress = run.length / 2
     }
     if (!climb) attach(nav, e)
-    if (kind === 'standing') e.yaw += Math.PI
+    if (kind === 'standing' && !closeUp) e.yaw += Math.PI
     if (!hold && (kind === 'passerby' || kind === 'crawler' || kind === 'drifter')) {
       const cross = heading(from, q) + Math.PI / 2
       const dest = [cross, cross - Math.PI, cross + 1.3, cross - 4.44]

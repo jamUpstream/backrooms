@@ -1,5 +1,6 @@
 import { surfacePoint } from '../ai/climb'
 import * as T from 'three/webgpu'
+import { apparition, vigil } from './glitch/faces'
 import { Body, pad, seatedFoot, visitorStride } from './bodies'
 import type { Encounters, Entity } from '../entities/encounters'
 import { distance, type Point } from '../ai/navigation'
@@ -19,6 +20,7 @@ export function falloff() {
 }
 class Figure {
   body?: Body
+  private shape?: ReturnType<typeof apparition>
   planes: T.Mesh<T.PlaneGeometry, T.MeshBasicMaterial>[] = []
   group = new T.Group()
   constructor(
@@ -30,6 +32,10 @@ class Figure {
     const shine = e.kind === 'drifter',
       above = e.kind === 'crawler'
     if (!shine && !above) this.body = new Body(e, this.group, view.mats[1])
+    else {
+      this.shape = apparition(above ? vigil.crawler : vigil.drifter)
+      this.group.add(this.shape)
+    }
     const n = above
       ? 7
       : shine
@@ -64,6 +70,34 @@ class Figure {
     if (!tile || !this.group.visible) return
     this.body?.update(nav, p)
     const y = nav.ground(e)
+    const height = 1.24 + 0.164 * Math.sin(e.age * 1.68 + (e.seed % 5))
+    if (this.shape) {
+      const m = this.shape
+      m.material.opacity = Math.min(1, (55 - d) / 16) * e.alpha
+      if (e.kind === 'crawler') {
+        // Flex only the outside of the silhouette, keeping the abdomen pinned to the ceiling.
+        const source = vigil.crawler.p,
+          pos = m.geometry.getAttribute('position')
+        for (let j = 0; j < source.count; j++) {
+          const x = source.getX(j),
+            z = source.getZ(j)
+          const f = Math.max(0, Math.abs(x) - 0.035)
+          pos.setZ(j, z + f * 0.42 * Math.sin(e.age * 4 + z * 41 + Math.sign(x)))
+        }
+        pos.needsUpdate = true
+        m.position.set(e.x, tile.h - 0.094, e.z)
+        m.scale.set(4.6, 0.23, 5.1)
+        m.material.opacity *= 0.79
+      } else {
+        m.position.set(e.x, height, e.z)
+        m.rotation.set(
+          0.14 * Math.sin(e.age * 1.6),
+          e.age * 0.36,
+          0.18 * Math.sin(e.age + (e.seed % 19)),
+        )
+        m.scale.set(1.85, 2.28, 1.85)
+      }
+    }
     for (const [i, g] of this.planes.entries()) {
       g.material.opacity = Math.min(1, (55 - d) / 16) * e.alpha
       if (e.drop) {
@@ -98,12 +132,11 @@ class Figure {
         g.scale.set(i ? 0.14 : 0.72, i ? 0.84 : 1.23, 1)
         g.material.opacity *= i ? 0.65 : 0.94
       } else if (e.kind === 'drifter') {
-        const height = 1.24 + 0.164 * Math.sin(e.age * 1.68 + (e.seed % 5))
         g.position.set(e.x, i === 2 ? y + 0.026 : height, e.z)
         if (i === 2) g.rotation.set(-Math.PI / 2, 0, 0)
         else g.quaternion.copy(view.camera.quaternion)
-        g.scale.setScalar([0.128, 1.51, 1.73][i])
-        g.material.opacity *= [2.6, 0.117, 0.075][i] * (0.86 + 0.14 * Math.sin(3 * e.age))
+        g.scale.setScalar([0.215, 1.51, 1.73][i])
+        g.material.opacity *= [0.62, 0.117, 0.075][i] * (0.86 + 0.14 * Math.sin(3 * e.age))
       } else if (e.kind === 'sitter' && i) {
         const s = i % 2 ? -1 : 1,
           shoe = i <= 2
@@ -158,6 +191,8 @@ class Figure {
   }
   dispose() {
     this.body?.dispose()
+    this.shape?.geometry.dispose()
+    this.shape?.material.dispose()
     for (const g of this.planes) {
       g.geometry.dispose()
       g.material.dispose()

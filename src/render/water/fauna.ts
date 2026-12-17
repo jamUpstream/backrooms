@@ -1,4 +1,6 @@
 import * as T from 'three/webgpu'
+import { vigil } from '../glitch/faces'
+import { species, type XYZ } from '../../entities/water/tide'
 import { skeleton } from '../../entities/water/rig'
 import type { Aquatic } from '../../entities/water/tide'
 // Closed, rounded ends on a shared dynamic surface. Allow five complete colonies.
@@ -10,7 +12,16 @@ const turns = Array.from({ length: sides }, (_, m) => {
   const h = (m * 2 * Math.PI) / sides
   return { c: Math.cos(h), s: Math.sin(h), ridge: Math.cos(6 * h) }
 })
+const maxHeads = 5
+const headVertices = maxHeads * Math.max(...species.map((k) => vigil[k].p.count))
+const headIndices = maxHeads * Math.max(...species.map((k) => vigil[k].indices.length))
 export class Fauna {
+  private heads = new T.BufferGeometry()
+  private points = new T.BufferAttribute(new Float32Array(headVertices * 3), 3)
+  private paint = new T.BufferAttribute(new Float32Array(headVertices * 3), 3)
+  private triangles = new T.BufferAttribute(new Uint16Array(headIndices), 1)
+  private vertex = 0
+  private index = 0
   private geo = new T.BufferGeometry()
   private positions = new T.BufferAttribute(new Float32Array(capacity * sides * rings * 3), 3)
   private colors = new T.BufferAttribute(new Float32Array(capacity * sides * rings * 3), 3)
@@ -43,15 +54,74 @@ export class Fauna {
     this.geo.setAttribute('color', this.colors.setUsage(T.DynamicDrawUsage))
     this.geo.setDrawRange(0, 0)
     this.mesh.frustumCulled = false
+    this.heads.setAttribute('position', this.points.setUsage(T.DynamicDrawUsage))
+    this.heads.setAttribute('color', this.paint.setUsage(T.DynamicDrawUsage))
+    this.heads.setIndex(this.triangles.setUsage(T.DynamicDrawUsage))
+    this.heads.setDrawRange(0, 0)
+    const detail = new T.Mesh(this.heads, this.mesh.material)
+    detail.frustumCulled = false
+    this.mesh.add(detail)
+    this.geo.addEventListener('dispose', () => this.heads.dispose())
+  }
+  private attach(e: Aquatic, origin: XYZ, c: number, s: number, distance: number) {
+    const k = e.kind,
+      cast = vigil[k],
+      sink = k === 'undertow',
+      lurk = k === 'lurker'
+    const r = (sink ? 0.268 : lurk ? 0.61 : k === 'swimmer' ? 0.166 : 0.171) * e.scale
+    const phase = e.age * (e.state === 'chase' ? 5 : 1.36)
+    const wave = Math.sin(phase)
+    const haze = 1 - Math.exp(-0.073 * distance)
+    for (const id of cast.indices) this.triangles.array[this.index++] = id + this.vertex
+    for (let i = 0; i < cast.p.count; i++) {
+      const x = cast.p.getX(i) * 10,
+        y = cast.p.getY(i) * 10,
+        z = cast.p.getZ(i) * 10
+      const fan = Math.max(0, Math.abs(x) - 0.81)
+      const breath = 1 + 0.09 * wave * Math.max(0, -y)
+      // The colony opens vertically over the drain. Swimmers look along local +Z.
+      const u = origin.x - x * r * (sink ? breath : 1)
+      const v = origin.y + r * (sink ? 1.43 - z : y * breath + fan * wave * 0.21)
+      const w = origin.z + r * (sink ? -y * breath : 0.32 - z - fan * wave * 0.13)
+      this.points.setXYZ(
+        this.vertex,
+        e.x + c * u + s * w,
+        e.y + v * (lurk ? 0.58 : 1),
+        e.z + c * w - s * u,
+      )
+      const normal = sink ? -cast.n.getZ(i) : cast.n.getY(i)
+      const gain =
+        cast.finish.getX(i) > 0
+          ? lurk
+            ? 0.21
+            : 0.49
+          : (lurk ? 0.13 : k === 'swimmer' ? 0.2 : 0.28) *
+            Math.max(0.17, 0.61 + 0.36 * normal - 0.15 * cast.n.getX(i))
+      this.tint
+        .setRGB(cast.paint.getX(i) ** 2, cast.paint.getY(i) ** 2, cast.paint.getZ(i) ** 2)
+        .multiplyScalar(gain)
+        .lerp(fog, haze)
+      this.paint.setXYZ(this.vertex++, this.tint.r, this.tint.g, this.tint.b)
+    }
   }
   draw(list: Aquatic[], x: number, y: number, z: number) {
-    let count = 0
+    this.index = this.vertex = 0
+    let count = 0,
+      visible = 0
     for (const e of list) {
       const distance = Math.hypot(e.x - x, e.z - z, e.y - y)
       if (distance > 23) continue
+      if (visible++ === maxHeads) break
       const c = Math.cos(e.yaw),
         s = Math.sin(e.yaw)
       const joints = skeleton(e)
+      this.attach(
+        e,
+        joints[e.kind === 'swimmer' ? 3 : e.kind === 'drift' ? 2 : e.kind === 'lurker' ? 1 : 0],
+        c,
+        s,
+        distance,
+      )
       for (let i = 1; i < joints.length; i++) {
         const b = joints[i],
           a = joints[b.parent],
@@ -138,6 +208,13 @@ export class Fauna {
         }
       }
     }
+    this.heads.setDrawRange(0, this.index)
+    if (this.vertex)
+      for (const a of [this.points, this.paint, this.triangles]) {
+        a.clearUpdateRanges()
+        a.addUpdateRange(0, a === this.triangles ? this.index : this.vertex * 3)
+        a.needsUpdate = true
+      }
     this.mesh.visible = count > 0
     this.geo.setDrawRange(0, (count * (rings - 1) * 6) / rings)
     if (count)
