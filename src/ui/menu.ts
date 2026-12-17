@@ -102,13 +102,12 @@ export class Menu {
   ) {
     const quality = input('quality'),
       automatic = input('adaptive')
-    try {
-      const choice = labels.findIndex((v) => v === localStorage.getItem('backrooms.quality'))
-      if (choice >= 0) {
-        automatic.checked = false
-        quality.value = labels[choice]
-      }
-    } catch {}
+    quality.value = labels[view.quality]
+    automatic.checked = view.adaptive
+    if (document.documentElement.classList.contains('mobile')) {
+      input('turnDelay').value = '0'
+      input('depthEnabled').checked = input('motionBlur').checked = false
+    }
     const filter = el('filter') as HTMLSelectElement,
       strength = input('mix')
     try {
@@ -157,6 +156,7 @@ export class Menu {
       if (automatic.checked && labels.findIndex((v) => v === quality.value) >= 4)
         quality.value = 'Low'
       try {
+        localStorage.setItem('backrooms.adaptive', String(automatic.checked))
         if (automatic.checked) localStorage.removeItem('backrooms.quality')
         else localStorage.setItem('backrooms.quality', quality.value)
       } catch {}

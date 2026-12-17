@@ -1,4 +1,11 @@
 export const labels = ['Low', 'Medium', 'High', 'Ultra', 'Very Low', 'Ultra Low'] as const
+export function startupQuality(mobile: boolean, saved: string | null, adaptive: boolean) {
+  const index = labels.findIndex((label) => label === saved)
+  return {
+    tier: index >= 0 ? index : mobile && !adaptive ? 4 : 0,
+    adaptive: index < 0 && adaptive,
+  }
+}
 export type Profile = {
   ms: number
   width: number

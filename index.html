@@ -246,15 +246,15 @@
               >Quality<select id="quality">
                 <option>Ultra</option>
                 <option>High</option>
-                <option selected>Medium</option>
-                <option>Low</option>
+                <option>Medium</option>
+                <option selected>Low</option>
                 <optgroup label="Retro">
                   <option>Very Low</option>
                   <option>Ultra Low</option>
                 </optgroup>
               </select></label
             >
-            <label>Adaptive quality<input type="checkbox" checked id="adaptive" /></label>
+            <label>Adaptive quality<input type="checkbox" id="adaptive" /></label>
             <label
               >Frame limit<select id="frameLimit">
                 <option value="0">Uncapped</option>
@@ -402,7 +402,7 @@
         <section id="aid" hidden>
           <div class="settings-block">
             <h2>Comfort</h2>
-            <label id="touchSpeed" hidden>Swipe sensitivity<input id="swipeGain" type="range" min="40" max="200" step="5" value="100" /><output></output></label>
+            <label id="touchSpeed" hidden>Swipe sensitivity<input id="swipeGain" type="range" min="40" max="400" step="5" value="150" /><output></output></label>
             <label>Reduce glitch and flashing<input id="reduceGlitch" type="checkbox" /></label>
             <p>Softens tearing and steadies lights. You still hear the warning before a skip.</p>
             <label>Reduce flicker<input type="checkbox" id="steady" /></label>
@@ -415,7 +415,8 @@
               Sticks to move and look. Hold LT to run, RT to look back, B to crouch. A hides, rides
               lifts or skips, X takes items, Y switches the flashlight. Bumpers lean. D-pad up opens
               the bag, left and right use supplies, down toggles photo mode. Start opens settings.
-              Use D-pad and A to adjust, B to close.
+              Use D-pad and A to adjust, B to close. On mobile, press a gamepad button after starting.
+              Hold View or Select for the objective. Touch the screen to restore the touch controls.
             </p>
             <h2>Inventory</h2>
             <p>

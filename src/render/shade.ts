@@ -201,7 +201,7 @@ fn illuminate(p:vec3f,n:vec3f,eye:vec3f,uvm:vec3f,dye:vec4f,bake:vec4f,dir:vec4f
  let h=projection*vec4f(p,1.);
  let texel=h.xy/h.w*vec2f(.5,-.5)+.5;
  if(h.w>.07&&all(abs(texel-.5)<vec2f(.496))){
- let xy=vec2i(texel*768.);
+ let xy=vec2i(texel*vec2f(textureDimensions(shadow,0)));
  let bias=.00019+.00047*(1.-abs(dot(n,V)))+.00032/max(.1,dist);
  for(var i=-1;i<=1;i++){
  for(var j=-1;j<=1;j++){

@@ -31,7 +31,7 @@ export function mobileScreen() {
   get('photoGuide').textContent = 'Move with the stick and arrows. Tap the shutter to save a still.'
   get('pickup').textContent = 'Tap the flashlight to switch it on'
   try {
-    gain.value = localStorage.getItem('backrooms.swipe') || '100'
+    gain.value = localStorage.getItem('backrooms.swipe') || gain.defaultValue
   } catch {}
   gain.onchange = () => {
     try {
@@ -73,7 +73,11 @@ export function mobileScreen() {
 
 type Mode = 'play' | 'photo' | 'skip' | 'off'
 type Contact = { x: number; y: number; key: string; node: HTMLElement }
-export function touchControls(p: Player, screen: NonNullable<ReturnType<typeof mobileScreen>>) {
+export function touchControls(
+  p: Player,
+  screen: NonNullable<ReturnType<typeof mobileScreen>>,
+  pause: () => void,
+) {
   const hud = get('touchHud'),
     field = get('touchField'),
     stick = get('stick')
@@ -126,12 +130,33 @@ export function touchControls(p: Player, screen: NonNullable<ReturnType<typeof m
     p.mouseLook(dx * scale, dy * scale)
   }
   const gain = screen.gain
+  // Activate on the completed tap. Opening on pointerdown can put the
+  // menu's close button underneath the browser's subsequent click.
+  const panel = get('panel')
+  const pauseButton = button('Escape')
+  function openPause(event: Event) {
+    event.stopPropagation()
+    if (
+      panel.hidden &&
+      (mode === 'play' || mode === 'photo') &&
+      !document.querySelector('dialog[open]')
+    ) {
+      reset()
+      pause()
+    }
+  }
+  pauseButton.onclick = openPause
+  // A second finger may not generate a compatibility click.
+  pauseButton.onpointerup = (e) => {
+    if (!e.isPrimary && pauseButton.contains(document.elementFromPoint(e.clientX, e.clientY)))
+      openPause(e)
+  }
   hud.oncontextmenu = (e) => e.preventDefault()
   hud.onpointerdown = (e) => {
     if (document.querySelector('dialog[open]') || !get('panel').hidden) return
     if (mode === 'off' || screen.gate.open || e.button !== 0) return
     const node = (e.target as Element).closest('button') ?? field
-    if (node.id === 'touchFull') return
+    if (node.id === 'touchFull' || node.dataset.touch === 'Escape') return
     const x = e.clientX,
       y = e.clientY
     let key = node.dataset.touch
@@ -187,6 +212,9 @@ export function touchControls(p: Player, screen: NonNullable<ReturnType<typeof m
   window.addEventListener('blur', reset)
   document.addEventListener('visibilitychange', reset)
   window.addEventListener('resize', reset)
+  let lastVertical: boolean | undefined,
+    lastAction: boolean | undefined,
+    lastTorch: boolean | undefined
   return (next: Mode, swim: boolean, interact: boolean) => {
     if (mode !== next) {
       reset()
@@ -195,11 +223,14 @@ export function touchControls(p: Player, screen: NonNullable<ReturnType<typeof m
       hud.hidden = mode === 'off'
     }
     if (mode !== 'play' && mode !== 'photo') return
-    hud.classList.toggle('vertical', swim || p.photo)
-    hud.classList.toggle('useHand', interact && !p.photo)
-    hand.classList.toggle('ready', interact)
+    const vertical = swim || p.photo,
+      use = interact && !p.photo
+    if (lastVertical !== vertical) hud.classList.toggle('vertical', (lastVertical = vertical))
+    if (lastAction !== use) {
+      hud.classList.toggle('useHand', (lastAction = use))
+      hand.classList.toggle('ready', use)
+    }
     if (lamp.disabled !== !p.hasTorch) lamp.disabled = !p.hasTorch
-    if (lamp.getAttribute('aria-pressed') !== String(p.torch))
-      lamp.setAttribute('aria-pressed', String(p.torch))
+    if (lastTorch !== p.torch) lamp.setAttribute('aria-pressed', String((lastTorch = p.torch)))
   }
 }

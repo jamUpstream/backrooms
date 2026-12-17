@@ -66,7 +66,8 @@ try {
   const measure = () => p.evaluate(() => window.tierQA.measure())
   report.start = await state()
   console.log(report.start)
-  assert(report.start[5] && report.start[4] < 4)
+  assert.equal(report.start[4], 0)
+  assert.equal(report.start[5], false)
   for (const tier of ['Low', 'Very Low', 'Ultra Low']) {
     await p.keyboard.press('Escape')
     await p.selectOption('#quality', tier)

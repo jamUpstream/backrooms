@@ -63,6 +63,19 @@ export class Bindings {
     return true
   }
 }
+// Some mobile browsers expose a console pad with an empty mapping string.
+// Only try the conventional layout on devices with both sticks and face buttons.
+export function pickPad(pads: ArrayLike<Gamepad | null>, mobile: boolean) {
+  let fallback: Gamepad | undefined
+  for (let i = 0; i < pads.length; i++) {
+    const pad = pads[i]
+    if (!pad?.connected) continue
+    if (pad.mapping === 'standard') return pad
+    if (mobile && !pad.mapping && pad.axes.length >= 4 && pad.buttons.length >= 12) fallback ??= pad
+  }
+  return fallback
+}
+
 export function padKeys(pad: Pick<Gamepad, 'buttons' | 'axes'>) {
   const set = new Set<string>()
   const keys = [
@@ -85,7 +98,8 @@ export function padKeys(pad: Pick<Gamepad, 'buttons' | 'axes'>) {
     'KeyJ',
   ]
   keys.forEach((key, i) => {
-    if (pad.buttons[i]?.pressed) set.add(key)
+    if (pad.buttons[i]?.pressed || ((i === 6 || i === 7) && pad.buttons[i]?.value > 0.5))
+      set.add(key)
   })
   if (Math.abs(pad.axes[0]) > 0.31) set.add(pad.axes[0] > 0 ? 'KeyD' : 'KeyA')
   if (Math.abs(pad.axes[1]) > 0.31) set.add(pad.axes[1] > 0 ? 'KeyS' : 'KeyW')

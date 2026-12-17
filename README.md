@@ -12,7 +12,10 @@ A first-person exploration game by **jamUpstream**. You wake up on damp carpet u
 
 Play in landscape. Start requests fullscreen and a landscape lock. If either request is unavailable, rotate the device manually. Portrait pauses the simulation and clears held controls. A fullscreen button appears when supported outside fullscreen. The web app manifest also requests landscape and fullscreen when launched from a home screen.
 
-- Drag the left stick to walk. Push to its rim to sprint. Swipe on the right to look. Adjust swipe sensitivity under **Access**.
+- Drag the left stick to walk. Push to its rim to sprint. Swipe on the right to look. Adjust swipe sensitivity from 40% to 400% under **Access**. The default is 150%.
+- Mobile starts at Very Low with immediate turning, motion blur and depth of field off. Desktop starts at Low. Explicit quality and camera choices are kept. Adaptive quality is opt-in. Very Low on mobile uses a smaller flashlight shadow map.
+- Start the game by touch for fullscreen and audio, then press a controller button. The touch controls return on tap or disconnect. Use the sticks to move and look, Start to pause, D-pad and A to navigate, B to go back, and hold View or Select for the objective. Unmapped mobile controllers with four axes and at least twelve buttons use the standard layout as a best effort.
+- Mobile defaults to Uncapped with VSync off. The independent clock waits for GPU completion on WebGPU and WebGL 2. The counter measures game draws. The device and browser may present fewer frames. Enable VSync or set a frame limit to reduce battery use.
 - Tap the hand to interact. Hold the crouch control to crawl or hide. The arrows in deep water dive and surface. Hold the eye to check behind you, or slide it sideways to lean.
 - Hold the clipboard for your objective. The book opens the journal and the backpack opens inventory. Pause opens settings, save slots and the floor directory. **World** includes touch instructions and developer access.
 - Hold **Skip** during a skippable sequence. In photo mode use the arrows for height, the shutter for a still and **Exit photo** to resume.

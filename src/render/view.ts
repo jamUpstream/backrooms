@@ -491,6 +491,10 @@ export class View {
   resize(exportScale = 0) {
     this.shutter.reset()
     const pixels = this.quality >= 4
+    if (!webgl) {
+      const size = pixels && document.documentElement.classList.contains('mobile') ? 384 : 768
+      shadow.setSize(size,size)
+    }
     retro.value = pixels ? this.quality - 3 : 0
     for (const mesh of this.mains) this.surfaceMaterial(mesh)
     const canvas = this.renderer.domElement

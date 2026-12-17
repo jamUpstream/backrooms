@@ -498,3 +498,9 @@
     padding-top: 3px;
   }
 }
+
+/* Keep Pause and fullscreen available when switching back to touch. */
+.mobile.usingPad #touchHud :is(#stick,.fieldTools),
+.mobile.usingPad #touchHud > button:not([data-touch='skip']) {
+  visibility: hidden;
+}

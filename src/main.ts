@@ -13,6 +13,7 @@ import { detectBackend } from './render/compat'
 import { caption, accessibility, action, gamepad, prefs, binds } from './ui/accessibility'
 import { label } from './player/bindings'
 import { installPacing } from './render/pacing'
+import { startupQuality } from './settings/quality'
 import { performanceSample } from './settings/pacing'
 import { Arrivals } from './sequences/arrival'
 import { arrivalLight } from './render/shade'
@@ -118,6 +119,16 @@ async function init() {
   }
   progress(5, 'Preparing the renderer')
   const view = new View()
+  let quality = startupQuality(!!mobile, null, false)
+  try {
+    quality = startupQuality(
+      !!mobile,
+      localStorage.getItem('backrooms.quality'),
+      localStorage.getItem('backrooms.adaptive') === 'true',
+    )
+  } catch {}
+  view.quality = quality.tier
+  view.adaptive = quality.adaptive
   await view.init()
   const canvas = view.renderer.domElement
   canvas.setAttribute('aria-label', names[0])
@@ -1886,11 +1897,11 @@ async function init() {
       resolve()
     }
   })
-  const touch = mobile && touchControls(player, mobile)
+  const touch = mobile && touchControls(player, mobile, open)
   let portraitPause = false,
     touchAction = false
   const poll = gamepad(player)
-  const pacing = installPacing(view.renderer, backend.device?.queue)
+  const pacing = installPacing(view.renderer, backend.device?.queue, !!mobile)
   await view.renderer.setAnimationLoop((now) => {
     if (mobile && touch) {
       const turn = mobile.gate.open
@@ -1920,6 +1931,7 @@ async function init() {
         touchAction,
       )
       if (turn) {
+        pacing.due(now, true)
         last = now
         return
       }

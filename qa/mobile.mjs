@@ -53,8 +53,9 @@ try {
       }
       localStorage.setItem('backrooms.intro', intro ? 'on' : 'off')
       localStorage.setItem('backrooms.entities', 'off')
-      localStorage.setItem('backrooms.quality', 'Very Low')
-      localStorage.setItem('backrooms.adaptive', 'false')
+      // Fresh settings. Older releases stored this even when the control was locked.
+      localStorage.setItem('backrooms.vsync', 'on')
+      Object.defineProperty(navigator, 'getGamepads', { value: () => [null, window.pad ?? null] })
       window.actions = []
       for (const name of ['keydown', 'keyup'])
         window.addEventListener(name, (e) => window.actions.push(e.code + ':' + name))
@@ -83,6 +84,100 @@ try {
   await p.waitForSelector('#touchHud[data-mode=play]', { timeout: 15000 })
   await pause(660)
   await shot('play')
+  const defaults = await p.evaluate(() => {
+    const input = (id) => document.getElementById(id)
+    return [
+      input('quality').value,
+      input('adaptive').checked,
+      input('turnDelay').value,
+      input('depthEnabled').checked,
+      input('motionBlur').checked,
+      input('swipeGain').value,
+      input('swipeGain').max,
+      input('vsync').checked,
+      input('vsync').disabled,
+      input('frameLimit').value,
+    ]
+  })
+  assert.deepEqual(defaults, [
+    'Very Low',
+    false,
+    '0',
+    false,
+    false,
+    '150',
+    '400',
+    false,
+    false,
+    '0',
+  ])
+  const rates = []
+  for (let i = 0; i < 4; i++) {
+    await pause(550)
+    rates.push(await p.innerText('#fps'))
+  }
+  console.log('mobile defaults', defaults, 'draw rates', rates)
+  const ready = () => p.waitForSelector('#touchHud[data-mode=play]:visible')
+  for (const hold of [0, 165, 440]) {
+    await finger('touchStart', await point(btn('Escape')))
+    await pause(hold)
+    assert(!(await p.isVisible('#panel')))
+    await finger('touchEnd')
+    await p.waitForSelector('#panel:visible')
+    await pause(320)
+    assert(await p.isVisible('#panel'))
+    await tap('#resume')
+    await ready()
+  }
+  const stick = await point('#stick')
+  await finger('touchStart', stick)
+  await finger('touchStart', stick, await point(btn('Escape'), 2))
+  await finger('touchEnd', stick)
+  await finger('touchEnd')
+  await p.waitForSelector('#panel:visible', { timeout: 4000 })
+  await tap('#resume')
+  await ready()
+  console.log('pause stable on taps, holds and second finger')
+  const gamepad = async (keys = [], axes = [0, 0, 0, 0]) => {
+    await p.evaluate(
+      ({ keys, axes }) => {
+        window.pad = keys && {
+          connected: true,
+          id: 'Mobile test',
+          mapping: '',
+          axes,
+          buttons: Array.from({ length: 16 }, (_, i) => ({
+            pressed: keys.includes(i),
+            value: Number(keys.includes(i)),
+          })),
+        }
+      },
+      { keys, axes },
+    )
+    await pause(200)
+  }
+  await gamepad([6], [0, -1, 0.6, 0])
+  await p.waitForSelector('html.usingPad', { state: 'attached' })
+  assert(!(await p.isVisible('#stick')))
+  await gamepad([8])
+  await p.waitForSelector('#brief:visible')
+  await gamepad([])
+  await gamepad([9])
+  await p.waitForSelector('#panel:visible')
+  await pause(340)
+  assert(await p.isVisible('#panel'))
+  await gamepad([])
+  await gamepad([13])
+  assert(await p.evaluate(() => document.querySelector('#panel').contains(document.activeElement)))
+  await gamepad([1])
+  await ready()
+  await gamepad(null)
+  await p.waitForSelector('#stick:visible')
+  const padEvents = await p.evaluate(() => window.actions.splice(0))
+  for (const key of ['KeyW', 'ShiftLeft', 'Tab', 'Escape'])
+    assert(padEvents.includes(key + ':keydown'))
+  for (const key of ['KeyW', 'ShiftLeft', 'Tab']) assert(padEvents.includes(key + ':keyup'))
+  console.log('controller connected, moved, opened objective, navigated, resumed and disconnected')
   const start = await point('#stick')
   const look = { id: 2, x: 520, y: 155 }
   await finger('touchStart', start, look)
