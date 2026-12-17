@@ -1,3 +1,4 @@
+import type { Variant } from './variants'
 import { LockerVisits } from '../props/lockers/visit'
 import { attach, ceilingEdge, poolMovement } from '../ai/poolListener'
 import { advanceClimb, occupied, separate, planClimb, surfacePoint, type Climb } from '../ai/climb'
@@ -113,6 +114,7 @@ export class Entity {
   frozen = false
   gaze = 0
   test?: 'hold' | 'live'
+  previewVariant?: Variant
   x: number
   z: number
   readonly enemy: boolean

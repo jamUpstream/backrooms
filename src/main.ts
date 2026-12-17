@@ -33,6 +33,7 @@ import { disturbance } from './render/distortion'
 import { Disturbance, mark } from './entities/disturbance'
 import { Encounters, Entity, type Kind } from './entities/encounters'
 import { preview, previews, hasPreview } from './entities/creatures/preview'
+import { choices } from './entities/variants'
 import { spawnTest, clearTest, specimens } from './entities/testing'
 import { Cast } from './render/entities'
 import { encounterSettings } from './ui/encounters'
@@ -786,6 +787,7 @@ async function init() {
     }
   const testKind = el('testKind') as HTMLSelectElement
   const testStatus = el('testStatus')
+  const testVariant = el('testVariant') as HTMLSelectElement
   const testRange = el('testRange') as HTMLSelectElement
   const spindleSurface = el('spindleSurface') as HTMLSelectElement
   const support = () =>
@@ -834,6 +836,12 @@ async function init() {
     if (closeUp.disabled && testRange.value === '3') testRange.value = '5'
     el('listenerOptions').hidden = testKind.value !== 'listener'
     const k = testKind.value
+    const options = choices(k)
+    el('variantOptions').hidden = !testHold.checked || !options.length
+    if (testVariant.dataset.kind !== k) {
+      testVariant.dataset.kind = k
+      testVariant.replaceChildren(...options.map((name) => new Option(name, name)), new Option('Seeded', ''))
+    }
     el('spindleOptions').hidden = k !== 'spindle'
     for (const button of shortcuts)
       button.setAttribute('aria-pressed', String(button.dataset.preview === k && testHold.checked))
@@ -1026,6 +1034,9 @@ async function init() {
           : 'No clear spot ahead. Face an open stretch of at least 5 m.'
       return
     }
+    const selected = choices(kind).find((name) => name === testVariant.value)
+    for (const exhibit of encounters.list)
+      if (exhibit.test === 'hold' && exhibit.kind === kind) exhibit.previewVariant = selected
     clearFamily()
     const d = Math.hypot(actor.x - pose.x, actor.z - pose.z)
     const y =

@@ -8,17 +8,6 @@ import digit from '../models/GR-02.bin?url&inline'
 import palm from '../models/GR-03.bin?url&inline'
 
 import mass from '../models/AN-01.bin?url&inline'
-import ribs from '../models/AN-02.bin?url&inline'
-import arch from '../models/AN-03.bin?url&inline'
-import watcher from '../models/EV-watcher.bin?url&inline'
-import listener from '../models/EV-listener.bin?url&inline'
-import dark from '../models/EV-dark.bin?url&inline'
-import witness from '../models/EV-witness.bin?url&inline'
-import standing from '../models/EV-standing.bin?url&inline'
-import sitter from '../models/EV-sitter.bin?url&inline'
-import passerby from '../models/EV-passerby.bin?url&inline'
-import wick from '../models/EV-wick.bin?url&inline'
-import bell from '../models/EV-bell.bin?url&inline'
 import leaning from '../models/EV-leaning.bin?url&inline'
 import stretch from '../models/EV-stretch.bin?url&inline'
 import skipper from '../models/EV-skipper.bin?url&inline'
@@ -34,7 +23,7 @@ import swimmer from '../models/EV-swimmer.bin?url&inline'
 import undertow from '../models/EV-undertow.bin?url&inline'
 
 // Shared immutable bind meshes. Animated instances own their mutable vertex buffers.
-function bind(url: string) {
+export function bind(url: string) {
   const geo = decode(url, 10000)
   // The world shader expects the same square-root colour encoding as props.
   const paint = geo.getAttribute('paint') as T.BufferAttribute
@@ -47,17 +36,8 @@ function bind(url: string) {
     indices: geo.index!.array,
   }
 }
-export const trunks = { heavy: bind(mass), watcher: bind(ribs), listener: bind(arch) }
+export const heavyTorso = bind(mass)
 export const vigil = {
-  watcher: bind(watcher),
-  listener: bind(listener),
-  dark: bind(dark),
-  witness: bind(witness),
-  standing: bind(standing),
-  sitter: bind(sitter),
-  passerby: bind(passerby),
-  wick: bind(wick),
-  bell: bind(bell),
   leaning: bind(leaning),
   stretch: bind(stretch),
   skipper: bind(skipper),

@@ -1,6 +1,7 @@
 ﻿import { expect, it } from 'vitest'
 import { BufferAttribute, Group, Mesh, MeshBasicNodeMaterial } from 'three/webgpu'
-import { apparition, trunks, vigil } from '../src/render/glitch/faces'
+import { trunks, vigil } from './studio-models'
+import { apparition } from '../src/render/glitch/faces'
 import { Fauna } from '../src/render/water/fauna'
 import { Aquatic, species } from '../src/entities/water/tide'
 import { site } from '../src/water/volumes'
@@ -69,7 +70,13 @@ it('fits the detailed bodies at both distances, freezing every part of a station
       body.update(nav, observer)
       const pos = geo.attributes.position as BufferAttribute
       const count = pos.updateRanges[0].count / 3
-      expect(count).toBeGreaterThan(vigil[k].p.count)
+      // Face grids include the entire jaw, from pole to pole, at both LODs.
+      const sides = d === 2 ? 64 : ['standing', 'sitter', 'passerby'].includes(k) ? 20 : 32
+      const faceCount = sides * (sides * 0.75 + 1)
+      expect(count).toBeGreaterThan(
+        k === 'bell' ? 22 * 4 * 7 : k === 'wick' ? 2 * 35 * 7 : faceCount + 500,
+      )
+      expect(Math.max(...geo.index!.array.subarray(0, geo.drawRange.count))).toBe(count - 1)
       expect(count).toBeLessThanOrEqual(pos.count)
       expect(geo.drawRange.count).toBeLessThanOrEqual(geo.index!.count)
       expect(geo.index!.array.subarray(0, geo.drawRange.count).every((i) => i < count)).toBe(true)

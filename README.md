@@ -161,7 +161,11 @@ See [the encounter review](ENTITY_LOG_2.md) for reproducible browser runs, hardw
 
 [See the in-game lineup](docs/screenshots/vigil.jpg) or [compare four phases of each stride](docs/screenshots/gait.jpg). To inspect a model, start seed 2417, press the backtick key, enter `i am here` and open **Test an encounter**. Enable **Hold in place**, select **3 m (held close-up)** under **Distance** and click **Spawn ahead**. The game tries a more distant spot if the near one is obstructed. Standing Room turns toward the camera for this pose. The Ceiling Crawler needs a working lamp. Paired and climbing Listener tests use the usual distances. Water previews have their own viewpoints in the Deep End.
 
-Blender generates 22 meshes for faces and smaller creatures from `scripts/models/vigil.py`. Three additional body surfaces come from `scripts/models/anatomy_study.py`. The Heavy's torso flexes between the pelvis and shoulders, the Watcher's rib cage narrows into a curved spine and the Listener's shoulder blades shift as its paws take weight. The Watcher's jaw and ribs freeze with its stride. The Listener's ear folds follow it onto walls. The Sitter hunches over its knees, the Witness leans sideways in a long coat and Standing Room has long cuffs and a trailing hem. The Heavy has an off-centre jaw, a raised shoulder and curled fingers with opposing thumbs. The Wick has four pleated wings and hooked forelimbs. Bacteria carries a nest of fine jointed wires on the floor and ceiling. The four distant walkers keep their individual profiles when glitches are disabled. The Drifter has a cage around its light and the Crawler casts a many-legged shadow.
+[Compare all 27 procedural appearances in the same room](docs/screenshots/variants.jpg). In a held preview, **Body variant** starts on **Original**. Pick an alternate and spawn again to compare it, or choose **Seeded** to see what the test spawn would normally use. Live encounters always use the actor seed. An independent hash gives the original roughly 60% of encounters and each alternate roughly 20%. It leaves size, speed, detection, collision, level generation and AI randomness alone.
+
+The Watcher uses the procedural body and face from `1d765b8`. Hollow has a narrow chest, level stare and sealed mouth. Crooked leans at the spine, with a canted jaw and offset eye sockets. All three freeze with their stride. The Listener can hold its face low or turn it upward. The Dark Thing can bow into its hood or lean sideways. The Witness, Standing Room, Sitter and Passerby share bowed and vacant poses. The Wick folds or spreads its wings and the Bell changes its profile. Variations use the same vertices and joint anchors as their base forms.
+
+Blender still supplies the Heavy's moving torso, Bacteria's head, the four distant walkers' faces, apparitions, Smilers and water creatures. The studio scripts retain the earlier full collection. The game skips nine retired faces and two retired torsos, which still have geometry tests in the studio collection.
 
 The three Smilers share a mesh with different mouth widths and head angles. Very Low, Ultra Low and the screen-filling scare use a related canvas drawing. The four aquatic meshes follow their own joints in one extra draw call. The Undertow's outer arms branch at their tips. Only the original pair of arms can grip the player. The Echo stays sound-only. The Duplicate still uses its source prop, and the Missing Patch remains a surface defect. Natural spawn distances, encounter rules and saved runs are unchanged.
 
@@ -172,13 +176,14 @@ blender --background --factory-startup --python-exit-code 1 --python scripts/mod
 blender --background --factory-startup --python-exit-code 1 --python scripts/models/anatomy_study.py -- game
 npm run build
 node qa/vigil.mjs --torch
+node qa/vigil.mjs --torch --variants
 node qa/seen.mjs anatomy --gait
 node qa/seen.mjs vigil --vigil
 node qa/vigil-sheet.mjs
 node qa/vigil-sheet.mjs --gait
 ```
 
-The studio commands write `Vigil.blend`, `Anatomy.blend` and matching PNGs in `output/models`. They show the individual parts before the game attaches them to the skeletons. The Chrome scripts capture flashlight previews, four stride phases from an oblique angle, and four levels for the distant walkers. The last script assembles both galleries. Use `node qa/vigil.mjs --live watcher heavy` for a production check.
+The studio commands write `Vigil.blend`, `Anatomy.blend` and matching PNGs in `output/models`. These include archived pieces. Use the in-game galleries to see which parts are active. The Chrome scripts capture flashlight previews, four stride phases from an oblique angle, and four levels for the distant walkers. The last script assembles both galleries. Use `node qa/vigil.mjs --live watcher heavy` for a production check.
 
 ## Controls
 

@@ -1,6 +1,7 @@
+import { appearanceOf, type Variant } from '../entities/variants'
 import type { Appearance } from '../entities/peekers/family'
 import { ventHeight } from '../props/lockers/placement'
-import { trunks, vigil, casts, bendDigit, type Cast } from './glitch/faces'
+import { heavyTorso, vigil, casts, bendDigit, type Cast } from './glitch/faces'
 import type { Rig } from '../entities/peekers/rig'
 import { inversion } from '../ai/poolListener'
 import { joint, arm, leg, crawler, type Chain, type Joint } from '../anim/skeleton'
@@ -44,6 +45,7 @@ export class Body {
   private gain = 0.1
   private lightAngle = 0
   private layer = 0
+  private variant: Variant = 'Original'
   private t = 0
   private axis = new T.Vector3()
   private u = new T.Vector3()
@@ -514,7 +516,7 @@ export class Body {
             0.066,
           )
       }
-      this.trunk('heavy', p, c, t)
+      this.trunk(p, c, t)
       const start = this.cursor
       this.visage(
         'heavy',
@@ -545,33 +547,12 @@ export class Body {
         )
       }
     } else {
-      // Unpaired, open loops anchored to the articulated spine. Threads
-      // span the gaps between broken hoops without closing the silhouette.
-      for (let i = 1; i <= 6; i++) {
-        const bone = rig.bones[i]
-        for (const dir of [-1, 1]) {
-          const root = bone.a
-          const length = (0.27 - 0.026 * i) * (0.93 + dir * 0.13 * Math.cos(i))
-          const loop: Section[] = []
-          for (let j = 0; j <= 12; j++) {
-            const f = j / 12,
-              a = 4.81 * f
-            loop.push([
-              root.x + dir * length * (1 - Math.cos(a)) * 0.54,
-              root.y - 0.072 * f + 0.049 * Math.sin(a * 1.35 + dir) * f,
-              root.z - length * Math.sin(a) * 0.62 - 0.038 * f,
-              0.013 - 0.011 * f,
-            ])
-          }
-          this.cord(i % 3 ? 0x171410 : 0x31281c, loop, M.Fabric, 6)
-        }
-      }
       // A hollow, offset nest of loops around the neck, trailing down
       // one side. Leave gaps between the strands for light to pass through.
       this.visage('spindle', h, 0.11, 0.148, 0.121, t, 0.19 * Math.sin(t * 1.7))
       const seed = this.entity.seed % 137
       const side = seed % 2 ? 1 : -1
-      for (let k = 0; k < 13; k++) {
+      for (let k = 0; k < 4; k++) {
         const path: Section[] = []
         const lean = Math.sin(k * 7.1 + seed)
         for (let i = 0; i <= 16; i++) {
@@ -592,7 +573,7 @@ export class Body {
         }
         this.cord(k % 4 ? 0x090808 : 0x2b241b, path, M.Fabric, 5)
       }
-      for (let k = 0; k < 8; k++) {
+      for (let k = 0; k < 2; k++) {
         const path: Section[] = []
         const phase = k * 27 + seed
         const sag = 0.23 + 0.54 * (0.5 + 0.5 * Math.sin(phase))
@@ -613,20 +594,6 @@ export class Body {
   private walkerDetails(e: Appearance, chest: Joint, hip: Joint, t: number) {
     const { x, y, z } = chest
     if (e.species === 'leaning') {
-      for (const s of [-1, 1])
-        for (let i = 0; i < 5; i++) {
-          const u = s * (0.058 + 0.028 * i)
-          this.cord(i % 2 ? 0x2a2925 : 0x38342e, [
-            [hip.x + u, hip.y - 0.24, 0.038, 0.019],
-            [hip.x + u * 1.07, hip.y - 0.399, 0.074, 0.023],
-            [
-              hip.x + u * 1.15,
-              hip.y - 0.52 - 0.16 * Math.sin(i * 7 + s),
-              0.113 + 0.05 * Math.sin(t + i),
-              0.002,
-            ],
-          ])
-        }
       // A narrow coat follows the hips. The blank head stays exposed.
       const shift = 0.021 * Math.sin(t * 1.2)
       this.skin(
@@ -658,7 +625,7 @@ export class Body {
     } else if (e.species === 'stretch') {
       // Concentric arcs pulled taut around a pinched waist.
       for (let i = 0; i < 8; i++) {
-        const w = 0.215 - 0.013 * i,
+        const w = 0.185 - 0.008 * i,
           h = y - 0.041 - 0.044 * i
         for (const dir of [-1, 1])
           this.cord(
@@ -679,14 +646,7 @@ export class Body {
       for (let i = 0; i < 7; i++) {
         const side = i % 2 ? 1 : -1,
           h = y - 0.1 * i
-        const w = (skipper ? 0.215 : 0.169) - i * 0.01
-        const shear = side * (skipper ? 0.085 : 0.061) * Math.cos(5 * i + e.seed)
-        this.cord(skipper ? 0x292421 : 0x324153, [
-          [x, h - 0.072, -0.051, 0.025],
-          [x + w * side, h - 0.068, -0.093, 0.019],
-          [x + side * (w + 0.066), h - 0.057 + shear, -0.11, 0.008],
-          [x + side * (w + 0.069), h - 0.114 + shear, -0.106, 0.001],
-        ])
+        const w = (skipper ? 0.198 : 0.157) - i * 0.01
         this.skin(
           skipper ? (i % 2 ? 0x38342c : 0x645741) : 0x232b36,
           [
@@ -1108,12 +1068,11 @@ export class Body {
     const pose = this.faceRotation.setFromEuler(this.faceAngles.set(pitch, yaw, roll, 'YZX'))
     const pulse = Math.sin(t * 2.18 + (this.entity.seed % 97))
     const shift = 0.035 * Math.sin(this.entity.seed % 317)
-    const flex = key === 'heavy' ? 0.16 : key === 'dark' ? 0.12 : key === 'watcher' ? 0.07 : 0.044
+    const flex = key === 'heavy' ? 0.16 : 0.044
     const opening = 1 + flex * pulse
     // Soft room bounce on the underside of brow ridges. Keep unlit faces
     // dark and do not lift the black wire silhouette.
     const bounce = key === 'spindle' ? 0 : Math.min(0.43, this.gain * 0.44)
-    const reflected = key === 'dark' ? 1.42 : key === 'bell' ? 1.23 : 1
     const pos = this.axis,
       normal = this.u
     this.castIndices(cast)
@@ -1126,10 +1085,6 @@ export class Body {
         pos.y *= opening
         normal.y /= opening
       }
-      if (key === 'listener' || key === 'wick') {
-        const ear = Math.max(0, Math.abs(pos.x) - 0.74)
-        pos.z += ear * 0.14 * Math.sin(6 * t + Math.sign(pos.x))
-      }
       if (key === 'spindle') pos.x += 0.12 * pulse * Math.max(0, -pos.y - 0.57)
       pos
         .set(pos.x * w, pos.y * h, pos.z * d)
@@ -1141,9 +1096,9 @@ export class Body {
         .normalize()
         .applyQuaternion(pose)
       const enamel = cast.finish.getX(i) > 0
-      this.patina(cast, i, normal, enamel ? 1 : light * reflected)
+      this.patina(cast, i, normal, enamel ? 1 : light)
       const j = this.cursor - 1
-      const floor = enamel ? (key === 'heavy' ? 0.38 : key === 'watcher' ? 0.37 : 0.27) : 0
+      const floor = enamel ? (key === 'heavy' ? 0.38 : 0.27) : 0
       this.surface.setY(
         j,
         Math.max(this.surface.getY(j) + bounce * (0.75 + 0.25 * normal.y), floor),
@@ -1160,60 +1115,196 @@ export class Body {
     w: number,
     h: number,
     d: number,
+    color: number,
     tilt: number,
     yaw = 0,
   ) {
-    const k = this.entity.kind
-    if (k === 'echo' || k === 'drifter' || k === 'crawler') return
-    const pitch = k === 'listener' ? 0.44 : k === 'sitter' ? -0.21 : k === 'passerby' ? -0.11 : 0
-    this.visage(k, joint(cx, cy, cz), w, h, d, this.t, tilt, yaw, pitch)
+    const k = this.entity.kind,
+      blind = k === 'listener',
+      sealed = this.variant === 'Hollow',
+      crooked = this.variant === 'Crooked',
+      vacant = this.variant === 'Vacant',
+      hollow = k === 'dark',
+      long = k === 'watcher',
+      guest = k === 'witness',
+      visitor = k === 'sitter' || k === 'standing' || k === 'passerby'
+    const n = this.segments > 9 ? 64 : visitor ? 20 : 32,
+      rings = (n * 3) / 4
+    const c = Math.cos(tilt),
+      s = Math.sin(tilt),
+      co = Math.cos(yaw),
+      si = Math.sin(yaw)
+    const first = this.cursor,
+      scale = 1 / 255
+    const gauss = (x: number, y: number) => Math.exp(-x * x - y * y)
+    for (let j = 0; j <= rings; j++) {
+      const y = ((j / rings) * 2 - 1) * 0.9999
+      const r = Math.sqrt(1 - y * y)
+      for (let i = 0; i < n; i++) {
+        const a = (tau * i) / n
+        const u = r * Math.cos(a),
+          v = r * Math.sin(a)
+        const side = Math.abs(u)
+        let x = u * (1 + Math.min(0, y) * (guest ? 0.185 : 0.27)),
+          z = v,
+          dye = 0.91 + 0.09 * y
+        if (v < 0) {
+          const eye = crooked ? 0.13 + u * 0.115 : long ? 0.224 : guest ? 0.018 : 0.104
+          const orbit = gauss((side - 0.387) / 0.257, (y - eye) / (guest ? 0.098 : 0.164))
+          const lid = gauss((side - 0.39) / 0.204, (y - eye + 0.023) / 0.077)
+          const brow = gauss((side - 0.4) / 0.33, (y - eye - 0.172 + 0.067 * side) / 0.093)
+          const cheek = gauss((side - 0.56) / 0.26, (y - eye + 0.187) / 0.123)
+          const nose =
+            gauss(u / 0.112, (y - eye + 0.033) / 0.31) +
+            0.65 * gauss(u / 0.16, (y - eye + 0.212) / 0.09)
+          const chin = gauss(u / 0.43, (y + 0.82) / 0.184)
+          const jaw = gauss((side - 0.43) / 0.16, (y + 0.376) / 0.24)
+          const gape = sealed
+            ? Math.hypot(u / 0.29, (y + 0.42 + u * 0.056) / 0.034)
+            : crooked
+              ? Math.hypot((u - y * 0.16) / 0.141, (y + 0.44) / 0.424)
+              : this.variant === 'Upturned'
+                ? Math.hypot(u / 0.39, (y + 0.32) / 0.284)
+                : visitor
+                  ? Math.hypot(u / 0.313, (y + 0.414 + 0.054 * u * u) / 0.036)
+                  : guest
+                    ? Math.hypot(u / 0.389, (y + 0.384 - 0.32 * u * u) / 0.041)
+                    : Math.hypot(
+                        (u + 0.034 * Math.sin(y * 7)) / (long ? 0.258 : 0.49),
+                        (y + (long ? 0.446 : 0.34)) / (long ? 0.361 : 0.103),
+                      )
+          const lip = Math.exp(-((gape - 1) ** 2) * 23)
+          const mouth = 1 - T.MathUtils.smoothstep(gape, 0.74, 1.07)
+          const front = T.MathUtils.smoothstep(-v, 0.06, 0.48)
+          if (!hollow) {
+            z +=
+              front *
+              ((sealed ? 0.35 : blind ? 0.052 : 0.21) * orbit -
+                0.108 * brow -
+                0.09 * cheek -
+                0.147 * nose -
+                0.17 * chin +
+                0.081 * jaw -
+                0.066 * lip +
+                mouth * (sealed ? 0.033 : long ? 0.49 : 0.06))
+            const shadow =
+              0.14 * jaw + 0.091 * gauss((side - 0.16) / 0.04, (y - eye + 0.24) / 0.046)
+            dye *=
+              1 -
+              front *
+                Math.min(
+                  0.989,
+                  (sealed || vacant ? 1.65 : blind ? 0.29 : 0.96) * orbit +
+                    (blind ? 0 : 0.47) * lid +
+                    shadow +
+                    0.974 * mouth +
+                    0.21 * lip -
+                    0.083 * cheek,
+                )
+            if (!blind) {
+              const catchLight = gauss((side - 0.39) / 0.052, (y - eye + 0.024) / 0.031)
+              if (!sealed && !vacant) dye += catchLight * (visitor ? 0.68 : 1.73)
+              if (visitor) dye *= 1 - 0.46 * gauss((side - 0.38) / 0.205, (y + 0.106) / 0.164)
+              if (long)
+                dye *=
+                  1 -
+                  0.38 * gauss((side - 0.385) / 0.115, (y - eye + 0.24) / 0.31) -
+                  0.29 * gauss((side - 0.385) / 0.083, (y + 0.497) / 0.355)
+            }
+          } else {
+            const inset = Math.hypot(u / 0.74, (y + 0.047) / 0.867)
+            z +=
+              front * (0.29 * gauss(u / 0.65, y / 0.72) - 0.1 * Math.exp(-((inset - 1) ** 2) * 24))
+            dye *= 0.033 + 0.967 * T.MathUtils.smoothstep(inset, 0.78, 1.11)
+            if (this.variant !== 'Veiled')
+              dye += 1.96 * gauss((side - 0.294) / 0.051, (y - 0.086) / 0.033)
+          }
+        }
+        if (guest || visitor) {
+          const hairline = visitor
+            ? -0.18 -
+              0.79 * v -
+              0.105 * u +
+              0.046 * Math.sin(a * 13 + this.entity.seed) -
+              0.24 * gauss((v + 0.27) / 0.136, (side - 0.95) / 0.25)
+            : 0.084 - 0.511 * v - 0.127 * u + 0.027 * Math.sin(a * 9)
+          const hair = T.MathUtils.smoothstep(y, hairline - 0.032, hairline + 0.044)
+          dye *= 1 - hair * (0.86 + 0.06 * Math.sin(a * 32 + 6 * y))
+          if (visitor) {
+            const strand = Math.sin(33 * a + 6 * y + 3 * u)
+            z += hair * (0.036 * strand * v + 0.034)
+            dye *= 1 + 0.15 * hair * strand
+          }
+          z *= 1 + 0.067 * hair
+          x *= 1 + 0.08 * hair
+        }
+        if (visitor) {
+          const ear = gauss((v - 0.074) / 0.118, (y + 0.083) / 0.202) * side
+          x *= 1 + 0.103 * ear
+          dye *= 1 - 0.31 * ear
+        }
+        const pitch = sealed
+          ? -0.19
+          : crooked
+            ? 0.25
+            : this.variant === 'Bowed'
+              ? -0.57
+              : vacant
+                ? 0.19
+                : this.variant === 'Upturned'
+                  ? 0.93
+                  : blind
+                    ? 0.59
+                    : k === 'sitter'
+                      ? -0.378
+                      : visitor
+                        ? -0.105
+                        : 0
+        const raised = y * h * Math.cos(pitch) - z * d * Math.sin(pitch)
+        const forward = z * d * Math.cos(pitch) + y * h * Math.sin(pitch)
+        const vy = raised * c + x * w * s,
+          vx = x * w * c - raised * s
+        const id = this.cursor++
+        this.pos.setXYZ(id, cx + vx * co + forward * si, cy + vy, cz + forward * co - vx * si)
+        const l =
+          scale * dye * (1 + 0.04 * Math.sin(a * 7 + 3 * y) + 0.022 * Math.sin(17 * y + 4 * a))
+        this.dye.setXYZW(id, (color >> 16) * l, ((color >> 8) & 255) * l, (color & 255) * l, 0)
+        if (j) this.join(id, i, n)
+      }
+    }
+    this.sculptNormals(first, n)
   }
-
   // Deform the rest surface between the two spine anchors. Pose its normals
   // with the inverse transpose of the local shear instead of relighting a flat shell.
-  private trunk(key: keyof typeof trunks, base: Joint, chest: Joint, t: number, bend = 0) {
-    const cast = trunks[key],
-      heavy = key === 'heavy',
-      low = key === 'listener'
+  private trunk(base: Joint, chest: Joint, t: number) {
+    const cast = heavyTorso
     this.castIndices(cast)
-    const span = heavy ? 0.59 : 0.704
+    const span = 0.59
     const breathe = Math.sin(t * 2.14 + (this.entity.seed % 37))
     const dx = chest.x - base.x,
       dz = chest.z - base.z
-    const gain = heavy ? 0.97 : key === 'watcher' ? 1.18 : 1
+    const gain = 0.97
     const normal = this.u
     for (let i = 0; i < cast.p.count; i++) {
       const x = cast.p.getX(i),
         y = cast.p.getY(i),
         z = cast.p.getZ(i)
       normal.fromBufferAttribute(cast.n, i)
-      let u, v, w
-      if (low) {
-        const shoulder = T.MathUtils.smoothstep(-z, -0.24, 0.16)
-        u = x + base.x + dx * shoulder
-        v = y + base.y + Math.sin(bend) * x * 0.118 * shoulder + 0.006 * breathe * shoulder
-        w = z + base.z
-        normal.x -= normal.y * Math.sin(bend) * 0.118 * shoulder
-      } else {
-        const f = T.MathUtils.clamp(y / span, 0, 1)
-        const weight = f * f * (3 - 2 * f)
-        const rate = (6 * f * (1 - f)) / span
-        const compress = chest.y - base.y - span
-        const stretch = 1 + 0.043 * breathe * weight
-        u = x + base.x + dx * weight + bend * T.MathUtils.smoothstep(y, span, span + 0.19)
-        v = y + base.y + compress * weight
-        w = z * stretch + base.z + dz * weight
-        normal.z /= stretch
-        normal.y =
-          (normal.y - rate * (dx * normal.x + (dz + 0.043 * breathe * z) * normal.z)) /
-          (1 + compress * rate)
-      }
+      const f = T.MathUtils.clamp(y / span, 0, 1)
+      const weight = f * f * (3 - 2 * f)
+      const rate = (6 * f * (1 - f)) / span
+      const compress = chest.y - base.y - span
+      const stretch = 1 + 0.043 * breathe * weight
+      const u = x + base.x + dx * weight
+      const v = y + base.y + compress * weight
+      const w = z * stretch + base.z + dz * weight
+      normal.z /= stretch
+      normal.y =
+        (normal.y - rate * (dx * normal.x + (dz + 0.043 * breathe * z) * normal.z)) /
+        (1 + compress * rate)
       this.pos.setXYZ(this.cursor, u, v, w)
       this.patina(cast, i, normal.normalize(), gain)
-      this.surface.setY(
-        this.cursor - 1,
-        this.surface.getY(this.cursor - 1) + (heavy ? 0.045 : 0.15) * this.gain,
-      )
+      this.surface.setY(this.cursor - 1, this.surface.getY(this.cursor - 1) + 0.045 * this.gain)
     }
   }
 
@@ -1251,8 +1342,44 @@ export class Body {
       h = hip + 0.704
     const sway = 0.028 * Math.sin(gait * tau + 0.56)
     const bend = 0.031 * Math.sin(this.t * 2.3)
-    const skin = 0x635c51
-    this.trunk('watcher', joint(0, hip, 0), joint(sway, h, 0), this.t, bend)
+    const hollow = this.variant === 'Hollow',
+      crooked = this.variant === 'Crooked'
+    const skin = hollow ? 0x565553 : crooked ? 0x433c34 : 0x635c51
+    // A single loft runs from the pelvis through the waist, shoulder mass and neck.
+    const torso: Ring[] = [
+      [0, hip - 0.132, 0.01, 0.024, 0.025],
+      [0, hip - 0.078, 0.033, 0.143, 0.094],
+      [0, hip + 0.006, 0.041, 0.167, 0.115],
+      [0, hip + 0.085, 0.072, 0.137, 0.099],
+      [-0.019, hip + 0.155, 0.085, 0.104, 0.083],
+      [-0.031, hip + 0.225, 0.089, 0.091, 0.085],
+      [-0.033, hip + 0.32, 0.071, 0.117, 0.102],
+      [sway, h - 0.315, 0.04, 0.169, 0.138],
+      [sway, h - 0.211, -0.004, 0.208, 0.161],
+      [sway, h - 0.133, -0.018, 0.237, 0.164],
+      [sway, h - 0.059, -0.012, 0.255, 0.139],
+      [sway, h + 0.004, 0.002, 0.219, 0.117],
+      [sway, h + 0.043, -0.011, 0.16, 0.104],
+      [sway, h + 0.083, -0.058, 0.103, 0.084],
+      [sway, h + 0.119, -0.121, 0.076, 0.078],
+      [sway + bend, h + 0.187, -0.178, 0.069, 0.073],
+      [sway + bend, h + 0.254, -0.199, 0.072, 0.067],
+    ]
+    // Keep the pelvis, hands and foot plants fixed. Taper the chest and
+    // move its shoulder sockets with it before solving either arm.
+    const width = hollow ? 0.76 : crooked ? 1.055 : 1
+    for (const row of torso) {
+      row[3] *= 1 + (width - 1) * T.MathUtils.smoothstep(row[1] - hip, 0.05, 0.32)
+    }
+    const chest: Ring[] = []
+    for (let j = 0; j < torso.length; j++) {
+      const a = torso[j],
+        b = torso[j + 1]
+      chest.push(a)
+      if (j >= 6 && j < 10)
+        for (let i = 1; i < 8; i++) chest.push(a.map((v, k) => v + ((b[k] - v) * i) / 8) as Ring)
+    }
+    this.skin(skin, chest, 0.017, M.Fabric, 'chest')
     for (const side of [-1, 1]) {
       const phase = (gait + (side > 0 ? 0.5 : 0)) % 1,
         f = Math.max(0, (phase - 0.56) / 0.44)
@@ -1281,22 +1408,25 @@ export class Body {
         ],
         0.023,
       )
-      const hx = side * 0.273 + 0.021 * Math.sin(this.t * 1.16 + side)
+      const hx =
+        side * (hollow ? 0.238 : crooked ? 0.288 : 0.277) + 0.021 * Math.sin(this.t * 1.16 + side)
       const hy =
-        hip + 0.16 * e.ventLook - 0.489 + 0.067 * side + 0.034 * Math.sin(gait * tau + side)
-      const hz = -0.119 - z * 0.2
+        hip + 0.16 * e.ventLook - 0.478 + 0.066 * side + 0.034 * Math.sin(gait * tau + side)
+      const hz = -0.081 - z * 0.31
       const sy = h + side * 0.043
       const {
         x: ex,
         y: ey,
         z: ez,
       } = arm(
-        joint(sway + side * 0.217, sy - 0.062, -0.011),
+        joint(sway + side * width * 0.217, sy - 0.062, -0.011),
         joint(hx, hy, hz),
         1.19,
         side,
         e.form,
+        crooked ? 0.27 : 0.51,
       ).hinge
+      const forearm = crooked || hollow ? 0.36 : 0
       this.skin(
         skin,
         [
@@ -1305,29 +1435,29 @@ export class Body {
           [hx, hy + 0.006, hz, 0.031, 0.061],
           [hx, hy + 0.088, hz + 0.021, 0.024, 0.034],
           [hx + 0.009 * side, hy + 0.174, hz + 0.041, 0.029, 0.037],
-          [ex * 0.92, ey - 0.212, 0.041, 0.05, 0.056],
-          [ex * 0.96, ey - 0.124, 0.072, 0.062, 0.064],
+          [ex * 0.92 + forearm * (hx - ex), ey - 0.212, 0.041 + forearm * (ez + hz), 0.05, 0.056],
+          [ex * 0.96, ey - 0.124, 0.072 + forearm * ez, 0.062, 0.064],
           [ex, ey - 0.054, ez - 0.02, 0.049, 0.05],
           [ex, ey, ez, 0.047, 0.051],
           [ex, ey + 0.069, ez - 0.015, 0.039, 0.045],
           [ex * 0.9, sy - 0.238, 0.032, 0.061, 0.067],
-          [sway + side * 0.255, sy - 0.128, -0.004, 0.072, 0.082],
-          [sway + side * 0.217, sy - 0.062, -0.011, 0.085, 0.099],
-          [sway + side * 0.19, sy + 0.009, 0.004, 0.063, 0.071],
-          [sway + side * 0.156, sy + 0.031, 0.008, 0.012, 0.021],
+          [sway + side * width * 0.255, sy - 0.128, -0.004, 0.072, 0.082],
+          [sway + side * width * 0.217, sy - 0.062, -0.011, 0.085, 0.099],
+          [sway + side * width * 0.19, sy + 0.009, 0.004, 0.063, 0.071],
+          [sway + side * width * 0.156, sy + 0.031, 0.008, 0.012, 0.021],
         ],
         0.019,
       )
       for (let j = -2; j <= 2; j++) {
         const offset = j * 0.024,
           reach = 0.256 - 0.023 * j * j + 0.01 * Math.sin(j * 3 + side)
-        this.cord(0x695e50, [
+        this.cord(hollow || crooked ? skin : 0x695e50, [
           [hx, hy - 0.046, hz + offset - 0.009, 0.015],
           [hx + offset * 0.38, hy - 0.105, hz + offset * 1.09 - 0.029, 0.013],
-          [hx + offset * 1.2, hy - reach * 0.78, hz + offset * 1.49 - 0.061, 0.011],
-          [hx + offset * 1.62 - side * 0.026, hy - reach, hz + offset * 1.42 - 0.081, 0.006],
+          [hx + offset * 0.56, hy - reach * 0.78, hz + offset * 1.49 - 0.061, 0.011],
+          [hx + offset * 0.57 - side * 0.026, hy - reach, hz + offset * 1.42 - 0.081, 0.006],
           [
-            hx + offset * 1.62 - side * 0.051,
+            hx + offset * 0.43 - side * 0.039,
             hy - reach + 0.004,
             hz + offset * 1.29 - 0.086,
             0.001,
@@ -1336,7 +1466,21 @@ export class Body {
       }
     }
     const tilt = (e.seed & 1 ? 1 : -1) * (0.41 + 0.131 * Math.sin(this.t * 1.63))
-    this.head(sway + bend, h + 0.221, -0.221, 0.112, 0.187, 0.147, tilt)
+    if (hollow) {
+      this.head(sway + bend, h + 0.221, -0.221, 0.112, 0.203, 0.139, 0xb7b4a5, tilt * 0.06)
+    } else if (crooked) {
+      this.head(
+        sway + bend,
+        h + 0.194,
+        -0.21,
+        0.136,
+        0.211,
+        0.147,
+        0x95816a,
+        Math.sign(tilt) * 1.06,
+      )
+      this.stoop(0, hip, 0.034, -Math.sign(tilt) * 0.135)
+    } else this.head(sway + bend, h + 0.221, -0.221, 0.128, 0.207, 0.15, 0xab9a86, tilt)
   }
   private chair(far: boolean) {
     const steel = 0x6e695b,
@@ -1502,8 +1646,8 @@ export class Body {
           a(0.74, 0.074),
           a(0.81, 0.078),
           a(0.87, 0.073),
-          a(0.95, 0.079),
-          a(1, 0.079),
+          a(0.95, this.entity.kind === 'sitter' ? 0.071 : 0.079),
+          a(1, this.entity.kind === 'sitter' ? 0.071 : 0.079),
           b(0.1, 0.082),
           b(0.21, 0.088),
           b(0.51, 0.092),
@@ -1605,8 +1749,7 @@ export class Body {
       sitting = k === 'sitter',
       witness = k === 'witness',
       far = this.segments < 10
-    const standing = k === 'standing'
-    const towering = e.form.large && standing
+    const towering = e.form.large && k === 'standing'
     const gait = e.stride / e.form.z / visitorStride,
       t = this.t
     const hip = sitting
@@ -1614,25 +1757,31 @@ export class Body {
       : e.stride === 0
         ? 1.027
         : 1.003 - 0.024 * Math.cos((gait - 0.03) * tau * 2)
-    const lean = sitting ? -0.235 : standing ? -0.093 : witness ? -0.054 : -0.122
+    const lean = sitting ? -0.157 : towering ? -0.105 : -0.045
     const sway = 0.022 * Math.sin(gait * tau) + 0.009 * Math.sin(t * 1.26)
     const chest = hip + (sitting ? 0.54 : 0.509),
       neck = chest + 0.09
-    const cloth = witness
-      ? 0x302e2d
-      : towering
-        ? 0x28292a
-        : k === 'standing'
-          ? 0x4b4844
-          : sitting
-            ? 0x64604f
-            : 0x65594a
-    const skin = witness ? 0xa89987 : towering ? 0x38332f : 0xad937a,
+    const cloth =
+      this.variant === 'Bowed'
+        ? 0x2d2b26
+        : this.variant === 'Vacant'
+          ? 0x575855
+          : witness
+            ? 0x302e2d
+            : towering
+              ? 0x28292a
+              : k === 'standing'
+                ? 0x4b4844
+                : sitting
+                  ? 0x64604f
+                  : 0x65594a
+    const skin =
+        this.variant === 'Vacant' ? 0xc3bca6 : witness ? 0xa89987 : towering ? 0x38332f : 0xad937a,
       pants = 0x3a3935
-    const shoulder = towering ? 0.202 : standing ? 0.153 : witness ? 0.207 : sitting ? 0.184 : 0.196
+    const shoulder = towering ? 0.202 : 0.191
     const breath = 0.006 * Math.sin(t * 2.08 + 1.6)
     if (sitting) this.chair(far)
-    const suitStart = this.cursor
+    const start = this.cursor
     for (const s of [-1, 1]) {
       const phase = (gait + (s > 0 ? 0.5 : 0)) % 1
       const swing = Math.max(0, (phase - 0.56) / 0.44)
@@ -1649,37 +1798,18 @@ export class Body {
 
       // Let the weight rest on the knees. Keep palms above the fabric, with
       // relaxed fingers curling over the knee and the thumb to the inside.
-      const handX = sitting
-        ? s * 0.119
-        : s * (shoulder + (towering ? 0.086 : standing ? 0.058 : witness ? 0.028 : 0.034)) + sway
-      const handY = sitting
-        ? lower.hinge.y + 0.108
-        : chest -
-          (towering
-            ? 0.966 + s * 0.084
-            : standing
-              ? 0.847 + s * 0.072
-              : witness
-                ? 0.697 + s * 0.039
-                : 0.679)
+      const handX = sitting ? s * 0.119 : s * (shoulder + (towering ? 0.086 : 0.044)) + sway
+      const handY = sitting ? lower.hinge.y + 0.108 : chest - (towering ? 0.966 + s * 0.084 : 0.728)
       const handZ = sitting
         ? lower.hinge.z + 0.093
-        : -foot * (witness ? 0.19 : 0.47) -
-          (witness ? 0.145 : standing ? 0.021 : 0.097) +
-          (standing ? s * 0.044 + 0.023 * Math.sin(t * 0.8 + s) : 0)
+        : -foot * 0.47 - 0.065 + (towering ? s * 0.044 + 0.023 * Math.sin(t * 0.8 + s) : 0)
       const sleeve = arm(
         joint(s * shoulder + sway, chest - 0.049, lean),
         joint(handX, handY, handZ),
-        towering
-          ? 0.897 + s * 0.084
-          : standing
-            ? 0.764 + s * 0.072
-            : witness
-              ? 0.604 + s * 0.039
-              : 0.603,
+        towering ? 0.897 + s * 0.084 : 0.611,
         s,
         e.form,
-        towering ? -0.18 : sitting ? 0.54 : standing ? -0.16 : witness ? 0.07 : 0.22,
+        towering ? -0.18 : sitting ? 0.54 : 0.32,
       )
       this.dressedLimb(sleeve, cloth, true)
       if (sitting) {
@@ -1799,13 +1929,13 @@ export class Body {
       )
       this.bulb(0x46322b, sway, chest + 0.011, lean - 0.105, 0.022, 0.024, 0.015)
     }
-    if (standing) {
+    if (towering) {
       // A long, split back panel exaggerates the drop from the shoulders.
       // Loose strips move out of phase while the feet remain planted.
       for (let i = 0; i < 11; i++) {
         const f = i / 5 - 1,
           drift = 0.023 * Math.sin(t * 0.69 + i * 0.94)
-        const hem = 0.33 + 0.208 * Math.sin(i * 2.36 + e.seed) + 0.085 * f
+        const hem = 0.51 + 0.12 * Math.sin(i * 2.36 + e.seed) + 0.08 * f
         const z = 0.127 - 0.067 * f * f
         this.skin(
           i % 3 === 0 ? 0x252424 : 0x312e2c,
@@ -1821,61 +1951,20 @@ export class Body {
         )
       }
     }
-    // A collapsed collar on the seated figure, ragged epaulettes on the
-    // others. Give each shoulder its own number and length of loose folds.
-    for (const side of [-1, 1]) {
-      const layers = sitting ? 2 : witness ? 6 : k === 'standing' ? 4 : 3
-      for (let i = 0; i < layers; i++) {
-        const u = side * (0.092 + 0.024 * i)
-        const fall =
-          (sitting ? 0.09 : witness ? 0.41 : k === 'standing' ? 0.28 : 0.19) *
-          (0.76 + 0.31 * Math.cos(17 * i + side))
-        this.cord(i % 2 ? cloth : 0x474236, [
-          [sway + side * 0.058, chest + 0.065, lean - 0.036, 0.014],
-          [sway + u, chest + 0.025 - 0.007 * i, lean - 0.088, 0.024],
-          [sway + u * 1.12, chest - 0.072, lean - 0.125 + 0.01 * i, 0.012],
-          [
-            sway + u * 1.15 + 0.018 * Math.sin(t + i),
-            chest - 0.075 - fall,
-            lean - 0.15 + 0.013 * Math.cos(i * 3 + t),
-            0.001,
-          ],
-        ])
-      }
-    }
-    const cx = sway + 0.017 * Math.sin(t * 0.73) + (standing ? -0.056 : witness ? 0.061 : 0),
+    const cx = sway + 0.017 * Math.sin(t * 0.73) + (towering ? -0.056 : 0),
       cz = lean - (sitting ? 0.089 : 0.052)
-    const y = neck + (standing ? 0.072 : sitting ? 0.068 : witness ? 0.086 : 0.107) + breath
+    const y = neck + (towering ? 0.083 : 0.115) + breath
     this.skin(skin, [
       [sway, chest + 0.02, lean, 0.066, 0.063],
       [sway + (cx - sway) * 0.24, neck, lean - 0.013, 0.056, 0.054],
       [sway + (cx - sway) * 0.66, neck + 0.053, lean - 0.048, 0.043, 0.052],
       [cx, y - 0.027, cz, 0.058, 0.071],
     ])
+    const posture = () => {
+      if (this.variant === 'Bowed') this.stoop(start, hip, sitting ? 0.235 : 0.189, 0.042)
+      if (this.variant === 'Vacant') this.stoop(start, hip, 0, -0.176)
+    }
     if (witness) {
-      // A raincoat hangs from the back of the shoulders. The gap down
-      // the front leaves the walking knees and the planted feet visible.
-      for (let i = 0; i <= 14; i++) {
-        const a = -1.84 + (i * 3.68) / 14
-        const x = Math.sin(a),
-          z = Math.cos(a)
-        const hem = 0.275 + 0.13 * Math.sin(i * 1.85) + 0.08 * z
-        const pull = Math.sin(t * 1.15 + i * 0.64) * 0.029
-        this.skin(
-          i % 2 ? 0x423d36 : 0x37322b,
-          [
-            [0.225 * x + pull, hem, 0.175 * z + 0.021, 0.017, 0.014],
-            [0.241 * x + pull, hem + 0.061, 0.187 * z + 0.021, 0.032, 0.026],
-            [0.219 * x, 0.712, 0.183 * z + 0.019, 0.048, 0.04],
-            [0.201 * x, hip, 0.142 * z, 0.045, 0.046],
-            [sway + 0.159 * x, hip + 0.184, 0.122 * z + lean * 0.5, 0.034, 0.036],
-            [sway + 0.197 * x, chest - 0.133, 0.126 * z + lean, 0.049, 0.039],
-            [sway + 0.207 * x, chest + 0.019 - 0.087 * x, 0.088 * z + lean, 0.038, 0.038],
-            [sway + 0.078 * x, chest + 0.035, 0.045 * z + lean, 0.01, 0.01],
-          ],
-          0.078,
-        )
-      }
       this.skin(
         cloth,
         [
@@ -1886,21 +1975,22 @@ export class Body {
         ],
         0.042,
       )
-      this.head(cx, y, cz, 0.109, 0.151, 0.122, e.seed & 1 ? 0.32 : -0.32, e.gaze)
-      this.stoop(suitStart, hip, 0.058, -0.146)
+      this.head(
+        cx,
+        y,
+        cz,
+        0.109,
+        0.151,
+        0.122,
+        this.variant === 'Vacant' ? skin : 0xb7a993,
+        e.seed & 1 ? 0.13 : -0.13,
+        e.gaze,
+      )
+      posture()
       return
     }
-    const tilt = standing ? (e.seed & 1 ? 0.48 : -0.48) : sitting ? -0.237 : 0.065
-    this.head(
-      cx,
-      y,
-      cz,
-      standing ? 0.082 : 0.095,
-      standing ? 0.159 : 0.138,
-      0.113,
-      tilt,
-      sitting ? 0.217 : standing ? 0.22 : -0.163,
-    )
+    const tilt = towering ? (e.seed & 1 ? 0.31 : -0.31) : sitting ? -0.104 : 0.035
+    this.head(cx, y, cz, 0.094, 0.132, 0.109, skin, tilt, sitting ? 0.08 : 0)
     if (!far)
       this.skin(
         0x92876f,
@@ -1912,12 +2002,7 @@ export class Body {
         ],
         0.014,
       )
-    this.stoop(
-      suitStart,
-      hip,
-      sitting ? 0.179 : standing ? 0.066 : 0.12,
-      sitting ? 0.101 : standing ? -0.042 : 0.083,
-    )
+    posture()
   }
 
   private crawl() {
@@ -1926,8 +2011,29 @@ export class Body {
     const phase = (tau * e.stride) / (e.form.z * 0.73)
     const lift = 0.016 * Math.sin(t * 3.21) + 0.013 * Math.cos(phase * 2)
     const sway = 0.018 * Math.sin(phase)
-    const tone = 0x92816e
-    this.trunk('listener', joint(0, lift, 0), joint(sway, lift, 0), t, phase)
+    const buried = this.variant === 'Buried',
+      up = this.variant === 'Upturned'
+    const tone = buried ? 0x48443c : up ? 0x79766d : 0x92816e
+    // The back arches as the front hands take weight. The head probes
+    // side to side independently of the four supporting limbs.
+    this.skin(
+      tone,
+      [
+        [0, 0.125 + lift, 0.003, 0.042, 0.137],
+        [0, 0.177 + lift, 0, 0.109, 0.23],
+        [sway, 0.246 + lift, -0.027, 0.151, 0.336],
+        [sway, 0.306 + lift, -0.048, 0.176, 0.359],
+        [sway, 0.36 + lift, -0.025, 0.193, 0.334],
+        [sway, 0.455 + lift, 0.035, 0.175, 0.251],
+        [0, 0.502 + lift, 0.061, 0.141, 0.185],
+        [0, 0.551 + lift, 0.091, 0.097, 0.118],
+        [0, 0.577 + lift, 0.086, 0.061, 0.079],
+        [0, 0.588 + lift, 0.075, 0.003, 0.004],
+      ],
+      0.026,
+      M.Fabric,
+      'back',
+    )
     for (const s of [-1, 1]) {
       for (const end of [-1, 1]) {
         const { x, z, lift: rise } = pad(e, s, end)
@@ -1958,35 +2064,15 @@ export class Body {
         }
       }
     }
-    // Long tendons bridge each planted foreleg to its moving shoulder blade.
-    for (const side of [-1, 1]) {
-      const padPoint = pad(e, side, -1)
-      const knee = crawler(
-        side,
-        -1,
-        padPoint.x,
-        0.037 + 0.089 * padPoint.lift,
-        padPoint.z,
-        e.form,
-      ).hinge
-      for (let j = 0; j < 3; j++) {
-        const z = -0.164 + 0.039 * j
-        this.cord(0x83694a, [
-          [knee.x, knee.y, knee.z, 0.028],
-          [side * 0.244, 0.389 + lift, z, 0.026],
-          [sway + side * 0.165, 0.499 + lift + padPoint.lift * 0.036, z + 0.021, 0.019],
-          [sway + side * 0.074, 0.45 + lift, z + 0.078, 0.009],
-        ])
-      }
-    }
     const turn = 0.28 * Math.sin(1.51 * t + 0.14 * Math.sin(5.52 * t))
     this.head(
       sway + 0.042 * Math.sin(t * 1.51),
-      0.284 + lift,
-      -0.398,
-      0.148,
-      0.159,
-      0.162,
+      (buried ? 0.19 : up ? 0.369 : 0.284) + lift,
+      buried ? -0.356 : -0.398,
+      buried ? 0.164 : up ? 0.116 : 0.148,
+      buried ? 0.117 : 0.159,
+      buried ? 0.136 : 0.162,
+      buried ? 0x655c50 : up ? 0xb5af96 : 0xa7977c,
       turn * 0.43,
       turn,
     )
@@ -1996,39 +2082,13 @@ export class Body {
       h = 1.609 + 0.036 * Math.cos(t * 1.65)
     const sway = 0.041 * Math.sin(t * 1.22),
       lag = 0.054 * Math.sin(t * 1.22 - 1.1)
-    // The mantle is pulled tight over one shoulder, then breaks into
-    // separate strips with uneven, weighted hems.
-    for (let i = 0; i < 29; i++) {
-      const a = (i * tau) / 29
-      const x = Math.cos(a),
-        z = Math.sin(a)
-      const reach = 0.326 + 0.048 * Math.sin(29 * i + t * 0.81)
-      const hem = 0.039 + 0.26 * (0.5 + 0.5 * Math.sin(9.73 * i))
-      const flutter = 0.046 * Math.sin(t * 1.4 + i * 6.4)
-      this.skin(
-        i % 3 ? 0x242123 : 0x3c3430,
-        [
-          [lag + x * reach, hem, z * reach * 0.81, 0.003, 0.004],
-          [lag + x * reach + flutter * 0.43, hem + 0.13, z * reach * 0.83, 0.022, 0.018],
-          [lag + x * 0.31 + flutter, 0.5, z * 0.25, 0.033, 0.029],
-          [sway + x * 0.244, 0.848, z * 0.217, 0.048, 0.04],
-          [sway + x * 0.26, 1.16, z * 0.2 - 0.029, 0.048, 0.05],
-          [sway + x * 0.296, h - 0.21, z * 0.173 - 0.041, 0.056, 0.051],
-          [sway + x * 0.245, h - 0.131 + 0.089 * x, z * 0.071 - 0.061, 0.033, 0.037],
-          [sway + x * 0.117, h - 0.04, z * 0.058 - 0.087, 0.011, 0.009],
-        ],
-        0.092,
-        M.Fabric,
-        'cowl',
-      )
-    }
     // One continuous drape, flared near the floor, closes over the hood.
     this.skin(
       0x292628,
       [
-        [lag, 0.158, 0.047, 0.146, 0.091],
-        [lag, 0.218, 0.042, 0.177, 0.118],
-        [lag, 0.28, 0.038, 0.195, 0.147],
+        [lag, 0.034, 0.047, 0.262, 0.193],
+        [lag, 0.128, 0.042, 0.303, 0.201],
+        [lag, 0.28, 0.038, 0.297, 0.221],
         [lag * 0.76, 0.54, 0.01, 0.254, 0.209],
         [sway, 0.774, 0, 0.221, 0.176],
         [sway, 0.941, 0, 0.212, 0.16],
@@ -2047,19 +2107,16 @@ export class Body {
       M.Fabric,
       'cowl',
     )
-    // The outer folds of the mantle unravel before touching the ground.
-    for (const s of [-1, 1])
-      for (let i = 0; i < 7; i++) {
-        const x = s * (0.245 + 0.014 * i),
-          wave = Math.sin(t * 1.45 - i * 0.37 + s)
-        this.cord(i % 2 ? 0x1b1717 : 0x342e2a, [
-          [sway + s * 0.197, h - 0.199, -0.066, 0.035],
-          [sway + x, h - 0.315, -0.104 + 0.026 * i, 0.027],
-          [x + wave * 0.05, h - 0.71, -0.16 + 0.037 * i, 0.014],
-          [lag + x + 0.036 * wave, 0.41 + 0.22 * Math.sin(i * 7 + s), -0.16 + 0.043 * i, 0.002],
-        ])
-      }
-    this.head(sway - 0.012, h - 0.036, -0.172, 0.151, 0.222, 0.159, -0.119)
+    this.head(
+      sway - 0.012,
+      h - 0.036,
+      -0.172,
+      0.151,
+      0.222,
+      0.159,
+      this.variant === 'Veiled' ? 0x161419 : 0x695f55,
+      -0.119,
+    )
     for (const s of [-1, 1]) {
       // The sleeve follows the IK chain continuously, even for the taller builds.
       const pulse = Math.sin(t * 1.56 + s)
@@ -2135,87 +2192,37 @@ export class Body {
         [x - s * 0.093, y - 0.18, z - 0.056, 0.001],
       ])
     }
+    if (this.variant === 'Listing') this.stoop(0, 0.97, 0.08, 0.218)
+    if (this.variant === 'Veiled') this.stoop(0, 1.18, 0.29, 0)
   }
   private wick() {
     const t = this.t,
       alerted = this.entity.state === 'chase'
     const y = 1.17 + 0.048 * Math.sin(t * 4.3)
     const tremor = Math.cos(t * (alerted ? 31 : 12))
-    // Two pairs of folded leaf wings. The raised forelimbs hide their
-    // anchor and form a trap around the mouth in the defensive display.
+    // Tall pleated wings open like a pair of old curtains. The membrane
+    // and its branching supports share the very same moving leading edge.
     for (const s of [-1, 1]) {
-      for (const top of [false, true]) {
-        const first = this.cursor
-        const reach = (top ? 0.615 : 0.473) + (alerted ? 0.055 : 0) + 0.042 * Math.sin(t * 4.3 + s)
-        const folds = top ? 7 : 11
-        const n = this.segments > 9 ? 32 : 12
-        const steps = this.segments > 9 ? 38 : 21
-        for (let j = 0; j <= steps; j++) {
-          const f = j / steps
-          const hinge = top ? 0.119 : -0.036
-          const raise = top ? 0.329 : -0.566
-          const phase = folds * Math.PI * f
-          const edge = 1 - 0.26 * Math.sin(phase + 0.61 * s) ** 12
-          const width = 0.007 + (top ? 0.223 : 0.185) * Math.sin(f * Math.PI) ** 0.76 * edge
-          const anchor = s * (0.042 + reach * f)
-          for (let i = 0; i < n; i++) {
-            const a = (tau * i) / n
-            const across = Math.cos(a)
-            const rib = Math.cos(phase * 1.8 + across * 4 + 2 * f)
-            const spot = Math.hypot((f - 0.63) * 6.9, (across + 0.16) * 1.86)
-            const ring = top ? Math.exp(-(((spot - 1) / 0.2) ** 2)) : 0
-            const stain = top ? 1 - 0.94 * Math.exp(-((spot / 0.82) ** 4)) : 1
-            const shade =
-              (0.73 + 0.17 * rib + 0.09 * Math.sin(9 * across + f * 32)) *
-              (0.72 + 0.28 * across * across) *
-              stain
-            const x = anchor - s * width * across * (top ? 0.33 : -0.52)
-            const h = y + hinge + raise * f + width * across + 0.026 * Math.sin(f * 5 + s)
-            const z =
-              0.025 +
-              0.045 * (top ? 1 : 2) +
-              0.156 * f * Math.sin(t * 4 + s * 0.7) +
-              0.064 * f * f * tremor +
-              0.021 * rib * f -
-              0.013 * s * Math.sin(a)
-            const id = this.cursor++
-            this.pos.setXYZ(id, x, h, z)
-            this.dye.setXYZW(
-              id,
-              shade * 0.67 + 0.77 * ring,
-              shade * 0.53 + 0.51 * ring,
-              shade * 0.38 + 0.21 * ring,
-              0,
-            )
-            if (j) this.join(id, i, n)
-          }
-        }
-        this.sculptNormals(first, n)
+      const reach =
+        (this.variant === 'Folded' ? 0.217 : this.variant === 'Spread' ? 0.534 : 0.47) +
+        (alerted ? 0.17 : 0.055) +
+        0.05 * tremor
+      const tilt = (this.variant === 'Folded' ? 0.39 : 0.12) + 0.09 * tremor * s
+      const rows: Ring[] = []
+      for (let i = 0; i <= 34; i++) {
+        const f = i / 34
+        const w = 0.004 + 0.5 * reach * Math.sin(f * Math.PI) ** 0.75 * (0.53 + 0.57 * f)
+        const x = s * (w + 0.074 + 0.19 * f ** 5)
+        rows.push([x, y - 0.83 + 1.48 * f, tilt * f, w, 0.012 + 0.043 * Math.sin(f * Math.PI)])
       }
-      for (let j = 0; j < 2; j++) {
-        const elbow = s * (0.35 + j * 0.044),
-          hook = y + 0.527 - 0.124 * j + 0.044 * tremor
-        this.cord(0x8b7352, [
-          [s * 0.084, y + 0.04, -0.038, 0.044],
-          [s * 0.186, y + 0.084, -0.134, 0.031],
-          [elbow, y + 0.311 - j * 0.147, -0.221, 0.027],
-          [elbow * 0.89, hook - 0.046, -0.213, 0.054],
-          [elbow * 0.78, hook, -0.196, 0.033],
-          [s * 0.18, hook - 0.101, -0.226, 0.018],
-          [s * 0.148, hook - 0.256, -0.239, 0.002],
+      this.skin(0x695748, rows, 0.043, M.Fabric, 'cowl')
+      for (let j = 0; j < 6; j++) {
+        const row = rows[4 + j * 5]
+        this.cord(0x34291f, [
+          [s * 0.06, y + 0.12, -0.035, 0.014],
+          [s * (0.14 + j * 0.029), y - 0.26 + 0.084 * j, -0.04 + tilt * 0.42, 0.008],
+          [row[0] + s * row[3] * 0.84, row[1], row[2] - 0.034, 0.002],
         ])
-        for (let tooth = 0; tooth < 4; tooth++) {
-          const x = elbow * (0.89 - 0.082 * tooth)
-          this.cord(
-            0xc7ab7d,
-            [
-              [x, hook - 0.052 - 0.018 * tooth, -0.208, 0.012],
-              [x - s * 0.028, hook - 0.123 - 0.018 * tooth, -0.204, 0.001],
-            ],
-            M.Plastic,
-            5,
-          )
-        }
       }
       this.cord(0x514432, [
         [s * 0.069, y + 0.21, -0.076, 0.019],
@@ -2223,7 +2230,7 @@ export class Body {
         [s * 0.21, y + 0.515, -0.22, 0.008],
         [s * 0.267, y + 0.534, -0.201, 0.001],
       ])
-
+      this.bulb(0x201815, s * 0.078, y + 0.178, -0.192, 0.052, 0.085, 0.046, M.Plastic)
       for (let i = 0; i < 3; i++) {
         const dx = s * (0.16 + i * 0.064)
         this.cord(0x403227, [
@@ -2245,7 +2252,7 @@ export class Body {
       ],
       0.08,
     )
-    this.visage('wick', joint(0, y + 0.173, -0.102), 0.137, 0.17, 0.13, t, 0.06 * tremor)
+    this.bulb(0xc1a17b, 0, y + 0.173, -0.102, 0.137, 0.156, 0.115)
     this.cord(0x231b18, [
       [0, y + 0.147, -0.204, 0.032],
       [0.016, y - 0.096, -0.264, 0.019],
@@ -2257,32 +2264,7 @@ export class Body {
     const t = this.t,
       h = 1.36 + 0.034 * Math.cos(t * 2.17)
     const shift = 0.052 * Math.sin(t * 2.38)
-    this.visage(
-      'bell',
-      joint(shift * 0.72, h - 0.022, -0.133),
-      0.147,
-      0.232,
-      0.118,
-      t,
-      0.06 * Math.sin(t),
-    )
-    // Narrow hooked vanes spring from the shoulder of the bell.
-    for (let i = 0; i < 13; i++) {
-      const a = (tau * i) / 13,
-        x = Math.cos(a),
-        z = Math.sin(a)
-      const spread = 0.385 + 0.052 * Math.cos(i * 13.1 + t * 1.3)
-      const lift = 0.118 * Math.sin(a * 4)
-      this.cord(0x695438, [
-        [shift + 0.083 * x, h + 0.129, 0.078 * z, 0.026],
-        [shift + 0.184 * x, h + 0.256 + lift, 0.212 * z, 0.021],
-        [0.318 * x, h + 0.252 + lift, 0.254 * z, 0.011],
-        [spread * x, h - 0.021, 0.349 * z, 0.027],
-        [spread * 1.054 * x, h - 0.24, 0.355 * z, 0.017],
-        [0.357 * x, h - 0.34 + lift, 0.297 * z, 0.002],
-      ])
-    }
-    const brass = 0x907548
+    const brass = this.variant === 'Narrow' ? 0x4d514c : 0x907548
     // Hollow, oxidised brass hood. A loose clapper swings inside the skirt.
     this.skin(
       0x514636,
@@ -2311,22 +2293,6 @@ export class Body {
       0.012,
       M.Metal,
     )
-    for (let i = 0; i < 18; i++) {
-      const a = (tau * i) / 18,
-        x = Math.cos(a),
-        z = Math.sin(a)
-      this.cord(
-        i % 3 ? 0x6d5836 : 0x30251d,
-        [
-          [shift + 0.101 * x, h + 0.208, 0.098 * z, 0.006],
-          [shift + 0.133 * x, h + 0.087, 0.124 * z, 0.008],
-          [0.4 * shift + 0.184 * x, h - 0.188, 0.164 * z, 0.009],
-          [0.27 * x, h - 0.36, 0.244 * z, 0.012],
-          [0.343 * x, h - 0.419, 0.306 * z, 0.014],
-        ],
-        M.Rust,
-      )
-    }
     this.bulb(0x181614, 0, h - 0.442, 0, 0.337, 0.036, 0.294)
     this.cord(0x393026, [
       [0, h - 0.33, 0, 0.081],
@@ -2360,6 +2326,10 @@ export class Body {
         [s * 0.2, h - 0.31, 0.02, 0.015],
       ])
     }
+    // Scale the whole bell, including its rim, clapper and hanging cords.
+    const width = this.variant === 'Narrow' ? 0.61 : this.variant === 'Flared' ? 1.21 : 1
+    this.mesh.scale.x *= width
+    this.mesh.scale.z *= width
   }
   update(nav: Navigation, camera: Point) {
     const e = this.entity,
@@ -2406,6 +2376,7 @@ export class Body {
     this.gain =
       (0.14 + Math.min(0.98, nav.light(e) * 1.21)) *
       (phase ? 1 - 0.17 * Math.max(0, Math.sin(e.age * 7 + phase)) ** 7 : 1)
+    this.variant = appearanceOf(e)
     if (e.kind === 'listener') this.crawl()
     else if (e.kind === 'wick') this.wick()
     else if (e.kind === 'bell') this.bell()
