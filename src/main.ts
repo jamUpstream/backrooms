@@ -1443,12 +1443,21 @@ async function init() {
       air.air = r.water.air
       if (y !== null) {
         const column = world.water.sample(r.x, r.z, y, 0.24)
+        const swimming = column.depth > 0.91
         if (
-          column.depth > 0.91 &&
+          (swimming || column.deep) &&
           y >= column.floor + 0.16 &&
           y <= Math.min(column.ceiling, column.top + 1.7)
         )
-          Object.assign(swim, { y, vx, vy, vz, passage, active: true, diving: y < column.top })
+          Object.assign(swim, {
+            y,
+            vx,
+            vy,
+            vz,
+            passage: swimming && passage,
+            active: swimming,
+            diving: swimming && y < column.top,
+          })
       }
     }
     world.changes = standby.changes = new Deltas(r.changes)
@@ -2685,8 +2694,6 @@ async function init() {
         }
         const column = world.water.sample(player.x, player.z, pose.y)
         const pool = column.w
-        if (pool?.pool && !swim.active && swim.y === undefined && !cover.active)
-          pose.y = player.eye + column.floor
         if (swimming && pool && Math.abs(player.x - pool.x + 3) < 0.85 && player.z - pool.z < -3.5)
           hint = 'Space / Climb the ladder'
         if (swimming && pool?.tube) {

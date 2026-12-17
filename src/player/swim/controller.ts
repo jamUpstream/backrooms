@@ -1,4 +1,5 @@
 import { move, type Player } from '../player'
+import { WATER_DEPTH } from '../../gen/pool'
 import type { Rect } from '../../gen/types'
 import { clearWater, type Waters, roof } from '../../water/volumes'
 
@@ -26,6 +27,7 @@ export class Swim {
     loaded: (x: number, z: number) => boolean,
   ) {
     const s = water.sample(p.x, p.z, this.y, 0.24)
+    const deckEye = p.eye - (s.w?.pool ? WATER_DEPTH : 0)
     this.active = s.depth > (this.active ? 0.91 : 1.03)
     if (!this.active) {
       if (s.depth > 0 && (this.pull.x || this.pull.z))
@@ -33,15 +35,19 @@ export class Swim {
       this.diving = false
       this.passage = false
       this.vx = this.vz = this.vy = 0
+      // Walking runs after this check. A foot can cross the rim while the
+      // body is still on the deck. Never use the bed under that foot as the
+      // camera floor. Only shallow treads need a persistent height offset.
+      if (s.deep) this.y ??= deckEye
       if (this.y !== undefined) {
         const target = s.floor + p.eye
         this.y += Math.max(-3 * dt, Math.min(3 * dt, target - this.y))
-        if (Math.abs(target - this.y) < 0.01) this.y = undefined
+        if (!s.deep && Math.abs(target - this.y) < 0.01) this.y = undefined
       }
       return false
     }
     p.crouchLatched = false
-    this.y ??= s.top + (s.deep ? p.eye - (s.w?.pool ? 0.5 : 0) : Math.max(0.21, p.eye - s.depth))
+    this.y ??= s.top + (s.deep ? deckEye : Math.max(0.21, p.eye - s.depth))
     const k = (a: string) => Number(p.keys.has(a)),
       f = k('KeyW') - k('KeyS'),
       r = k('KeyD') - k('KeyA'),
@@ -84,7 +90,7 @@ export class Swim {
           ? -0.34
           : this.y < n.top - 0.1
             ? 0.09
-            : Math.min(1.4, (rest - this.y) * 6)
+            : Math.max(-2.3, Math.min(1.4, (rest - this.y) * 6))
     this.vy += (target - this.vy) * -Math.expm1(-dt * 6.3)
     if (this.y > rest) this.vy = Math.min(this.vy, -Math.min(2.3, (this.y - rest) * 6))
     const nextY = Math.min(

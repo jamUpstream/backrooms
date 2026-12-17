@@ -47,6 +47,12 @@ window.probe={
  }
  },
  approach(x,z,yaw,pitch){player.x=x;player.z=z;player.yaw=yaw;player.pitch=pitch},
+ poolStart(u,v,yaw){
+ const w=world.water.at(player.x,player.z)
+ swim.reset()
+ this.approach(w.x+u,w.z+v,yaw,-.52)
+ return w
+ },
  route(){return pending},
  pitTarget(){return world.solids.find(b=>b.plunge&&Math.hypot(player.x-b.x,player.z-b.z)<4)?.plunge},
  crawl(){return duct(pending)},
@@ -82,6 +88,7 @@ try {
         process.argv.includes('--seam') ||
         process.argv.includes('--passages') ||
         process.argv.includes('--pool') ||
+        process.argv.includes('--pool-edges') ||
         process.argv.includes('--sections') ||
         process.argv.includes('--flights') ||
         process.argv.includes('--models') ||
@@ -94,6 +101,7 @@ try {
         process.argv.includes('--seam') ||
         process.argv.includes('--passages') ||
         process.argv.includes('--pool') ||
+        process.argv.includes('--pool-edges') ||
         process.argv.includes('--sections') ||
         process.argv.includes('--flights') ||
         process.argv.includes('--models') ||
@@ -140,7 +148,69 @@ try {
     await p.waitForTimeout(ms)
     await p.keyboard.up(key)
   }
-  if (process.argv.includes('--doors')) {
+  if (process.argv.includes('--pool-edges')) {
+    await p.keyboard.press('Backquote')
+    await p.fill('#phrase', 'i am here')
+    await p.keyboard.press('Enter')
+    await p.selectOption('#waterSite', '1,-1')
+    await p.click('#waterJump')
+    await wait(() => {
+      const s = window.probe.state()
+      return (
+        s.floor === -1 &&
+        s.level === 1 &&
+        !document.querySelector('canvas').hasAttribute('aria-busy')
+      )
+    })
+    await p.waitForTimeout(900)
+    for (const [name, u, v, yaw] of [
+      ['edge', 5.25, 1.8, Math.PI / 2],
+      ['steps', 0, 5.35, 0],
+      ['ladder', -3, -5.25, Math.PI],
+    ]) {
+      const w = await p.evaluate((args) => window.probe.poolStart(...args), [u, v, yaw])
+      await p.waitForTimeout(300)
+      // Watch the final camera, including the walking frame before swimming starts.
+      await p.evaluate(() => {
+        const heights = (window.heights = [])
+        function sample() {
+          if (window.heights !== heights) return
+          heights.push(window.probe.state().y)
+          requestAnimationFrame(sample)
+        }
+        sample()
+      })
+      await p.keyboard.down('w')
+      await wait((w) => {
+        const s = window.probe.state()
+        return Math.max(Math.abs(s.x - w.x), Math.abs(s.z - w.z)) < 4.08
+      }, w)
+      await p.keyboard.up('w')
+      await wait(() => window.probe.state().y < 0.35)
+      await snap('deep-' + name)
+      if (name === 'ladder') {
+        await p.evaluate(() => window.probe.face(0, -1, -0.36))
+        await p.keyboard.down('Control')
+        await p.keyboard.down('w')
+        await wait((depth) => window.probe.state().y < -depth + 0.31, w.depth)
+        await p.keyboard.up('Control')
+        await snap('deep-rungs')
+        await p.keyboard.down('Space')
+        await wait((z) => window.probe.state().z < z - 5, w.z)
+        await p.keyboard.up('Space')
+        await p.keyboard.up('w')
+        await wait(() => window.probe.state().y > 1.15)
+      }
+      const ys = await p.evaluate(() => {
+        const data = window.heights
+        delete window.heights
+        return data
+      })
+      const peak = Math.max(...ys.slice(1).map((y, i) => Math.abs(y - ys[i])))
+      assert.ok(ys.length > 5 && peak < 0.25, name + ' camera jump ' + peak)
+      console.log(name, 'peak vertical step', peak.toFixed(3), 'm')
+    }
+  } else if (process.argv.includes('--doors')) {
     const l = await p.evaluate(() => window.probe.locate('door'))
     await wait((l) => window.probe.state().ready && window.probe.state().target === l.to, l)
     const prompt = (action) => p.waitForSelector('#hint:visible:has-text("' + action + ' door")')
