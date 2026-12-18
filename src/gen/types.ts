@@ -196,6 +196,10 @@ export const furnishingNames = [
   'pierCap',
   'roofGlass',
   'poolEdge',
+  'shroud',
+  'coveredSettee',
+  'coveredPress',
+  'coveredDesk',
 ] as const
 export const propNames = [
   'net',
@@ -252,7 +256,6 @@ export interface Box extends Rect {
     | 'dial'
     | 'icicle'
     | 'bank'
-    | 'shroud'
     | PropName
   detail?: boolean
   power?: number

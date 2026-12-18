@@ -291,12 +291,12 @@ export function remnants(r: Room, seed: number) {
       shelter: 'locker',
       prop: true,
     })
-    for (const [x, z, w] of [
-      [3.16, 3.45, 1.6],
-      [4.39, 5.31, 0.91],
-      [3.25, 8.22, 1.018],
-      [8.47, 3.12, 1.24],
-    ]) {
+    for (const [x, z, w, profile] of [
+      [3.16, 3.45, 1.6, 'coveredDesk'],
+      [4.39, 5.31, 0.91, 'shroud'],
+      [3.25, 8.22, 1.018, 'shroud'],
+      [8.47, 3.12, 1.24, 'coveredPress'],
+    ] as const) {
       const height = 1.09 + rng() * 0.396
       const b = part(
         x,
@@ -311,7 +311,7 @@ export function remnants(r: Room, seed: number) {
         true,
         (rng() - 0.5) * 0.568,
       )
-      b.profile = 'shroud'
+      b.profile = profile
       b.prop = true
     }
     handTruck(r, 8.49 + rng() * 0.56, 8.78, rng() < 0.44 ? 1 : 2)
@@ -346,7 +346,7 @@ export function remnants(r: Room, seed: number) {
       }
       if (!waiting && x > 6) {
         const b = part(x, 0.715, 3.31, 1.81, 1.43, 1.05, 0xdacfb2, M.Fabric, true, true, -0.22)
-        b.profile = 'shroud'
+        b.profile = 'coveredSettee'
         b.prop = true
         for (const [u, v, y] of [
           [x - 0.19, 6.32, 0.312],

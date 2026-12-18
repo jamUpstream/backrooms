@@ -86,6 +86,10 @@ export const exhibits = {
   loveseat: ['Waiting sofa', 2, 'waiting'],
   register: ['Cash register', 0, 'market'],
   lamp: ['Floor lamp', 0, 'lounge'],
+  coveredSettee: ['Covered settee', 0, 'lounge'],
+  shroud: ['Covered armchair', 0, 'storage'],
+  coveredPress: ['Covered linen press', 0, 'storage'],
+  coveredDesk: ['Covered writing desk', 0, 'storage'],
   storage: ['Storage locker', 0, 'storage'],
   lockerAisle: ['Opposite lockers', 0, 'storage'],
   truck: ['Hand truck', 0, 'storage'],
@@ -373,6 +377,21 @@ function view(
       return at(4.81, 10.16, 0.3, -0.365)
     case 'lamp':
       return at(3.01, 4.86, 0.506, -0.36)
+    case 'shroud':
+    case 'coveredSettee':
+    case 'coveredDesk':
+    case 'coveredPress': {
+      const b = r.boxes.find((o) => o.profile === key)
+      if (!b) return
+      if (key === 'coveredDesk') return face(b.x, b.z, -0.35, 2.25, b.h * 0.53)
+      return face(
+        b.x,
+        b.z,
+        b.a + (key === 'shroud' ? 0.28 : -0.32),
+        key === 'shroud' ? 1.91 : 2.23,
+        b.h * 0.53,
+      )
+    }
     case 'storage':
     case 'lockerAisle': {
       const b = r.solids.find((q) => q.bank?.double && q.a === 0)

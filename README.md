@@ -641,6 +641,21 @@ npm run build
 node qa/collectibles.mjs emergency --emergency
 ```
 
+### Covered furniture
+
+In **Dev > Rooms & props**, choose **Covered armchair**, **Covered writing desk** or **Covered linen press** for storage, or **Covered settee** for the lounge. The two storage chairs share a mesh. All five placements use their original solid boxes, heights, rotations and layout rolls.
+
+Blender settles each fitted dust sheet against a rounded furniture form and the floor for 30 frames. Fold shadows and a discolored hem are baked into the cloth. The game instances the finished meshes with room lighting and the flashlight. The sheets stay fixed during play.
+
+Run the first command with Blender 5.3 to generate `output/models/Dustcovers.blend` and its studio PNG. The second bakes the lower-poly game models.
+
+```powershell
+blender --background --factory-startup --python-exit-code 1 --python scripts/models/dustcovers.py
+blender --background --factory-startup --python-exit-code 1 --python scripts/models/dustcovers.py -- game
+npm run build
+node qa/collectibles.mjs covers --covers
+```
+
 ### Environmental props and Motion miniatures
 
 The eight Blender scenes below produce 50 game meshes. Open the named `.blend` files in `output/models` after running the studio commands. The matching PNGs show the studio lighting. The game uses the smaller indexed meshes with room lighting, or Motion's painted finish and frame timing. These scenes are generated locally and excluded from Git.
@@ -658,7 +673,7 @@ The eight Blender scenes below produce 50 game meshes. Open the named `.blend` f
 
 Open **Dev ? Rooms & props** to visit real seeded examples. **Film camera** and **Model town** are in the Motion section. **Deep descent ? Start objective ? Go to next item** previews the pass and replaces the current objective. The reader has three red indicators while the survey is incomplete. The lever and indicators change with the seal. Taking a service item removes its stand as before.
 
-A separate hash samples a cart or wringer at 3% each and a bin at 4% in eligible rooms. Placement requires a long wall down to the floor, room for the equipment and a clear approach. A folding sign accompanies the cart or wringer. These are fixed props. The phone stand remains part of its original loose body. The room 101 panels and storefronts retain their existing scenery behavior. The procedural generator still builds walls, variable spans, lighting, cloth, slide surfaces, cables, foliage and moving parts. Creature models are unchanged.
+A separate hash samples a cart or wringer at 3% each and a bin at 4% in eligible rooms. Placement requires a long wall down to the floor, room for the equipment and a clear approach. A folding sign accompanies the cart or wringer. These are fixed props. The phone stand remains part of its original loose body. The room 101 panels and storefronts retain their existing scenery behavior. The procedural generator still builds walls, variable spans, lighting, party tablecloths, slide surfaces, cables, foliage and moving parts. Creature models are unchanged.
 
 Run from the project root in PowerShell with Blender 5.3 on the path. The first command in the loop replaces generated studio files, so save any hand edits separately.
 

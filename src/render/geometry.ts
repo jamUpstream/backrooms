@@ -90,7 +90,6 @@ const custom = {
   dial: 12,
   icicle: 13,
   bank: 14,
-  shroud: 15,
   ...codes,
   rim: 0,
   vessel: 0,

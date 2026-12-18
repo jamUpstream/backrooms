@@ -43,7 +43,6 @@ import {
 import { frozenShape } from './ice'
 import { fitting } from './fittings'
 import { forms } from './props'
-import { shroud } from './shroud'
 import { propOffset, shapeTag, hingeTag, stride, type Batch } from './geometry'
 // Profiled bucket and paper cup, with hollow interior and rolled lip.
 // Profiles use the same longitudinal Z axis as the batched cylinders.
@@ -493,7 +492,7 @@ export class View {
     const pixels = this.quality >= 4
     if (!webgl) {
       const size = pixels && document.documentElement.classList.contains('mobile') ? 384 : 768
-      shadow.setSize(size,size)
+      shadow.setSize(size, size)
     }
     retro.value = pixels ? this.quality - 3 : 0
     for (const mesh of this.mains) this.surfaceMaterial(mesh)
@@ -619,27 +618,25 @@ export class View {
       const profile = propNames[kind - firstProp]
       const box = profile
         ? forms[profile]()
-        : kind === 22
-          ? shroud()
-          : kind >= 20
-            ? frozenShape(kind)
-            : kind >= 11
-              ? fitting(kind)
-              : kind === 10
-                ? new T.TorusGeometry(0.86, 0.5, 32, 24, Math.PI / 2).rotateX(Math.PI / 2)
-                : kind >= 8
-                  ? foliage(kind === 8)
-                  : kind === 7
-                    ? vessel()
-                    : kind === 5
-                      ? new T.TorusGeometry(0.457, 0.043, 20, 72).scale(1, 1, 1 / 0.086)
-                      : kind === 4
-                        ? new T.SphereGeometry(0.5, 52, 32)
-                        : cylinder
-                          ? machinedTube()
-                          : kind === 2
-                            ? new RoundedBoxGeometry(1, 1, 1, 3, 0.059)
-                            : new T.BoxGeometry()
+        : kind >= 20
+          ? frozenShape(kind)
+          : kind >= 11
+            ? fitting(kind)
+            : kind === 10
+              ? new T.TorusGeometry(0.86, 0.5, 32, 24, Math.PI / 2).rotateX(Math.PI / 2)
+              : kind >= 8
+                ? foliage(kind === 8)
+                : kind === 7
+                  ? vessel()
+                  : kind === 5
+                    ? new T.TorusGeometry(0.457, 0.043, 20, 72).scale(1, 1, 1 / 0.086)
+                    : kind === 4
+                      ? new T.SphereGeometry(0.5, 52, 32)
+                      : cylinder
+                        ? machinedTube()
+                        : kind === 2
+                          ? new RoundedBoxGeometry(1, 1, 1, 3, 0.059)
+                          : new T.BoxGeometry()
       const baked = profile && (furnishingNames as readonly string[]).includes(profile)
       const count = selected.length,
         props = new T.InstancedMesh(box, this.mats[baked ? 4 : 1], count)
@@ -694,7 +691,9 @@ export class View {
               ? 2 +
                 hash(0xafd1, Math.round(details[j] * 100), Math.round(details[j + 2] * 100)) /
                   4294967296
-              : 0,
+              : box.userData.bakedPatina
+                ? 4
+                : 0,
         )
         dye.setXYZW(
           i,

@@ -573,7 +573,7 @@ export function materials(seed: number, mirror: T.Texture, bed: T.Texture) {
     // to vary the cut of the surface finish between neighbouring pieces.
     const detailCoords = (p: T.Node<'vec3'>) => {
       if (!furnishing) return vec3(p.xz.add(p.yy), data.x)
-      const cut = surface.z.sub(2).max(0)
+      const cut = surface.z.lessThan(3).select(surface.z.sub(2).max(0), float(0))
       return vec3(attribute('uv', 'vec2').add(vec2(cut, cut.mul(3.71))), data.x)
     }
     if (webgl) {
@@ -695,7 +695,9 @@ export function materials(seed: number, mirror: T.Texture, bed: T.Texture) {
       paint: texture(base, uv).depth(layer),
       bump: relief,
       dirt: macro,
-      wear,
+      // 4 marks cloth with baked folds and dirt. Projecting wall scuffs
+      // onto it leaves hard edges where the surface normal turns upward.
+      wear: furnishing ? surface.z.equal(4).select(vec3(1), wear) : wear,
       audit: inspectSurface,
       light: tint,
       fog: mist,

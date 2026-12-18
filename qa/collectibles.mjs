@@ -68,6 +68,7 @@ try {
   const galleries = {
     ink: ['marker', 'dryBoard', 'wallSwitch'],
     silver: ['mirror', 'silver'],
+    covers: ['coveredSettee', 'shroud', 'coveredDesk', 'coveredPress'],
     gallery: ['mirror', 'silver', 'tiledArch', 'skylight', 'deckRail'],
     playground: ['bridge', 'crawlTube', 'playSlide', 'play'],
     fitout: [

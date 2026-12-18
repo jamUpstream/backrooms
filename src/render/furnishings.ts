@@ -1,4 +1,5 @@
-﻿import archTiles from './models/BA-31.bin?url&inline'
+import { shroud, coveredSettee, coveredPress, coveredDesk } from './shroud'
+import archTiles from './models/BA-31.bin?url&inline'
 import pierCap from './models/BA-70.bin?url&inline'
 import roofGlass from './models/BA-42.bin?url&inline'
 import poolEdge from './models/BA-12.bin?url&inline'
@@ -230,6 +231,10 @@ function onWall(url: string, w: number, h: number, d: number) {
 }
 
 export const furnishings = {
+  shroud,
+  coveredSettee,
+  coveredPress,
+  coveredDesk,
   archTiles: template(archTiles, 2, 1, 0.7),
   pierCap: template(pierCap, 0.7, 0.14, 0.7),
   roofGlass: template(roofGlass, 2, 0.36, 2),
