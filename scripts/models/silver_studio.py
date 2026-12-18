@@ -224,7 +224,7 @@ def pack(charts):
     return sum(w * h for x, y, w, h in rects) / size**2
 
 
-def validate(parts, charts):
+def validate(parts, charts, title):
     stats = {"bones": len(bones), "shells": len(parts), "charts": len(charts)}
     if charts:
         stats["uv_rectangle_fraction"] = round(pack(charts), 3)
@@ -249,20 +249,22 @@ def validate(parts, charts):
     stats["triangles"] = total
     stats["height"] = round(max(v.co.z for o in parts for v in o.data.vertices), 3)
     assert 1.82 < stats["height"] < 1.84
-    print("Silver validation", stats)
+    print(title, "validation", stats)
     if charts:
-        (ws.folder / "Silver-checks.json").write_text(json.dumps(stats, indent=2))
+        (ws.folder / (title + "-checks.json")).write_text(json.dumps(stats, indent=2))
 
 
-def complete(parts, charts):
-    validate(parts, charts)
+def complete(parts, charts, code, title):
+    validate(parts, charts, title)
     if ws.game:
 
         def encode(part, index):
             name, w = weights(part, index)
             return ids[name], w
 
-        bake("SG-18", ws.col, ws.root, None, None, furnishing=True, skin=encode)
+        bake(code, ws.col, ws.root, None, None, furnishing=True, skin=encode)
+        if code != "SG-18":
+            return
         # Export bind pivots in the same Y-up coordinates as the baked vertices.
         path = Path(__file__).resolve().parents[2] / "src/render/models/SG-18.json"
         payload = [
@@ -271,9 +273,13 @@ def complete(parts, charts):
         ]
         path.write_text("[\n  " + ",\n  ".join(map(json.dumps, payload)) + "\n]\n")
         return
-    preview(rig(parts))
+    arm = rig(parts)
+    arm.name = title + " | Pose"
+    preview(arm)
     ws.finish(0, 0, pi)
-    ws.render("Silver", (0, 0, 0.94), (1.23, -6.03, 1.32))
+    ws.render(title, (0, 0, 0.94), (1.23, -6.03, 1.32))
+    if code != "SG-18":
+        return
     # Contact and profile checks use the same in-place action as the source file.
     s = ws.s
     s.render.resolution_percentage = 65 if not ws.review else 46

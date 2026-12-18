@@ -10,8 +10,15 @@ sys.path.insert(0, str(Path(__file__).parent))
 import workshop as ws
 from silver_studio import complete
 
-ws.model("SG-18", "The double")
-ws.s.name = "Silver | The double"
+from visitors import pattern, portrait
+
+visitor = next((k for k in ("witness", "passerby") if k in sys.argv), None)
+witness = visitor == "witness"
+distant = visitor and ws.game and "far" in sys.argv
+code = ("SG-" + visitor + ("-far" if distant else "")) if visitor else "SG-18"
+title = visitor.title() if visitor else "Silver"
+ws.model(code, title)
+ws.s.name = title + " | The double"
 
 
 # Motion regions for fitting the deform rig.
@@ -33,6 +40,17 @@ sleeve = cloth("Sleeves", (42, 40, 39), 4)
 cuff = cloth("Cuffs", (121, 112, 98), 4)
 glove = cloth("Gloves", (30, 27, 25), 4)
 
+if visitor:
+    void = cloth("Wax", (165, 148, 120), 1)
+    neck = cloth("Sallow skin", (125, 107, 87), 2)
+    glove = cloth("Cold hands", (157, 137, 109), 4)
+    wool = (54, 52, 49) if witness else (112, 98, 77)
+    shell = cloth("Overcoat" if witness else "Twill", wool, 2)
+    sleeve = cloth("Sleeve cloth", wool, 4)
+    lapel = cloth("Pressed facing", tuple(c+12 for c in wool), 2)
+    silk = cloth("Crepe tie", (32, 31, 29) if witness else (75, 44, 32), 2)
+    drill = cloth("Trouser folds", (50, 49, 48) if witness else (66, 65, 57), 3)
+
 # Each loft has a longitudinal seam and two separate cap islands. Keep
 # charts indexed by polygon order so the game mesh needs no UV stream.
 charts = []
@@ -41,7 +59,9 @@ parts = []
 
 def loft(name, rings, mat, smooth=True):
     # Round the jaw, fingers and sleeve heads between anatomical landmarks.
-    if name in {
+    if distant and name != "Portrait":
+        rings = [r[::2] for r in rings] if len(rings[0]) >= 10 else rings
+    if not distant and name in {
         "Blank",
         "Throat",
         "Sleeve",
@@ -125,6 +145,10 @@ def loft(name, rings, mat, smooth=True):
 
 
 def section(name, rows, mat, side=1, count=20, power=1, smooth=True):
+    if visitor:
+        if name == "Blank":
+            return portrait(loft, mat, witness, distant)
+        rows = pattern(name, rows, witness)
     # Per-ring phase changes make the compression folds diagonal.
     rings = []
     for z, x, y, w, d, *fold in rows:
@@ -266,7 +290,7 @@ section(
 )
 cord(
     "Center seam",
-    [(0, 159, 833), (0, 148, 927), (0, 134, 978), (0, 120, 1116), (0, 122, 1200)],
+    [(0, 155 if visitor else 159, 690 if witness else 888 if visitor else 833), (0, 148, 927), (0, 134, 978), (0, 120, 1116), (0, 122, 1200)],
     hem,
     3,
 )
@@ -457,4 +481,4 @@ for side in (-1, 1):
         power=0.84,
     )
 
-complete(parts, charts)
+complete(parts, charts, code, title)

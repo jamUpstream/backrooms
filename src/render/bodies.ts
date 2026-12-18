@@ -1,3 +1,4 @@
+import { VisitorRig, visitorStride } from './visitors'
 import { heavyBuild, appearanceOf, type Variant } from '../entities/variants'
 import type { Appearance } from '../entities/peekers/family'
 import { ventHeight } from '../props/lockers/placement'
@@ -16,7 +17,7 @@ import { distance, type Navigation, type Point } from '../ai/navigation'
 // radius, fabric folds and wound normal. Forward in the rig is negative Z.
 type Ring = [number, number, number, number, number]
 type Section = [number, number, number, number]
-export const visitorStride = 1.12
+export { visitorStride } from './visitors'
 export const seatedFoot = (s: number) => -0.351 + s * 0.021
 const tau = Math.PI * 2
 // Shared by the procedural rig and its four independent contact patches.
@@ -1156,8 +1157,7 @@ export class Body {
       vacant = this.variant === 'Vacant',
       hollow = k === 'dark',
       long = k === 'watcher',
-      guest = k === 'witness',
-      visitor = k === 'sitter' || k === 'standing' || k === 'passerby'
+      visitor = k === 'sitter' || k === 'standing'
     const n = this.segments > 9 ? 64 : visitor ? 20 : 32,
       rings = (n * 3) / 4
     const c = Math.cos(tilt),
@@ -1175,12 +1175,12 @@ export class Body {
         const u = r * Math.cos(a),
           v = r * Math.sin(a)
         const side = Math.abs(u)
-        let x = u * (1 + Math.min(0, y) * (guest ? 0.185 : 0.27)),
+        let x = u * (1 + Math.min(0, y) * 0.27),
           z = v,
           dye = 0.91 + 0.09 * y
         if (v < 0) {
-          const eye = crooked ? 0.13 + u * 0.115 : long ? 0.224 : guest ? 0.018 : 0.104
-          const orbit = gauss((side - 0.387) / 0.257, (y - eye) / (guest ? 0.098 : 0.164))
+          const eye = crooked ? 0.13 + u * 0.115 : long ? 0.224 : 0.104
+          const orbit = gauss((side - 0.387) / 0.257, (y - eye) / 0.164)
           const lid = gauss((side - 0.39) / 0.204, (y - eye + 0.023) / 0.077)
           const brow = gauss((side - 0.4) / 0.33, (y - eye - 0.172 + 0.067 * side) / 0.093)
           const cheek = gauss((side - 0.56) / 0.26, (y - eye + 0.187) / 0.123)
@@ -1197,12 +1197,10 @@ export class Body {
                 ? Math.hypot(u / 0.39, (y + 0.32) / 0.284)
                 : visitor
                   ? Math.hypot(u / 0.313, (y + 0.414 + 0.054 * u * u) / 0.036)
-                  : guest
-                    ? Math.hypot(u / 0.389, (y + 0.384 - 0.32 * u * u) / 0.041)
-                    : Math.hypot(
-                        (u + 0.034 * Math.sin(y * 7)) / (long ? 0.258 : 0.49),
-                        (y + (long ? 0.446 : 0.34)) / (long ? 0.361 : 0.103),
-                      )
+                  : Math.hypot(
+                      (u + 0.034 * Math.sin(y * 7)) / (long ? 0.258 : 0.49),
+                      (y + (long ? 0.446 : 0.34)) / (long ? 0.361 : 0.103),
+                    )
           const lip = Math.exp(-((gape - 1) ** 2) * 23)
           const mouth = 1 - T.MathUtils.smoothstep(gape, 0.74, 1.07)
           const front = T.MathUtils.smoothstep(-v, 0.06, 0.48)
@@ -1250,25 +1248,20 @@ export class Body {
               dye += 1.96 * gauss((side - 0.294) / 0.051, (y - 0.086) / 0.033)
           }
         }
-        if (guest || visitor) {
-          const hairline = visitor
-            ? -0.18 -
-              0.79 * v -
-              0.105 * u +
-              0.046 * Math.sin(a * 13 + this.entity.seed) -
-              0.24 * gauss((v + 0.27) / 0.136, (side - 0.95) / 0.25)
-            : 0.084 - 0.511 * v - 0.127 * u + 0.027 * Math.sin(a * 9)
+        if (visitor) {
+          const hairline =
+            -0.18 -
+            0.79 * v -
+            0.105 * u +
+            0.046 * Math.sin(a * 13 + this.entity.seed) -
+            0.24 * gauss((v + 0.27) / 0.136, (side - 0.95) / 0.25)
           const hair = T.MathUtils.smoothstep(y, hairline - 0.032, hairline + 0.044)
           dye *= 1 - hair * (0.86 + 0.06 * Math.sin(a * 32 + 6 * y))
-          if (visitor) {
-            const strand = Math.sin(33 * a + 6 * y + 3 * u)
-            z += hair * (0.036 * strand * v + 0.034)
-            dye *= 1 + 0.15 * hair * strand
-          }
+          const strand = Math.sin(33 * a + 6 * y + 3 * u)
+          z += hair * (0.036 * strand * v + 0.034)
+          dye *= 1 + 0.15 * hair * strand
           z *= 1 + 0.067 * hair
           x *= 1 + 0.08 * hair
-        }
-        if (visitor) {
           const ear = gauss((v - 0.074) / 0.118, (y + 0.083) / 0.202) * side
           x *= 1 + 0.103 * ear
           dye *= 1 - 0.31 * ear
@@ -1777,11 +1770,31 @@ export class Body {
       )
     }
   }
+  private suit?: VisitorRig
+  private tailored(kind: 'witness' | 'passerby') {
+    const suit = (this.suit ??= new VisitorRig())
+    suit.pose(this.entity, this.variant, this.t)
+    const cast = suit.draw(
+      kind,
+      this.segments < 10,
+      this.variant,
+      this.pos,
+      this.normal,
+      this.dye,
+      this.surface,
+      this.lightAngle,
+      this.gain,
+      this.layer + M.Fabric,
+    )
+    this.index.array.set(cast.indices)
+    this.count = cast.indices.length
+    this.cursor = cast.p.count
+  }
+
   private biped() {
     const e = this.entity,
       k = e.kind,
       sitting = k === 'sitter',
-      witness = k === 'witness',
       far = this.segments < 10
     const towering = e.form.large && k === 'standing'
     const gait = e.stride / e.form.z / visitorStride,
@@ -1800,17 +1813,12 @@ export class Body {
         ? 0x2d2b26
         : this.variant === 'Vacant'
           ? 0x575855
-          : witness
-            ? 0x302e2d
-            : towering
-              ? 0x28292a
-              : k === 'standing'
-                ? 0x4b4844
-                : sitting
-                  ? 0x64604f
-                  : 0x65594a
-    const skin =
-        this.variant === 'Vacant' ? 0xc3bca6 : witness ? 0xa89987 : towering ? 0x38332f : 0xad937a,
+          : towering
+            ? 0x28292a
+            : sitting
+              ? 0x64604f
+              : 0x4b4844
+    const skin = this.variant === 'Vacant' ? 0xc3bca6 : towering ? 0x38332f : 0xad937a,
       pants = 0x3a3935
     const shoulder = towering ? 0.202 : 0.191
     const breath = 0.006 * Math.sin(t * 2.08 + 1.6)
@@ -1997,31 +2005,6 @@ export class Body {
     const posture = () => {
       if (this.variant === 'Bowed') this.stoop(start, hip, sitting ? 0.235 : 0.189, 0.042)
       if (this.variant === 'Vacant') this.stoop(start, hip, 0, -0.176)
-    }
-    if (witness) {
-      this.skin(
-        cloth,
-        [
-          [0, hip - 0.327, 0.013, 0.216, 0.141],
-          [0, hip - 0.298, 0.013, 0.222, 0.15],
-          [0, hip - 0.043, 0, 0.206, 0.147],
-          [sway, hip + 0.19, lean * 0.36, 0.168, 0.116],
-        ],
-        0.042,
-      )
-      this.head(
-        cx,
-        y,
-        cz,
-        0.109,
-        0.151,
-        0.122,
-        this.variant === 'Vacant' ? skin : 0xb7a993,
-        e.seed & 1 ? 0.13 : -0.13,
-        e.gaze,
-      )
-      posture()
-      return
     }
     const tilt = towering ? (e.seed & 1 ? 0.31 : -0.31) : sitting ? -0.104 : 0.035
     this.head(cx, y, cz, 0.094, 0.132, 0.109, skin, tilt, sitting ? 0.08 : 0)
@@ -2429,6 +2412,7 @@ export class Body {
     else if (e.kind === 'bell') this.bell()
     else if (e.kind === 'dark') this.mantle()
     else if (e.kind === 'watcher') this.watcher()
+    else if (e.kind === 'witness' || e.kind === 'passerby') this.tailored(e.kind)
     else this.biped()
     if (e.climb) {
       const center = climbFrame(e.climb)

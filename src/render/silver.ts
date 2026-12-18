@@ -1,7 +1,7 @@
 ﻿import * as T from 'three/webgpu'
 import { cameraPosition, normalWorld, positionLocal, positionWorld, vec3 } from 'three/tsl'
 import { inspectionLight, instrument } from './inspection'
-import bind from './models/SG-18.json'
+import { rig, suitBones } from './suit'
 import { decode } from './decode'
 import model from './models/SG-18.bin?url&inline'
 import type { World } from './world'
@@ -50,20 +50,7 @@ export function silhouette() {
   g.setAttribute('color', colors)
   // The finish bytes store a child joint and its share of the weight.
   // The other influence is always its direct parent in the Blender rig.
-  const rig = bind as [string, number, number, number, number][]
-  const bones: T.Bone[] = []
-  for (const [name, parent, x, y, z] of rig) {
-    const b = new T.Bone()
-    b.name = name
-    b.position.set(x, y, z)
-    if (parent >= 0) {
-      const [, , px, py, pz] = rig[parent]
-      b.position.sub(new T.Vector3(px, py, pz))
-      bones[parent].add(b)
-    }
-    b.position.multiplyScalar(0.001)
-    bones.push(b)
-  }
+  const bones = suitBones()
   const indices = new T.Uint16BufferAttribute(new Uint16Array(position.count * 4), 4)
   const weights = new T.Float32BufferAttribute(new Float32Array(position.count * 4), 4)
   for (let i = 0; i < position.count; i++) {
