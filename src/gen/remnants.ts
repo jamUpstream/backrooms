@@ -330,9 +330,8 @@ export function remnants(r: Room, seed: number) {
       if (waiting) {
         for (let j = -2; j <= 2; j++) {
           const u = x + j * 0.721
-          part(u, 1.625, 2.21, 0.734, 1.49, 0.059, iron)
-          part(u, 1.625, 2.246, 0.677, 1.407, 0.025, 0x7d999e, M.Glazing, false, false)
-          part(u, 0.891, 2.272, 0.732, 0.069, 0.124, iron)
+          // Keep the face 3.5 mm behind the reflection plane at z=2.262.
+          part(u, 1.625, 2.245, 0.72, 1.49, 0.137, 0x7d999e, M.Glazing).profile = 'waitingWindow'
         }
       }
       if (!waiting && x < 6) {

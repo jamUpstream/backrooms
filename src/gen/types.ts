@@ -200,6 +200,12 @@ export const furnishingNames = [
   'coveredSettee',
   'coveredPress',
   'coveredDesk',
+  'waitingWindow',
+  'machinePlug',
+  'junctionBox',
+  'cableSpan',
+  'cableSaddle',
+  'pullBox',
 ] as const
 export const propNames = [
   'net',

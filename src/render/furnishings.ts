@@ -1,4 +1,10 @@
 import { shroud, coveredSettee, coveredPress, coveredDesk } from './shroud'
+import waitingWindow from './models/FW-01.bin?url&inline'
+import machinePlug from './models/FW-02.bin?url&inline'
+import junctionBox from './models/FW-03.bin?url&inline'
+import cableSpan from './models/FW-04.bin?url&inline'
+import cableSaddle from './models/FW-05.bin?url&inline'
+import pullBox from './models/FW-06.bin?url&inline'
 import archTiles from './models/BA-31.bin?url&inline'
 import pierCap from './models/BA-70.bin?url&inline'
 import roofGlass from './models/BA-42.bin?url&inline'
@@ -231,6 +237,14 @@ function onWall(url: string, w: number, h: number, d: number) {
 }
 
 export const furnishings = {
+  waitingWindow: onWall(waitingWindow, 0.72, 1.49, 0.137),
+  // Origin at the socket centre. The cable runs left in the model's local frame.
+  machinePlug: onWall(machinePlug, 0.4, 0.34, 0.072),
+  junctionBox: onWall(junctionBox, 0.244, 1.4, 0.074),
+  // All cable hardware uses the same datum at the underside of the slab.
+  cableSpan: template(cableSpan, 0.059, 0.2, 2.8, -0.1),
+  cableSaddle: template(cableSaddle, 0.152, 0.116, 0.057, -0.058),
+  pullBox: template(pullBox, 0.21, 0.136, 0.21, -0.068),
   shroud,
   coveredSettee,
   coveredPress,

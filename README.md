@@ -641,6 +641,21 @@ npm run build
 node qa/collectibles.mjs emergency --emergency
 ```
 
+### Waiting-room windows and electrical fittings
+
+Open **Dev > Rooms & props** and select **Window frames** or **Appliance plug** in Office Blocks, or **Wall conduit** or **Ceiling cables** in the Parking Garage. Crouch beside the soda machine to see the cord pass behind its cabinet. The plug and garage fittings are decorative. Switches, ordinary outlets, collision boxes and room layout rolls keep their existing behavior.
+
+The two five-pane banks retain the player reflection planes. Each pane sits 3.5 mm behind its reflection, inside a gasket and aluminium frame. The garage cables terminate within each bay so a change of ceiling height in the next room cannot leave a loose end.
+
+Use Blender 5.3 for the studio scene and PNG (`output/models/Fittings.blend` and `output/models/Fittings.png`), then bake the six game meshes and check the four views with the flashlight off and on.
+
+```sh
+blender --background --factory-startup --python-exit-code 1 --python scripts/models/fittings.py
+blender --background --factory-startup --python-exit-code 1 --python scripts/models/fittings.py -- game
+npm run build
+node qa/collectibles.mjs wiring --wiring
+```
+
 ### Covered furniture
 
 In **Dev > Rooms & props**, choose **Covered armchair**, **Covered writing desk** or **Covered linen press** for storage, or **Covered settee** for the lounge. The two storage chairs share a mesh. All five placements use their original solid boxes, heights, rotations and layout rolls.

@@ -474,23 +474,24 @@ export function room(root: number, cx = 0, cz = 0, level: Level = 0, storey = 0)
         part(x, h - 0.102, z + 0.07, 0.117, 0.117, 0.076, 0x59534e, M.Metal).round = true
       }
     }
-    for (const z of [0, 3, 6, 9]) part(4.9, h - 0.06, z, 0.037, 0.12, 0.045, 0x39342d, M.Metal)
-    for (let i = 0; i < 30; i++) {
-      const z = 0.2 + i * 0.4
-      const sag = (pos: number) => 0.076 * Math.abs(Math.sin((pos * Math.PI) / 3))
-      const drop = sag(z + 0.2) - sag(z - 0.2)
-      const cable = part(
-        4.9,
-        h - 0.102 - (sag(z - 0.2) + sag(z + 0.2)) / 2,
-        z,
-        0.023,
-        0.023,
-        Math.hypot(0.404, drop),
-        0x1e1e1d,
-        M.Plastic,
-      )
-      cable.pitch = Math.atan2(drop, 0.4)
-      cable.round = true
+    // Keep both cable ends mounted within this cell. Adjacent garage bays
+    // may have different ceiling heights, or no matching cable at all.
+    for (let i = 0; i <= 4; i++) {
+      const z = 0.4 + i * 2.8
+      if (i === 0 || i === 4)
+        part(
+          4.9,
+          h - 0.068,
+          z,
+          0.21,
+          0.136,
+          0.21,
+          0x7d827c,
+          M.Metal,
+          i === 0 ? 0 : Math.PI,
+        ).profile = 'pullBox'
+      else part(4.9, h - 0.058, z, 0.152, 0.116, 0.057, 0x77736e, M.Metal).profile = 'cableSaddle'
+      if (i < 4) part(4.9, h - 0.1, z + 1.4, 0.059, 0.2, 2.8, 0x242423).profile = 'cableSpan'
     }
   } else if (office && layout !== 4) {
     for (const x of [3.1, 8.9])

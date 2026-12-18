@@ -40,7 +40,7 @@ export function cooler(r: Room, x: number, z: number) {
 }
 
 export function vending(r: Room, x: number, z: number, code: number) {
-  const { part, glow, tube } = builder(r)
+  const { part, glow } = builder(r)
   // Face away from the back of the second bench, towards the window seats.
   // An aluminium-capped divider sits between the condenser and the bench.
   const back = z + 0.501,
@@ -53,12 +53,21 @@ export function vending(r: Room, x: number, z: number, code: number) {
   part(center, 2.044, back, 2.393, 0.024, 0.087, 0x545955)
   part(center, 0.963, back - 0.037, 2.34, 0.035, 0.012, 0x696e69)
   // A surface outlet with a lead returning behind the cabinet.
-  const socket = x - 0.702
-  part(socket, 0.418, back - 0.042, 0.104, 0.157, 0.023, ivory, M.Plastic)
-  part(socket, 0.397, back - 0.072, 0.051, 0.055, 0.054, rubber, M.Plastic)
-  tube(socket, 0.311, back - 0.09, 0.014, 0.17, rubber, 'y')
-  tube(socket + 0.141, 0.23, back - 0.09, 0.014, 0.294, rubber, 'x')
-  tube(socket + 0.284, 0.23, back - 0.117, 0.014, 0.067, rubber)
+  // Wall face is 71 mm from the cabinet's rear sheet. Seat the cable gland
+  // 1 mm into that sheet and keep the loop above the divider's kick strip.
+  part(
+    x - 0.702,
+    0.565,
+    back - 0.069,
+    0.4,
+    0.34,
+    0.072,
+    ivory,
+    M.Plastic,
+    false,
+    true,
+    Math.PI,
+  ).profile = 'machinePlug'
   const paint = [0x7d271d, 0x6d3928, 0x86271a][code % 3]
   const body = part(x, 0.94, z, 1, 1.88, 0.84, paint, M.Metal, true, true, Math.PI)
   body.prop = true

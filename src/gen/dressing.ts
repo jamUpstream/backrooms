@@ -82,6 +82,11 @@ export function dress(r: Room, seed: number, reserved: boolean) {
     r.solids.push({ x, z: 0.27, w: 0.575, d: 0.353, h: 1.41, a: 0 })
   }
   if (l === 3) {
+    // The local top is flush to the ceiling. Retain the guard posts and
+    // the original floor clearance on all four garage ceiling heights.
+    const rise = h - 1.22
+    part(x, h - rise / 2, wall.z + wall.d / 2 + 0.037, 0.244, rise, 0.074, 0x77736e).profile =
+      'junctionBox'
     for (const dx of [-0.46, 0.46]) {
       part(x + dx, 0.5, 0.31, 0.224, 1, 0.224, 0xf3af21).profile = 'bollard'
       r.solids.push({ x: x + dx, z: 0.31, w: 0.184, d: 0.184, h: 1, a: 0 })

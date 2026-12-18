@@ -95,6 +95,10 @@ export const exhibits = {
   truck: ['Hand truck', 0, 'storage'],
   truckWheel: ['Truck wheel', 0, 'storage'],
   waiting: ['Waiting room', 2, 'waiting'],
+  waitingWindow: ['Window frames', 2, 'waiting'],
+  machinePlug: ['Appliance plug', 2, 'waiting'],
+  junctionBox: ['Wall conduit', 3],
+  cableSpan: ['Ceiling cables', 3],
   vending: ['Soda machine', 2, 'waiting'],
   cooler: ['Water cooler', 2, 'waiting'],
   cone: ['Traffic cone', 3],
@@ -425,6 +429,19 @@ function view(
       return at(6.09, 10.37, -0.85, -0.57)
     case 'till':
       return at(5.9, 10.34, 0.622, -0.355)
+    case 'waitingWindow':
+      return at(4.88, 4.19, 0.42, -0.1)
+    case 'machinePlug':
+    case 'junctionBox': {
+      const b = r.boxes.find((o) => o.profile === key)
+      if (!b) return
+      return key === 'machinePlug'
+        ? face(b.x + 0.065, b.z, Math.PI + 0.77, 0.96, 0.48)
+        : face(b.x, b.z, 0.29, 1.48, 1.94)
+    }
+    case 'cableSpan':
+      if (r.boxes.some((b) => b.profile === key)) return at(6.45, 1.94, 1.69, 0.51)
+      return
     case 'vending': {
       const b = r.boxes.find((q) => q.profile === 'sodaMachine')
       return b && face(b.x, b.z, b.a - 0.28, 2.07, 1.02)
